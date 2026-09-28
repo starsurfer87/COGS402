@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breath</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Space+Mono&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --inhale:  #EF9F27;
+    --exhale:  #1D9E75;
+    --inhale-dim: #854F0B;
+    --exhale-dim: #085041;
+    --bg: #0a0a0b;
+    --text: rgba(255,255,255,0.55);
+    --text-bright: rgba(255,255,255,0.85);
+  }
+
+  body {
+    background: var(--bg);
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    cursor: none;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+  }
+
+  /* HUD overlay */
+  #hud {
+    position: fixed;
+    bottom: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 48px;
+    align-items: flex-end;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .hud-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--text-bright);
+    letter-spacing: 0.05em;
+    transition: color 1.2s ease;
+  }
+
+  .hud-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  #phase-val {
+    font-size: 28px;
+    letter-spacing: 0.15em;
+  }
+
+  /* Status dot */
+  #status {
+    position: fixed;
+    top: 32px;
+    right: 36px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
+    opacity: 0.6;
+  }
+
+  #status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #555;
+    transition: background 0.4s;
+  }
+  #status-dot.live { background: var(--exhale); animation: pulse 2s ease-in-out infinite; }
+  #status-dot.sim  { background: #554422; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  #status-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text);
+  }
+
+  /* Hint text that fades after first event */
+  #hint {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 15px;
+    letter-spacing: 0.3em;
+    color: var(--text);
+    text-transform: uppercase;
+    z-index: 10;
+    text-align: center;
+    line-height: 2;
+    transition: opacity 2s ease;
+    pointer-events: none;
+  }
+  #hint.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="hint">
+  breathe slowly<br>
+  <span style="font-size:11px;letter-spacing:0.4em;opacity:0.6">connecting to breath.py…</span>
+</div>
+
+<div id="status">
+  <div id="status-dot"></div>
+  <span id="status-text">SIMULATING</span>
+</div>
+
+<div id="hud">
+  <div class="hud-item">
+    <div class="hud-value" id="bpm-val">—</div>
+    <div class="hud-label">breaths / min</div>
+  </div>
+  <div class="hud-item">
+    <div class="hud-value" id="phase-val">—</div>
+    <div class="hud-label">phase</div>
+  </div>
+  <div class="hud-item">
+    <div class="hud-value" id="dur-val">—</div>
+    <div class="hud-label">duration</div>
+  </div>
+</div>
+
+<script>
+// ── Canvas setup ──────────────────────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+let W, H, cx, cy, baseR;
+
+function resize() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cx = W / 2; cy = H / 2;
+  baseR = Math.min(W, H) * 0.14;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const INHALE_COL = '#EF9F27';
+const EXHALE_COL = '#1D9E75';
+const INHALE_DIM = '#854F0B';
+const EXHALE_DIM = '#085041';
+
+let breathPhase   = 0;      // 0 = exhale fully, 1 = inhale fully
+let breathDir     = 1;      // +1 inhale, -1 exhale
+let liveMode      = false;
+let connected     = false;
+let firstEvent    = false;
+let lastBpm       = 0;
+let lastDur       = 0;
+let simT          = 0;
+
+// Per-phase animation timing
+let lastInhaleDur = 3.0;    // seconds — updated from event duration_s
+let lastExhaleDur = 3.0;
+let animDuration  = 3.0;    // current phase expected duration
+let animElapsed   = 0;      // seconds elapsed in current phase
+
+// Dots on orbit rings
+const ORBIT_DOTS = [24, 16, 8];
+const ORBIT_RADII = [1.45, 1.2, 0.95]; // multipliers of pulsedR
+
+// ── WebSocket connection ───────────────────────────────────────────────────────
+let ws = null;
+let wsRetryMs = 2000;
+
+function connect() {
+  try {
+    ws = new WebSocket('ws://localhost:8765');
+
+    ws.onopen = () => {
+      connected = true;
+      wsRetryMs = 2000;
+      document.getElementById('status-dot').className = 'live';
+      document.getElementById('status-text').textContent = firstEvent ? 'LIVE' : 'WAITING';
+    };
+
+    ws.onmessage = (e) => {
+      try {
+        const evt = JSON.parse(e.data);
+        handleEvent(evt);
+      } catch(_) {}
+    };
+
+    ws.onclose = () => {
+      connected = false;
+      liveMode  = false;
+      document.getElementById('status-dot').className = firstEvent ? '' : 'sim';
+      document.getElementById('status-text').textContent = firstEvent ? 'DISCONNECTED' : 'SIMULATING';
+      if (firstEvent) {
+        // Freeze HUD — breath.py stopped
+        document.getElementById('phase-val').textContent = '—';
+        document.getElementById('phase-val').style.color = '';
+      }
+      setTimeout(connect, wsRetryMs);
+      wsRetryMs = Math.min(wsRetryMs * 1.5, 15000);
+    };
+
+    ws.onerror = () => { ws.close(); };
+
+  } catch(_) {
+    setTimeout(connect, wsRetryMs);
+  }
+}
+connect();
+
+function handleEvent(evt) {
+  if (!firstEvent) {
+    firstEvent = true;
+    liveMode = true;
+    document.getElementById('hint').classList.add('hidden');
+    document.getElementById('status-dot').className = 'live';
+    document.getElementById('status-text').textContent = 'LIVE';
+  }
+
+  if (evt.event === 'inhale') {
+    // duration_s = how long the just-ended exhale lasted → update exhale timing
+    if (evt.duration_s > 0.5) lastExhaleDur = evt.duration_s;
+    // animate this inhale over the last known inhale duration
+    animDuration = lastInhaleDur;
+    animElapsed  = 0;
+    breathDir    = 1;
+    lastDur      = evt.duration_s || 0;
+    if (evt.bpm_rolling > 0) lastBpm = evt.bpm_rolling;
+    updateHUD('INHALE', lastBpm, lastDur);
+  } else if (evt.event === 'exhale') {
+    // duration_s = how long the just-ended inhale lasted → update inhale timing
+    if (evt.duration_s > 0.5) lastInhaleDur = evt.duration_s;
+    // animate this exhale over the last known exhale duration
+    animDuration = lastExhaleDur;
+    animElapsed  = 0;
+    breathDir    = -1;
+    lastDur      = evt.duration_s || 0;
+    if (evt.bpm_rolling > 0) lastBpm = evt.bpm_rolling;
+    updateHUD('EXHALE', lastBpm, lastDur);
+  }
+  // cycle_end: just update BPM
+  if (evt.event === 'cycle_end' && evt.bpm_rolling > 0) {
+    lastBpm = evt.bpm_rolling;
+    document.getElementById('bpm-val').textContent = lastBpm.toFixed(1);
+  }
+}
+
+function updateHUD(phase, bpm, dur) {
+  document.getElementById('phase-val').textContent = phase;
+  document.getElementById('phase-val').style.color =
+    phase === 'INHALE' ? INHALE_COL : EXHALE_COL;
+  if (bpm > 0) document.getElementById('bpm-val').textContent = bpm.toFixed(1);
+  if (dur > 0)  document.getElementById('dur-val').textContent = dur.toFixed(1) + 's';
+}
+
+// ── Colour helpers ─────────────────────────────────────────────────────────────
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return [r,g,b];
+}
+function lerpCol(a, b, t) {
+  t = Math.max(0, Math.min(1, isNaN(t) ? 0 : t));
+  const ah=parseInt(a.slice(1,3),16)||0;
+  const am=parseInt(a.slice(3,5),16)||0;
+  const al=parseInt(a.slice(5,7),16)||0;
+  const bh=parseInt(b.slice(1,3),16)||0;
+  const bm=parseInt(b.slice(3,5),16)||0;
+  const bl=parseInt(b.slice(5,7),16)||0;
+  return `rgb(${Math.round(ah+(bh-ah)*t)},${Math.round(am+(bm-am)*t)},${Math.round(al+(bl-al)*t)})`;
+}
+function colA(col, alpha) {
+  if (col.startsWith('#')) {
+    const [r,g,b] = hexToRgb(col);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  return col.replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
+}
+
+// ── Petal drawing ──────────────────────────────────────────────────────────────
+function drawPetal(angle, r, len, wid, fillStyle, alpha) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = fillStyle;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.bezierCurveTo( wid,  -r - len*0.25,  wid*0.4, -r - len*0.85,  0, -r - len);
+  ctx.bezierCurveTo(-wid*0.4, -r - len*0.85, -wid,  -r - len*0.25,  0, -r);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ── Main draw loop ─────────────────────────────────────────────────────────────
+let lastTime = 0;
+
+function frame(ts) {
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+
+  if (liveMode) {
+    // Live mode: advance phase at the rate measured from the last same-type phase
+    animElapsed += dt;
+    const progress = Math.min(1, animElapsed / Math.max(0.5, animDuration));
+    breathPhase   = breathDir > 0 ? progress : 1 - progress;
+  } else if (firstEvent && !connected) {
+    // Disconnected after real use: freeze, slowly drift to rest (exhale = 0)
+    breathPhase = Math.max(0, breathPhase - dt * 0.04);
+  } else {
+    // Idle sim: slow sine while waiting for breath.py to connect
+    simT += dt * 0.45;
+    const raw    = (Math.sin(simT) + 1) / 2;
+    const newDir = raw > breathPhase ? 1 : -1;
+    if (newDir !== breathDir) {
+      breathDir = newDir;
+      const phaseLabel = breathDir > 0 ? 'INHALE' : 'EXHALE';
+      document.getElementById('phase-val').textContent = phaseLabel;
+      document.getElementById('phase-val').style.color = breathDir > 0 ? INHALE_COL : EXHALE_COL;
+    }
+    breathPhase = raw;
+  }
+
+  const p  = breathPhase;                         // 0..1
+  const pr = baseR + p * baseR * 1.4;             // pulsed radius
+  const midCol = lerpCol(EXHALE_COL, INHALE_COL, p);
+  const dimCol = lerpCol(EXHALE_DIM, INHALE_DIM, p);
+
+  // ── Clear ──────────────────────────────────────────────────────────────────
+  ctx.clearRect(0, 0, W, H);
+
+  // ── Background atmosphere glow ─────────────────────────────────────────────
+  const bgGrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, pr * 2.8);
+  bgGrd.addColorStop(0,   colA(midCol, 0.07 + p*0.06));
+  bgGrd.addColorStop(0.5, colA(midCol, 0.03));
+  bgGrd.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.fillStyle = bgGrd;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Outer orbit rings + dots ───────────────────────────────────────────────
+  for (let ri = 0; ri < ORBIT_RADII.length; ri++) {
+    const orbR = pr * ORBIT_RADII[ri];
+    const ringAlpha = 0.12 + p * 0.08;
+
+    ctx.save();
+    ctx.globalAlpha = ringAlpha;
+    ctx.strokeStyle = midCol;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, orbR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Dots on ring — rotate slowly
+    const n = ORBIT_DOTS[ri];
+    const tOff = ts * 0.0001 * (ri % 2 === 0 ? 1 : -1);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + tOff;
+      const dotR = (i % (ri + 2) === 0) ? 2.5 : 1.2;
+      const dotA = (i % (ri + 2) === 0) ? 0.5 + p*0.4 : 0.2 + p*0.2;
+      ctx.save();
+      ctx.globalAlpha = dotA;
+      ctx.fillStyle = midCol;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * orbR, cy + Math.sin(a) * orbR, dotR * (0.7+p*0.4), 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // ── Outer mandala petals (8) ───────────────────────────────────────────────
+  const N_OUTER = 8;
+  for (let i = 0; i < N_OUTER; i++) {
+    const a   = (i / N_OUTER) * Math.PI * 2;
+    const len = pr * (0.35 + p * 0.25);
+    const wid = pr * (0.09 + p * 0.04);
+    const r   = pr * 0.48;
+    drawPetal(a, r, len, wid, midCol, 0.55 + p * 0.3);
+  }
+
+  // ── Inner petals (8, rotated 22.5°) ───────────────────────────────────────
+  const N_INNER = 8;
+  for (let i = 0; i < N_INNER; i++) {
+    const a   = (i / N_INNER) * Math.PI * 2 + Math.PI / N_INNER;
+    const len = pr * (0.18 + p * 0.14);
+    const wid = pr * (0.06 + p * 0.02);
+    const r   = pr * 0.28;
+    drawPetal(a, r, len, wid, dimCol, 0.45 + p * 0.35);
+  }
+
+  // ── Micro petals (16, inner ring) ─────────────────────────────────────────
+  if (p > 0.2) {
+    for (let i = 0; i < 16; i++) {
+      const a   = (i / 16) * Math.PI * 2 + (ts * 0.00008);
+      const len = pr * (0.08 + p * 0.08);
+      const wid = pr * 0.035;
+      const r   = pr * 0.18;
+      drawPetal(a, r, len, wid, midCol, (p - 0.2) * 0.6);
+    }
+  }
+
+  // ── Centre orb ────────────────────────────────────────────────────────────
+  const orbGrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, pr * 0.38);
+  orbGrd.addColorStop(0,   colA(midCol, 0.9));
+  orbGrd.addColorStop(0.45, colA(midCol, 0.4));
+  orbGrd.addColorStop(1,   'rgba(0,0,0,0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, pr * 0.38, 0, Math.PI * 2);
+  ctx.fillStyle = orbGrd;
+  ctx.fill();
+
+  // Inner bright core
+  const coreGrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, pr * 0.16);
+  coreGrd.addColorStop(0, `rgba(255,255,255,${0.6 + p*0.3})`);
+  coreGrd.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, pr * 0.16, 0, Math.PI * 2);
+  ctx.fillStyle = coreGrd;
+  ctx.fill();
+
+  // ── Hairline concentric rings (inside orb radius) ─────────────────────────
+  for (let i = 1; i <= 4; i++) {
+    const r = pr * (0.52 + i * 0.12);
+    if (r > pr * 1.3) break;
+    ctx.save();
+    ctx.globalAlpha = 0.08 + p * 0.06;
+    ctx.strokeStyle = midCol;
+    ctx.lineWidth   = 0.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
