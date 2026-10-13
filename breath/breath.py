@@ -46,6 +46,7 @@ OSC_HOST               = "127.0.0.1"
 OSC_PORT               = 9000
 METER_SCALE            = 0.005   # envelope value that fills the ASCII bar (tune to mic)
 WS_PORT                = 8765
+LEVEL_SEND_EVERY       = 3       # chunks between envelope samples sent to subscribed WS clients (~48 ms)
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 # ── Derived constants (do not edit) ──────────────────────────────────────────
@@ -60,6 +61,7 @@ if sys.platform == "win32":
     os.system("")  # noqa: S605
 
 _ws_clients: set = set()
+_level_clients: set = set()   # clients that opted in to the continuous envelope stream
 
 def _ws_send(evt: dict):
     msg = json.dumps(evt)
@@ -71,16 +73,34 @@ def _ws_send(evt: dict):
             dead.add(ws)
     _ws_clients.difference_update(dead)
 
+def _ws_send_level(evt: dict):
+    """Send an envelope sample to subscribed clients only (never to mandala.html)."""
+    msg = json.dumps(evt)
+    dead = set()
+    for ws in list(_level_clients):
+        try:
+            ws.send(msg)
+        except Exception:
+            dead.add(ws)
+    _level_clients.difference_update(dead)
+
 def _start_ws_server():
     from websockets.sync.server import serve as ws_serve
     def _handler(websocket):
         _ws_clients.add(websocket)
         print(f"[ws] client connected  total={len(_ws_clients)}", file=sys.stderr)
         try:
-            for _ in websocket:
-                pass
+            for msg in websocket:
+                # Clients are silent by default (mandala.html never sends anything).
+                # A client opts in to the envelope stream with {"subscribe": "level"}.
+                try:
+                    if json.loads(msg).get("subscribe") == "level":
+                        _level_clients.add(websocket)
+                except Exception:
+                    pass
         finally:
             _ws_clients.discard(websocket)
+            _level_clients.discard(websocket)
             print(f"[ws] client disconnected  total={len(_ws_clients)}", file=sys.stderr)
     def _thread():
         try:
@@ -237,6 +257,7 @@ def main() -> None:
     _inhale_ts   = collections.deque(maxlen=10)
 
     _speech_hold = 0
+    _level_n     = 0        # chunk counter for throttling the envelope stream
     _prev_rms    = 0.0
     _slope       = 0        # +1 rising  -1 falling  0 unknown
     _last_t      = None     # float | None — timestamp of last emitted event
@@ -250,7 +271,7 @@ def main() -> None:
         return 60.0 / (sum(diffs) / len(diffs))
 
     def _process(raw: np.ndarray, filt: np.ndarray) -> None:
-        nonlocal _speech_hold, _prev_rms, _slope, _last_t, _last_type
+        nonlocal _speech_hold, _prev_rms, _slope, _last_t, _last_type, _level_n
 
         now = time.time()
 
@@ -278,6 +299,17 @@ def main() -> None:
         else:
             smoothed = filt_rms
         _smooth_hist.append(smoothed)
+
+        # Continuous envelope for subscribed WebSocket clients (breathcurve.html).
+        # Not written to stdout/CSV/OSC, and never sent to clients that didn't opt in.
+        _level_n += 1
+        if args.ws and _level_clients and _level_n % LEVEL_SEND_EVERY == 0:
+            _ws_send_level({
+                "event":     "level",
+                "timestamp": round(now, 3),
+                "amplitude": round(smoothed, 6),
+                "speech":    speech,
+            })
 
         # ── Step 4 · Peak / trough detector ───────────────────────────────────
         # Compare current value against _SLOPE_LB chunks ago so slope direction

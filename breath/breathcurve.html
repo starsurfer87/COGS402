@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breath curve</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Space+Mono&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --inhale: #EF9F27; --exhale: #1D9E75;
+    --bg: #0a0a0b;
+    --text: rgba(255,255,255,0.55); --text-bright: rgba(255,255,255,0.85);
+  }
+  body { background: var(--bg); width: 100vw; height: 100vh; overflow: hidden;
+         font-family: 'Cormorant Garamond', serif; cursor: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+
+  #hud { position: fixed; bottom: 48px; left: 50%; transform: translateX(-50%);
+         display: flex; gap: 48px; align-items: flex-end; z-index: 10; pointer-events: none; }
+  .hud-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .hud-value { font-family: 'Space Mono', monospace; font-size: 22px; color: var(--text-bright);
+               letter-spacing: 0.05em; }
+  .hud-label { font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--text); }
+  #phase-val { font-size: 28px; letter-spacing: 0.15em; }
+
+  #status { position: fixed; top: 32px; right: 36px; display: flex; align-items: center;
+            gap: 8px; z-index: 10; opacity: 0.6; }
+  #status-dot { width: 7px; height: 7px; border-radius: 50%; background: #555; transition: background 0.4s; }
+  #status-dot.live { background: var(--exhale); animation: pulse 2s ease-in-out infinite; }
+  #status-dot.sim  { background: #554422; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  @media (prefers-reduced-motion: reduce) { #status-dot.live { animation: none; } }
+  #status-text { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.15em; color: var(--text); }
+
+  #hint { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 15px;
+          letter-spacing: 0.3em; color: var(--text); text-transform: uppercase; text-align: center;
+          line-height: 2; transition: opacity 2s ease; pointer-events: none; z-index: 10; }
+  #hint.hidden { opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hint">breathe slowly<br>
+  <span style="font-size:11px;letter-spacing:0.4em;opacity:0.6">connecting to breath.py…</span></div>
+
+<div id="status"><div id="status-dot" class="sim"></div><span id="status-text">SIMULATING</span></div>
+
+<div id="hud">
+  <div class="hud-item"><div class="hud-value" id="bpm-val">—</div><div class="hud-label">breaths / min</div></div>
+  <div class="hud-item"><div class="hud-value" id="phase-val">—</div><div class="hud-label">phase</div></div>
+  <div class="hud-item"><div class="hud-value" id="dur-val">—</div><div class="hud-label">duration</div></div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener('resize', resize);
+
+const INHALE_COL = '#EF9F27', EXHALE_COL = '#1D9E75';
+const WINDOW_S = 30;                       // seconds of history shown
+const $ = id => document.getElementById(id);
+const clock = () => performance.now() / 1000;
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let lv = [];                               // envelope samples {t, a, speech}
+let evs = [];                              // detected events {t, type:'inhale'|'exhale'}
+let scale = 0.004;                         // smoothed amplitude that maps to full height
+let gotData = false, connected = false;
+let lastBpm = 0;
+
+function prune() {
+  const cutoff = clock() - WINDOW_S - 2;
+  while (lv.length && lv[0].t < cutoff) lv.shift();
+  while (evs.length && evs[0].t < cutoff) evs.shift();
+}
+
+function firstData() {
+  if (gotData) return;
+  gotData = true; lv = []; evs = [];       // drop simulated data
+  $('hint').classList.add('hidden');
+  $('status-dot').className = 'live';
+  $('status-text').textContent = 'LIVE';
+}
+
+// ── WebSocket (same address and status handling as mandala.html) ──────────────
+let ws = null, wsRetryMs = 2000;
+function connect() {
+  try {
+    ws = new WebSocket('ws://localhost:8765');
+    ws.onopen = () => {
+      connected = true; wsRetryMs = 2000;
+      ws.send(JSON.stringify({ subscribe: 'level' }));   // opt in to the envelope stream
+      $('status-dot').className = 'live';
+      $('status-text').textContent = gotData ? 'LIVE' : 'WAITING';
+    };
+    ws.onmessage = e => { try { handleMessage(JSON.parse(e.data)); } catch (_) {} };
+    ws.onclose = () => {
+      connected = false;
+      $('status-dot').className = gotData ? '' : 'sim';
+      $('status-text').textContent = gotData ? 'DISCONNECTED' : 'SIMULATING';
+      if (gotData) { $('phase-val').textContent = '—'; $('phase-val').style.color = ''; }
+      setTimeout(connect, wsRetryMs);
+      wsRetryMs = Math.min(wsRetryMs * 1.5, 15000);
+    };
+    ws.onerror = () => ws.close();
+  } catch (_) { setTimeout(connect, wsRetryMs); }
+}
+connect();
+
+function handleMessage(m, simulated) {
+  if (!simulated) firstData();
+  if (m.event === 'level') {
+    lv.push({ t: clock(), a: m.amplitude, speech: !!m.speech });
+  } else if (m.event === 'inhale' || m.event === 'exhale') {
+    evs.push({ t: clock(), type: m.event });
+    const phase = m.event.toUpperCase();
+    $('phase-val').textContent = phase;
+    $('phase-val').style.color = m.event === 'inhale' ? INHALE_COL : EXHALE_COL;
+    if (m.bpm_rolling > 0) { lastBpm = m.bpm_rolling; $('bpm-val').textContent = lastBpm.toFixed(1); }
+    if (m.duration_s > 0) $('dur-val').textContent = m.duration_s.toFixed(1) + 's';
+  } else if (m.event === 'cycle_end' && m.bpm_rolling > 0) {
+    lastBpm = m.bpm_rolling; $('bpm-val').textContent = lastBpm.toFixed(1);
+  }
+  prune();
+}
+
+// Idle simulation until breath.py sends data: a slow wave plus matching events
+let simT = Math.PI, simLevelAcc = 0;
+function runSim(dt) {
+  const period = 5.5, prev = Math.floor(simT / Math.PI);
+  simT += dt * 2 * Math.PI / period;
+  const cur = Math.floor(simT / Math.PI);
+  if (cur !== prev) {                      // crossed a trough (even) or peak (odd)
+    const peak = cur % 2 === 1;
+    handleMessage({ event: peak ? 'exhale' : 'inhale', duration_s: period / 2,
+                    bpm_rolling: 60 / period }, true);
+  }
+  simLevelAcc += dt;
+  if (simLevelAcc >= 0.05) {
+    simLevelAcc = 0;
+    const a = 0.0003 + 0.0032 * (0.5 - 0.5 * Math.cos(simT)) + (Math.random() - 0.5) * 0.00015;
+    handleMessage({ event: 'level', amplitude: a, speech: false }, true);
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const mix = (c1, c2, t) => {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const a = p(c1), b = p(c2);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+};
+function levelAt(t) {                      // amplitude of the sample nearest to time t
+  let best = null, bd = 1e9;
+  for (let i = lv.length - 1; i >= 0; i--) {
+    const d = Math.abs(lv[i].t - t);
+    if (d < bd) { bd = d; best = lv[i]; } else if (lv[i].t < t) break;
+  }
+  return best ? best.a : null;
+}
+
+// ── Draw loop ─────────────────────────────────────────────────────────────────
+let lastTs = 0;
+function frame(ts) {
+  const dt = Math.min((ts - lastTs) / 1000, 0.05); lastTs = ts;
+  const now = clock();
+  if (!gotData) runSim(dt);
+
+  const live = !gotData || connected;
+  const winStart = now - WINDOW_S;
+  let mx = 0;
+  for (const s of lv) if (s.t >= winStart && s.a > mx) mx = s.a;
+  scale += (Math.max(mx * 1.15, 0.0005) - scale) * Math.min(1, dt * 1.5);
+
+  const xL = 48, xNow = W - Math.max(90, W * 0.08);
+  const top = H * 0.2, bot = H * 0.7;
+  const pxPerS = (xNow - xL) / WINDOW_S;
+  const xOf = t => xNow - (now - t) * pxPerS;
+  const yOf = a => bot - Math.min(1.05, Math.max(0, a / scale)) * (bot - top);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Time grid, scrolling left
+  ctx.lineWidth = 0.5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  for (let s = Math.ceil(winStart / 5) * 5; s <= now; s += 5) {
+    const x = xOf(s);
+    ctx.beginPath(); ctx.moveTo(x, top - 20); ctx.lineTo(x, bot + 20); ctx.stroke();
+  }
+  // Level guides and labels
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  for (const y of [top, bot]) { ctx.beginPath(); ctx.moveTo(xL, y); ctx.lineTo(xNow, y); ctx.stroke(); }
+  ctx.font = '11px "Cormorant Garamond", serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.textAlign = 'left';
+  ctx.fillText('exhale  ·  louder', xL, top - 10);
+  ctx.fillText('inhale  ·  quieter', xL, bot + 22);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.beginPath(); ctx.moveTo(xNow, top - 20); ctx.lineTo(xNow, bot + 20); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillText('now', xNow, bot + 40);
+
+  const vis = lv.filter(s => s.t >= winStart - 0.1);
+  if (vis.length > 1) {
+    // Speech-gate periods shaded faintly
+    ctx.fillStyle = 'rgba(200,70,70,0.09)';
+    for (let i = 0; i < vis.length - 1; i++) {
+      if (!vis[i].speech) continue;
+      const x0 = Math.max(xL, xOf(vis[i].t)), x1 = xOf(vis[i + 1].t);
+      if (x1 > x0) ctx.fillRect(x0, top - 20, x1 - x0 + 1, bot - top + 40);
+    }
+
+    // Soft fill under the curve
+    const grd = ctx.createLinearGradient(0, top, 0, bot);
+    grd.addColorStop(0, 'rgba(29,158,117,0.22)'); grd.addColorStop(1, 'rgba(239,159,39,0.02)');
+    ctx.beginPath();
+    let first = true, lastX = 0;
+    for (const s of vis) {
+      const x = Math.max(xL, xOf(s.t));
+      if (first) { ctx.moveTo(x, bot); first = false; }
+      ctx.lineTo(x, yOf(s.a)); lastX = x;
+    }
+    ctx.lineTo(lastX, bot); ctx.closePath(); ctx.fillStyle = grd; ctx.fill();
+
+    // The envelope itself: amber at low levels, green at high
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 1; i < vis.length; i++) {
+      const x0 = xOf(vis[i - 1].t), x1 = xOf(vis[i].t);
+      if (x1 < xL) continue;
+      ctx.strokeStyle = mix(INHALE_COL, EXHALE_COL, Math.min(1, vis[i].a / scale));
+      ctx.beginPath(); ctx.moveTo(Math.max(xL, x0), yOf(vis[i - 1].a)); ctx.lineTo(x1, yOf(vis[i].a)); ctx.stroke();
+    }
+
+    // Detected events, placed on the curve
+    for (const e of evs) {
+      const x = xOf(e.t), a = levelAt(e.t);
+      if (x < xL || a === null) continue;
+      const col = e.type === 'exhale' ? EXHALE_COL : INHALE_COL, y = yOf(a);
+      ctx.fillStyle = col; ctx.globalAlpha = 0.18;
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+    }
+
+    // Live head
+    if (live) {
+      const s = vis[vis.length - 1];
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(xOf(s.t), yOf(s.a), 3, 0, 7); ctx.fill();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
