@@ -38,8 +38,10 @@ SMOOTH_WINDOW_MS       = 500     # ms  — Hann smoothing window over RMS chunks
 SPEECH_GATE_THRESHOLD  = 0.02    # dRMS/dt; raise this if breath triggers the gate
 SPEECH_GATE_HOLDOFF_MS = 800     # ms  — suppress events after a speech transient
 MIN_BREATH_DURATION_S  = 1.5     # s   — discard slope reversals shorter than this
-SLOPE_LOOKBACK_CHUNKS  = 10     # chunks (~160 ms) compared to current to judge slope direction
-MAX_PHASE_S            = 12.0   # s   — if stuck in same phase this long, allow reset
+SWING_DB               = 6.0    # dB — envelope must move this far from its latest peak/trough before the phase flips
+ACTIVITY_LEVEL         = 0.0008 # envelope level — if the envelope stays below this for IDLE_WINDOW_S, you are holding your breath
+IDLE_WINDOW_S          = 3.0    # s   — how long the envelope must stay under ACTIVITY_LEVEL to count as a breath hold
+MAX_PHASE_S           = 12.0   # s   — if stuck in same phase this long, allow reset
 STARTUP_MUTE_S         = 2.5    # s   — ignore events during initial mic settling
 CSV_PATH               = "breath_log.csv"
 OSC_HOST               = "127.0.0.1"
@@ -54,7 +56,7 @@ _CHUNK_MS  = CHUNK_SIZE / SAMPLE_RATE * 1000                   # ≈ 16.0 ms
 _ENV_SAMPS = int(SAMPLE_RATE * ENVELOPE_WINDOW_MS / 1000)      # 3200 samples
 _SMOOTH_N  = max(3, round(SMOOTH_WINDOW_MS / _CHUNK_MS))       # ≈ 31 chunks
 _HOLDOFF_N = max(1, round(SPEECH_GATE_HOLDOFF_MS / _CHUNK_MS)) # ≈ 50 chunks
-_SLOPE_LB  = SLOPE_LOOKBACK_CHUNKS                            # alias for clarity
+_IDLE_N    = max(1, round(IDLE_WINDOW_S * 1000 / _CHUNK_MS))   # ≈ 188 chunks
 
 # Enable ANSI escape codes on Windows
 if sys.platform == "win32":
@@ -121,6 +123,54 @@ def _design_filter():
     sos = butter(4, [BANDPASS_LOW / nyq, BANDPASS_HIGH / nyq],
                  btype="band", output="sos")
     return sos, sosfilt_zi(sos)
+
+
+class PhaseDetector:
+    """Peak/trough detector with hysteresis, working in dB.
+
+    A phase only flips once the envelope has moved SWING_DB away from its latest
+    extreme, so small wobbles inside one exhale (or noise while holding your
+    breath) never register. Working in dB means the quiet inhale needs the same
+    *relative* change as the loud exhale, so it is not drowned out by it.
+
+    update(level) returns None, ("trough", level) or ("peak", level), where level
+    is the envelope value at the extreme that just ended.
+    """
+
+    def __init__(self, swing_db: float = SWING_DB):
+        self.swing = swing_db
+        self.reset()
+
+    def reset(self) -> None:
+        self.dir = 0        # +1 rising, -1 falling, 0 not yet known
+        self.lo = self.hi = None
+        self.lo_lvl = self.hi_lvl = 0.0
+
+    def update(self, level: float):
+        db = 20.0 * np.log10(max(level, 1e-7))
+        if self.lo is None:
+            self.lo = self.hi = db
+            self.lo_lvl = self.hi_lvl = level
+            return None
+        if self.dir >= 0 and db > self.hi:
+            self.hi, self.hi_lvl = db, level
+        if self.dir <= 0 and db < self.lo:
+            self.lo, self.lo_lvl = db, level
+
+        if self.dir == 0:
+            if db > self.lo + self.swing:
+                self.dir, self.hi, self.hi_lvl = 1, db, level
+                return ("trough", self.lo_lvl)
+            if db < self.hi - self.swing:
+                self.dir, self.lo, self.lo_lvl = -1, db, level
+                return ("peak", self.hi_lvl)
+        elif self.dir == 1 and db < self.hi - self.swing:
+            self.dir, self.lo, self.lo_lvl = -1, db, level
+            return ("peak", self.hi_lvl)
+        elif self.dir == -1 and db > self.lo + self.swing:
+            self.dir, self.hi, self.hi_lvl = 1, db, level
+            return ("trough", self.lo_lvl)
+        return None
 
 
 def _hann_weights(n: int) -> np.ndarray:
@@ -259,7 +309,8 @@ def main() -> None:
     _speech_hold = 0
     _level_n     = 0        # chunk counter for throttling the envelope stream
     _prev_rms    = 0.0
-    _slope       = 0        # +1 rising  -1 falling  0 unknown
+    _det         = PhaseDetector()
+    _act_hist    = collections.deque(maxlen=_IDLE_N)   # recent envelope, for breath-hold detection
     _last_t      = None     # float | None — timestamp of last emitted event
     _last_type   = None     # "inhale" | "exhale" | "cycle_end"
     _stream_start = time.time()
@@ -271,7 +322,7 @@ def main() -> None:
         return 60.0 / (sum(diffs) / len(diffs))
 
     def _process(raw: np.ndarray, filt: np.ndarray) -> None:
-        nonlocal _speech_hold, _prev_rms, _slope, _last_t, _last_type, _level_n
+        nonlocal _speech_hold, _prev_rms, _last_t, _last_type, _level_n
 
         now = time.time()
 
@@ -300,6 +351,11 @@ def main() -> None:
             smoothed = filt_rms
         _smooth_hist.append(smoothed)
 
+        # Breath hold: the envelope has stayed below ACTIVITY_LEVEL for IDLE_WINDOW_S.
+        # (A real exhale is far louder than that, so any breathing keeps this False.)
+        _act_hist.append(smoothed)
+        idle = len(_act_hist) == _IDLE_N and max(_act_hist) < ACTIVITY_LEVEL
+
         # Continuous envelope for subscribed WebSocket clients (breathcurve.html).
         # Not written to stdout/CSV/OSC, and never sent to clients that didn't opt in.
         _level_n += 1
@@ -309,39 +365,38 @@ def main() -> None:
                 "timestamp": round(now, 3),
                 "amplitude": round(smoothed, 6),
                 "speech":    speech,
+                "hold":      idle,
             })
 
-        # ── Step 4 · Peak / trough detector ───────────────────────────────────
-        # Compare current value against _SLOPE_LB chunks ago so slope direction
-        # reflects a sustained ~160 ms trend, not single-sample wiggles.
+        # ── Step 4 · Peak / trough detector (hysteresis, in dB) ───────────────
         label = ""
-        if not speech and len(_smooth_hist) >= _SLOPE_LB + 1:
-            s          = list(_smooth_hist)
-            ref        = s[-(1 + _SLOPE_LB)]  # value ~160 ms ago
-            p1         = s[-2]                 # previous sample (used for amplitude)
-            c0         = s[-1]                 # current sample
-            going_up   = c0 > ref
-            going_down = c0 < ref
-            since      = (now - _last_t) if _last_t is not None else 0.0
+        if idle:
+            # Holding the breath: no events, and forget the old phase so the
+            # next breath starts cleanly.
+            _det.reset()
+            _last_t = _last_type = None
+            label = "HOLD"
+        elif not speech:
+            since = (now - _last_t) if _last_t is not None else 0.0
 
             # Phase timeout: if we've been stuck in one phase too long, unlock.
-            # This prevents getting wedged when an exhale is never cleanly detected.
             if _last_t is not None and since > MAX_PHASE_S:
                 _last_type = None
 
-            if _slope != 1 and going_up:
-                # Slope just turned positive → p1 was a trough → inhale starts.
-                # Strict alternation: only fire inhale if last emitted was NOT inhale.
-                dur_ok  = _last_t is None or since >= MIN_BREATH_DURATION_S
-                alt_ok  = _last_type != "inhale"
-                mute_ok = (now - _stream_start) >= STARTUP_MUTE_S
-                if dur_ok and alt_ok and mute_ok:
+            turn = _det.update(smoothed)
+            mute_ok = (now - _stream_start) >= STARTUP_MUTE_S
+            dur_ok  = _last_t is None or since >= MIN_BREATH_DURATION_S
+
+            if turn is not None and turn[0] == "trough":
+                # Envelope turned upward after a trough → inhale starts.
+                amp = turn[1]
+                if dur_ok and _last_type != "inhale" and mute_ok:
                     if _last_type == "exhale" and _inhale_ts:
                         _emit({
                             "event":       "cycle_end",
                             "timestamp":   round(now, 3),
                             "duration_s":  round(now - _inhale_ts[-1], 3),
-                            "amplitude":   round(p1, 6),
+                            "amplitude":   round(amp, 6),
                             "bpm_rolling": round(_rolling_bpm(), 2),
                         })
                     _inhale_ts.append(now)
@@ -349,32 +404,27 @@ def main() -> None:
                         "event":       "inhale",
                         "timestamp":   round(now, 3),
                         "duration_s":  round(since, 3),
-                        "amplitude":   round(p1, 6),
+                        "amplitude":   round(amp, 6),
                         "bpm_rolling": round(_rolling_bpm(), 2),
                     })
                     _last_t    = now
                     _last_type = "inhale"
                     label      = "INHALE"
-                _slope = 1
 
-            elif _slope != -1 and going_down:
-                # Slope just turned negative → p1 was a peak → exhale starts.
-                # Strict alternation: only fire exhale if last emitted was NOT exhale.
-                dur_ok  = _last_t is None or since >= MIN_BREATH_DURATION_S
-                alt_ok  = _last_type != "exhale"
-                mute_ok = (now - _stream_start) >= STARTUP_MUTE_S
-                if dur_ok and alt_ok and mute_ok:
+            elif turn is not None and turn[0] == "peak":
+                # Envelope turned downward after a peak → exhale starts.
+                amp = turn[1]
+                if dur_ok and _last_type != "exhale" and mute_ok:
                     _emit({
                         "event":       "exhale",
                         "timestamp":   round(now, 3),
                         "duration_s":  round(since, 3),
-                        "amplitude":   round(p1, 6),
+                        "amplitude":   round(amp, 6),
                         "bpm_rolling": round(_rolling_bpm(), 2),
                     })
                     _last_t    = now
                     _last_type = "exhale"
                     label      = "EXHALE"
-                _slope = -1
 
         _meter(smoothed, speech, label)
 
@@ -388,7 +438,7 @@ def main() -> None:
         file=sys.stderr,
     )
     print(
-        f"[breath] min_phase={MIN_BREATH_DURATION_S}s  lookback={SLOPE_LOOKBACK_CHUNKS}chunks  "
+        f"[breath] min_phase={MIN_BREATH_DURATION_S}s  swing={SWING_DB}dB  hold<{ACTIVITY_LEVEL}/{IDLE_WINDOW_S}s  "
         f"max_phase={MAX_PHASE_S}s  startup_mute={STARTUP_MUTE_S}s",
         file=sys.stderr,
     )
