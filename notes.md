@@ -1,0 +1,2 @@
+## Potential Areas for Improvement
+- In the realtime prototype using Doheny et al. technique, the breath envelope can hover right at the detection threshold. This makes exhales flicker off and on within tens of milliseconds, giving jittery start and end times and spurious end-then-resume events (which the merge rule currently papers over). Adding hysteresis would fix this: an exhale would only count as ended once the envelope drops a margin (e.g. 10%) below the threshold, rather than as soon as it dips under it.

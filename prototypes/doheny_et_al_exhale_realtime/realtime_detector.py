@@ -40,7 +40,8 @@ Usage
 -----
     python realtime_detector.py                      # live microphone
     python realtime_detector.py --list-devices       # show audio inputs
-    python realtime_detector.py --device 2 --save session.wav
+    python realtime_detector.py --device 2 --save-recording session.wav
+    python realtime_detector.py --save-plot session.png   # plot at the end
     python realtime_detector.py --file rec.wav       # replay a file live
     python realtime_detector.py --file rec.wav --headless   # fast, no plot
 
@@ -52,6 +53,7 @@ and macOS; on Linux install it with e.g. ``sudo apt install libportaudio2``).
 from __future__ import annotations
 
 import argparse
+import copy
 import queue
 import threading
 import time
@@ -107,6 +109,14 @@ class RTParams:
     mains_check_s: float = 5.0        # how often to check for mains hum
     stats_window_s: float = 60.0      # rate/duration averaged over this
     history_s: float = 120.0          # envelope history kept for display
+    # Keep the envelope and threshold for the whole session (needed for
+    # --save-plot). Roughly 35 MB per hour, so off unless asked for.
+    keep_full_history: bool = False
+
+
+def _event(kind: str, ex: "Exhale", now: float):
+    """An event tuple holding a snapshot copy of the exhale at this moment."""
+    return (kind, copy.copy(ex), now)
 
 
 @dataclass
@@ -143,6 +153,11 @@ class RealtimeExhaleDetector:
 
     ``stream_time`` is seconds of audio processed so far. ``exhale.start``
     and ``exhale.end`` are delay-corrected signal times on the same clock.
+
+    The ``exhale`` in each event is a snapshot taken when the event
+    happened. The live object can change afterwards (e.g. an exhale that
+    "end"s and then "resume"s within the same audio block gets its ``end``
+    reset to None), so use ``det.exhales`` for the current state.
     """
 
     def __init__(self, fs: float, params: RTParams | None = None):
@@ -197,6 +212,12 @@ class RealtimeExhaleDetector:
         self.hist_env: deque[float] = deque(maxlen=n_hist)
         self.hist_thr: deque[float] = deque(maxlen=n_hist)
         self.n_env = 0                                 # envelope samples so far
+        # Whole-session log (only filled if keep_full_history is True).
+        self.full_t: list[float] = []
+        self.full_env: list[float] = []
+        self.full_thr: list[float] = []
+        # Every initRR update: (stream time, initRR in use, raw estimate).
+        self.rate_log: list[tuple[float, float, float]] = []
 
         # --- Initial respiratory rate
         self._rate_estimates: deque[float] = deque(maxlen=self.p.rate_history)
@@ -324,6 +345,7 @@ class RealtimeExhaleDetector:
         self.init_rr = float(np.median(self._rate_estimates))
         self.unusual_breathing = unusual
         self.rate_ready = True
+        self.rate_log.append((self.stream_time, self.init_rr, rr))
 
     def _update_threshold(self) -> None:
         """Otsu on the trailing 75 % of a breath, averaged over 4 windows.
@@ -363,6 +385,10 @@ class RealtimeExhaleDetector:
         self.hist_t.append(t)
         self.hist_env.append(env)
         self.hist_thr.append(self.threshold)
+        if self.p.keep_full_history:
+            self.full_t.append(t)
+            self.full_env.append(env)
+            self.full_thr.append(self.threshold)
         return events
 
     def _last_exhale(self) -> Exhale | None:
@@ -418,7 +444,7 @@ class RealtimeExhaleDetector:
                     last.end = None
                     last.peak = max(last.peak, env)
                     self._cur, self._cur_is_candidate = last, False
-                    events.append(("resume", last, now))
+                    events.append(_event("resume", last, now))
                 else:
                     self._cur = Exhale(start=t, peak=env)
                     self._cur_is_candidate = True
@@ -430,14 +456,14 @@ class RealtimeExhaleDetector:
                 self._cur_is_candidate = False              # rule 3 passed
                 cur.reported_at = now
                 self.exhales.append(cur)
-                events.append(("start", cur, now))
+                events.append(_event("start", cur, now))
             if (not self._cur_is_candidate and not self._long
                     and t - cur.start > self._frac('v1') * ibi):
                 self._long = True                           # rule 4
         else:
             if not self._cur_is_candidate:
                 self._cur.end = t
-                events.append(("end", self._cur, now))
+                events.append(_event("end", self._cur, now))
             self._cur = None                                # rule 3: drop
             self._cur_mult = 1.0
 
@@ -477,7 +503,7 @@ class RealtimeExhaleDetector:
                 continue                     # next one may still grow
             loser = a if nxt_dur > a.duration else nxt
             loser.status = "retracted"
-            events.append(("retract", loser, now))
+            events.append(_event("retract", loser, now))
         return events
 
     def _frac(self, rule: str) -> float:
@@ -500,7 +526,7 @@ class RealtimeExhaleDetector:
         a.status = "confirmed"
         a.confirmed_at = now
         self._peaks.append(a.peak)
-        return ("confirm", a, now)
+        return _event("confirm", a, now)
 
 
 # ---------------------------------------------------------------------------
@@ -695,6 +721,127 @@ def print_event(kind: str, ex: Exhale, now: float) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Whole-session plot (--save-plot)
+# ---------------------------------------------------------------------------
+
+def session_stats(det: RealtimeExhaleDetector) -> dict:
+    """Rate and exhale duration over the whole session (confirmed exhales).
+
+    Same definitions as the paper's eq. (5)-(7): rate is the mean of
+    60 / (time between consecutive exhale starts).
+    """
+    conf = sorted((e for e in det.exhales if e.status == "confirmed"),
+                  key=lambda e: e.start)
+    starts = np.array([e.start for e in conf])
+    return {
+        "rate_bpm": float(np.mean(60 / np.diff(starts)))
+        if len(starts) >= 2 else float("nan"),
+        "exhale_s": float(np.mean([e.duration for e in conf]))
+        if conf else float("nan"),
+        "confirmed": len(conf),
+        "retracted": sum(e.status == "retracted" for e in det.exhales),
+    }
+
+
+def plot_session(det: RealtimeExhaleDetector, audio: np.ndarray, fs: float,
+                 path: str, truth: list[tuple[float, float]] | None = None):
+    """Save a figure of everything detected live during a session.
+
+    Laid out like the offline ``plot_result`` figure so the two can be
+    compared side by side, with one change: the offline middle panel shows
+    the single spectrum the rate was taken from, whereas here the rate was
+    re-estimated throughout, so the middle panel shows how it evolved.
+
+    Requires the detector to have been created with
+    ``RTParams(keep_full_history=True)``. ``truth`` optionally marks known
+    exhale times (used by the synthetic test).
+    """
+    import matplotlib.pyplot as plt
+
+    if not det.full_t:
+        raise ValueError("No session history: create the detector with "
+                         "RTParams(keep_full_history=True).")
+    fig, ax = plt.subplots(3, 1, figsize=(12, 9), sharex=True)
+    warmup_end = det.rate_log[0][0] if det.rate_log else det.stream_time
+
+    # 1. Raw audio. Long recordings are drawn as a min/max band per chunk,
+    #    which looks the same as plotting every sample but is much faster.
+    n = len(audio)
+    if n > 200_000:
+        chunk = int(np.ceil(n / 20_000))
+        m = n // chunk * chunk
+        blocks = audio[:m].reshape(-1, chunk)
+        tc = (np.arange(len(blocks)) + 0.5) * chunk / fs
+        ax[0].fill_between(tc, blocks.min(axis=1), blocks.max(axis=1),
+                           color="0.3", lw=0)
+    else:
+        ax[0].plot(np.arange(n) / fs, audio, lw=0.3, color="0.3")
+    ax[0].set_title("Raw audio")
+
+    # 2. Breathing rate as it was estimated during the session.
+    if det.rate_log:
+        rt = [r[0] - det.delay_s for r in det.rate_log]
+        ax[1].step(rt + [det.full_t[-1]],
+                   [r[1] for r in det.rate_log] + [det.rate_log[-1][1]],
+                   where="post", color="tab:orange",
+                   label="initRR (from spectrum, updated every "
+                         f"{det.p.rate_update_s:.0f} s)")
+    conf = sorted((e for e in det.exhales if e.status == "confirmed"),
+                  key=lambda e: e.start)
+    if len(conf) >= 2:
+        st = np.array([e.start for e in conf])
+        ax[1].plot(st[1:], 60 / np.diff(st), "o", ms=4, color="tab:blue",
+                   label="Breath-by-breath rate (60 / interval)")
+    ax[1].set_ylabel("Breaths per minute")
+    ax[1].set_title("Breathing rate during the session")
+
+    # 3. Envelope, threshold and exhales, as seen live.
+    t = np.asarray(det.full_t)
+    env = np.asarray(det.full_env)
+    thr = np.asarray(det.full_thr, dtype=float)
+    thr[~np.isfinite(thr)] = np.nan
+    top = max(float(env.max()), 1e-9)
+    ax[2].plot(t, env, color="tab:green", lw=1, label="Envelope")
+    ax[2].plot(t, thr, color="tab:orange", lw=1, label="Adaptive threshold")
+    styles = {"confirmed": dict(color="tab:green", alpha=0.18),
+              "retracted": dict(color="0.5", alpha=0.25, hatch="//"),
+              "provisional": dict(color="tab:green", alpha=0.07)}
+    names = {"confirmed": "Detected exhale (confirmed)",
+             "retracted": "Retracted", "provisional":
+             "Unconfirmed at end of session"}
+    labelled = set()
+    for e in det.exhales:
+        end = e.end if e.end is not None else t[-1]
+        lab = None if e.status in labelled else names[e.status]
+        labelled.add(e.status)
+        ax[2].axvspan(e.start, end, label=lab, lw=0, **styles[e.status])
+    if truth:
+        for i, (s, e) in enumerate(truth):
+            ax[2].plot([s, e], [1.08 * top] * 2, color="tab:blue", lw=3,
+                       label="True exhale" if i == 0 else None)
+    ax[2].set_ylim(0, 1.15 * top)
+    ax[2].set_xlabel("Time (s)")
+    stats = session_stats(det)
+    ax[2].set_title(
+        f"Real-time exhale detection — RR = {stats['rate_bpm']:.2f} bpm, "
+        f"mean exhale = {stats['exhale_s']:.2f} s "
+        f"({stats['confirmed']} confirmed, {stats['retracted']} retracted)")
+    ax[2].legend(loc="upper right", fontsize=8)
+
+    # Shade the warm-up period (no rate estimate yet, timing rules off).
+    for a in ax:
+        a.axvspan(0, warmup_end - det.delay_s, color="0.85", alpha=0.5,
+                  lw=0, zorder=0)
+    ax[1].axvspan(0, 0, color="0.85", alpha=0.5, label="Warm-up")
+    if ax[1].get_legend_handles_labels()[0]:
+        ax[1].legend(loc="upper right", fontsize=8)
+
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
 # Entry points
 # ---------------------------------------------------------------------------
 
@@ -752,52 +899,79 @@ def main() -> None:
                     help="Seconds of history shown in the plot")
     ap.add_argument("--mains", type=float, default=50.0,
                     help="Mains frequency to notch if present (50 or 60)")
-    ap.add_argument("--save", help="Microphone mode: save the audio to a WAV")
+    ap.add_argument("--save-recording", metavar="PATH",
+                    help="When the session ends, save the audio to this WAV")
+    ap.add_argument("--save-plot", metavar="PATH",
+                    help="When the session ends, save a plot of everything "
+                         "detected in real time (e.g. session.png)")
     ap.add_argument("--quiet", action="store_true",
                     help="Don't print each event to the console")
     args = ap.parse_args()
 
-    params = RTParams(base=Params(mains_hz=args.mains))
+    params = RTParams(base=Params(mains_hz=args.mains),
+                      keep_full_history=bool(args.save_plot))
 
     if args.list_devices:
         import sounddevice as sd  # noqa: F811
         print(sd.query_devices())
         return
 
+    # The audio that actually reached the detector is collected here when
+    # either save option is on.
+    keep_audio = bool(args.save_recording or args.save_plot)
+    recorder: list | None = [] if keep_audio else None
+
     if args.file:
         x, fs = load_audio(args.file)
         if args.headless:
             det = run_headless(x, fs, params, args.block,
                                verbose=not args.quiet)
-            s = det.stats()
-            print(f"\nConfirmed exhales: "
-                  f"{sum(e.status == 'confirmed' for e in det.exhales)}, "
-                  f"rate (last 60 s): {s['rate_bpm']:.2f} bpm, "
+            if recorder is not None:
+                recorder.append(x)
+            s = session_stats(det)
+            print(f"\nConfirmed exhales: {s['confirmed']}, "
+                  f"retracted: {s['retracted']}, "
+                  f"rate: {s['rate_bpm']:.2f} bpm, "
                   f"mean exhale: {s['exhale_s']:.2f} s, "
-                  f"initRR: {det.init_rr:.2f} bpm")
-            return
-        q: queue.Queue = queue.Queue()
-        start_file_source(x, fs, q, args.block, realtime=True)
-        run_live(RealtimeExhaleDetector(fs, params), q, args.window,
-                 not args.quiet, fps=args.fps)
-        return
+                  f"final initRR: {det.init_rr:.2f} bpm")
+        else:
+            q: queue.Queue = queue.Queue()
+            start_file_source(x, fs, q, args.block, realtime=True)
+            det = RealtimeExhaleDetector(fs, params)
+            run_live(det, q, args.window, not args.quiet, recorder,
+                     fps=args.fps)
+    else:
+        # Live microphone
+        fs = args.fs
+        device = int(args.device) if args.device and args.device.isdigit() \
+            else args.device
+        q = queue.Queue()
+        stream = open_mic_stream(q, fs, args.block, device)
+        det = RealtimeExhaleDetector(fs, params)
+        print("Listening... hold the microphone ~2 cm from your mouth and "
+              "nose. Close the window to stop.")
+        with stream:
+            run_live(det, q, args.window, not args.quiet, recorder,
+                     on_close=stream.stop, fps=args.fps)
 
-    # Live microphone
-    device = int(args.device) if args.device and args.device.isdigit() \
-        else args.device
-    q = queue.Queue()
-    recorder: list | None = [] if args.save else None
-    stream = open_mic_stream(q, args.fs, args.block, device)
-    det = RealtimeExhaleDetector(args.fs, params)
-    print("Listening... hold the microphone ~2 cm from your mouth and nose. "
-          "Close the window to stop.")
-    with stream:
-        run_live(det, q, args.window, not args.quiet, recorder,
-                 on_close=stream.stop, fps=args.fps)
-    if args.save and recorder:
-        audio = np.concatenate(recorder).astype(np.float32)
-        wavfile.write(args.save, int(args.fs), audio)
-        print(f"Saved {len(audio) / args.fs:.1f} s of audio to {args.save}")
+    save_outputs(det, recorder, fs, args.save_recording, args.save_plot)
+
+
+def save_outputs(det: RealtimeExhaleDetector, recorder: list | None,
+                 fs: float, recording_path: str | None,
+                 plot_path: str | None) -> None:
+    """Write the --save-recording WAV and/or --save-plot figure."""
+    if not recorder:
+        if recording_path or plot_path:
+            print("No audio was processed, so nothing was saved.")
+        return
+    audio = np.concatenate(recorder).astype(np.float32)
+    if recording_path:
+        wavfile.write(recording_path, int(fs), audio)
+        print(f"Saved {len(audio) / fs:.1f} s of audio to {recording_path}")
+    if plot_path:
+        plot_session(det, audio, fs, plot_path)
+        print(f"Saved session plot to {plot_path}")
 
 
 if __name__ == "__main__":

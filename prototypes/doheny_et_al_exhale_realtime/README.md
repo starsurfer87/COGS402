@@ -50,7 +50,8 @@ a headset or external microphone is easier to position than the built-in one.
 ```
 python realtime_detector.py                     # live microphone
 python realtime_detector.py --list-devices      # find your microphone's index
-python realtime_detector.py --device 2 --save session.wav
+python realtime_detector.py --device 2 --save-recording session.wav
+python realtime_detector.py --save-recording session.wav --save-plot session.png
 python realtime_detector.py --file recording.wav            # replay at real speed
 python realtime_detector.py --file recording.wav --headless # fast, no plot
 ```
@@ -63,8 +64,17 @@ out. Each event is also printed to the console. Close the window to stop.
 Options:
 
 - `--device N` — input device index or name (default: system default).
-- `--save PATH` — also record the microphone audio to a WAV file, so a
-  session can be re-run later with `--file` or analysed offline.
+- `--save-recording PATH` — when the session ends, save the audio to a WAV
+  file, so it can be re-run later with `--file` or analysed offline.
+- `--save-plot PATH` — when the session ends, save a figure of everything
+  detected live, laid out like the offline `--plot` figure: raw audio; the
+  breathing rate over the session (the initRR estimate as it updated, plus
+  breath-by-breath rate); and the full envelope and threshold with confirmed
+  and retracted exhales. The warm-up period is shaded grey.
+
+Both save options work with the microphone, `--file` replay and
+`--headless`. The session ends when you close the window (or when a
+`--headless` run finishes).
 - `--fs HZ` — microphone sample rate (default 16000).
 - `--window S` — seconds of history shown (default 30).
 - `--fps N` — plot refresh rate (default 10; lower it if the window lags).
