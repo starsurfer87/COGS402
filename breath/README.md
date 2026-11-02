@@ -46,6 +46,9 @@ python breath.py --osc --ws
 
 # Calibrate speech gate threshold for your environment
 python breath.py --calibrate
+
+# Run the detector offline on a WAV recording (for testing / tuning)
+python breath.py --wav my_breathing.wav
 ```
 
 ---
@@ -106,17 +109,50 @@ Hann Smoothing  (500 ms weighted moving average)
 Speech Gate  (raw RMS derivative threshold)
     │  Suppresses events during speech transients (800 ms holdoff)
     ▼
-Slope / Peak-Trough Detector  (160 ms lookback window)
-    │  Detects sustained direction changes; enforces inhale↔exhale alternation
+Breath-Sound Onset Detector  (adaptive noise floor + hysteresis)
+    │  A phase advances only when NEW breath sound starts; silence = pause/hold
     ▼
 Events  →  stdout JSON  +  CSV  +  OSC  +  WebSocket
 ```
 
-**Why exhale = rising envelope:**
-Exhaled air creates more turbulent sound energy in the 80–800 Hz range than
-inhalation. So the envelope peak = exhale, trough = inhale. The detector
-reflects this: slope turns positive after a trough → inhale starting; slope
-turns negative after a peak → exhale starting.
+**How phases are detected:**
+Each breath phase (inhale or exhale) is a burst of breath sound in the
+80–800 Hz band; the gaps between them are near-silence. The detector tracks an
+adaptive noise floor and treats the envelope as *sound* when it rises above
+`ON_RATIO × floor` and as *silence* when it falls below `OFF_RATIO × floor`.
+
+- New sound starting → the next phase begins (inhale ↔ exhale alternate).
+- Sound fading to silence → the current phase is **kept**. Nothing advances
+  until you actually breathe again, so holding your breath holds the phase.
+- Silence longer than `HOLD_MIN_S` → a `hold_in` (lungs full, after an inhale)
+  or `hold_out` (lungs empty, after an exhale) event.
+- Inhale flowing straight into exhale with no silence → detected by a clear
+  dip-and-rebound in the envelope (`DIP_RATIO`, `REBOUND_RATIO`).
+
+### Keeping inhale / exhale the right way round
+
+Phases alternate, so a single wrong start (or one missed quiet inhale) would
+leave every label backwards. Three things keep them correct:
+
+1. **SPACE sync** — press SPACE as you *start* an inhale (in the terminal, or
+   with `mandala.html` focused). If a sound began within `SYNC_ONSET_S`, that
+   sound is the inhale; otherwise the next sound is. `F` flips the labels outright.
+2. **Learning** — after a sync, the next `LEARN_PHASES` phases are used to learn
+   how *your* inhales and exhales differ on *this* mic (loudness and spectral
+   centroid / pitch). It prints e.g. `learn: exhale 2.10x as loud, centroid -800 Hz`.
+   If they are indistinguishable, auto-correct is turned off.
+3. **Auto-correct** — every inhale is compared with its neighbouring exhale. If
+   `FLIP_MIN_WRONG` of the last `FLIP_WINDOW` pairs look inverted, the labels
+   flip and the current phase is re-announced with the right name. Before any
+   sync it assumes the exhale is louder (true for most desk mics).
+
+Tip: sync once at the start of a session. If your mic picks up inhales louder
+than exhales (unusual), syncing is required, otherwise auto-correct will keep
+the labels backwards. A wrong SPACE press is learned too, so just press it
+again on a real inhale.
+
+If your mic cannot hear inhales at all, only exhales make sound and no
+labelling can work; move the mic closer or lower `ON_RATIO`.
 
 ---
 
@@ -133,14 +169,49 @@ Every event is emitted as a single JSON line to stdout and written to
 
 | Field | Description |
 |---|---|
-| `event` | `inhale`, `exhale`, or `cycle_end` |
-| `timestamp` | Unix timestamp (seconds) |
-| `duration_s` | Duration of the just-completed phase |
-| `amplitude` | Smoothed envelope value at the phase transition |
+| `event` | `inhale`, `exhale`, `cycle_end`, `hold_in`, or `hold_out` (plus `level`, see below — WebSocket/OSC only) |
+| `timestamp` | Unix timestamp (seconds; seconds-from-file-start with `--wav`) |
+| `duration_s` | Sound duration of the just-completed phase (holds excluded) |
+| `amplitude` | Peak smoothed envelope of the just-completed phase |
 | `bpm_rolling` | Rolling average breaths per minute (from last 10 inhales) |
 
 `cycle_end` fires just before each `inhale` after a complete inhale→exhale
-cycle. Its `duration_s` is the full cycle duration.
+cycle. Its `duration_s` is the full cycle duration (including any holds).
+
+`hold_in` / `hold_out` fire once when a silence after an inhale / exhale lasts
+longer than `HOLD_MIN_S`. The next `inhale`/`exhale` event marks the end of the
+hold.
+
+---
+
+## Live Level Stream
+
+Alongside the discrete events, `breath.py` streams the continuous breath level
+at `LEVEL_HZ` (default 20 Hz) over WebSocket and OSC. It is **not** written to
+stdout or the CSV (too frequent).
+
+```json
+{"event": "level", "timestamp": 1774316602.25, "level": 0.82, "raw": 0.0031,
+ "active": true, "phase": "inhale", "held": false, "speech": false}
+```
+
+| Field | Description |
+|---|---|
+| `level` | 0 = silence, ~1 = a typical peak *for the current phase* (inhales and exhales are each scaled to their own typical loudness, so quiet inhales still reach ~1). Clamped to 0–2 |
+| `raw` | Absolute smoothed envelope (un-normalised loudness) |
+| `active` | Breath sound present right now |
+| `phase` | Current phase: `inhale`, `exhale`, or `null` before the first breath |
+| `held` | A hold has been detected |
+| `speech` | Speech gate active |
+
+OSC address `/breath/level` with `[level, raw, active, phase, held]`.
+
+This is the signal to use for continuous mappings, e.g. StreamDiffusion
+IPAdapter scale or guidance following the breath in real time.
+
+`mandala.html` uses it to drive its motion: the mandala moves faster with
+louder breath, stops the moment the sound stops, and keeps easing toward full
+in/out on long breaths (`FILL_AT_EXPECTED`, `SPEED_*` constants in its script).
 
 ---
 
@@ -180,10 +251,23 @@ ENVELOPE_WINDOW_MS     = 200     # ms — rolling RMS window
 SMOOTH_WINDOW_MS       = 500     # ms — Hann smoothing window
 SPEECH_GATE_THRESHOLD  = 0.02    # dRMS/dt — raise if breath triggers gate
 SPEECH_GATE_HOLDOFF_MS = 800     # ms — suppress after speech transient
-MIN_BREATH_DURATION_S  = 1.5     # s  — ignore phase flips shorter than this
-SLOPE_LOOKBACK_CHUNKS  = 10      # chunks (~160 ms) — slope comparison window
-MAX_PHASE_S            = 12.0    # s  — reset if stuck in one phase this long
+MIN_BREATH_DURATION_S  = 1.0     # s  — min time between two phase onsets
 STARTUP_MUTE_S         = 2.5     # s  — ignore events during mic settling
+ON_RATIO               = 2.5     # × noise floor — above = breath sound
+OFF_RATIO              = 1.6     # × noise floor — below = silence
+ONSET_CONFIRM_MS       = 150     # ms — sound must last this long to start a phase
+OFFSET_CONFIRM_MS      = 250     # ms — silence must last this long to end it
+HOLD_MIN_S             = 1.5     # s  — silence longer than this → hold_in/hold_out
+DIP_RATIO              = 0.55    # continuous breath: dip below peak × this …
+REBOUND_RATIO          = 1.5     # … then rise by this factor = new phase
+FLOOR_DOUBLE_S         = 15.0    # s  — how fast the noise floor may creep up
+FLOOR_MIN              = 1e-7    # lower clamp on the noise floor
+SYNC_ONSET_S           = 1.0     # s  — SPACE this soon after a sound starts labels it inhale
+LEARN_PHASES           = 6       # phases learned after a SPACE sync
+AUTO_FLIP              = True    # auto-correct inverted inhale/exhale labels
+FLIP_WINDOW            = 5       # recent inhale/exhale pairs checked …
+FLIP_MIN_WRONG         = 4       # … this many inverted → flip
+VOTE_MARGIN            = 0.5     # min difference for a pair to count
 METER_SCALE            = 0.005   # envelope value = full ASCII bar
 OSC_HOST               = "127.0.0.1"
 OSC_PORT               = 9000
@@ -196,17 +280,36 @@ WS_PORT                = 8765
 |---|---|
 | Speech triggers gate, events suppressed | Lower `SPEECH_GATE_THRESHOLD` |
 | Breathing triggers gate, no events emit | Raise `SPEECH_GATE_THRESHOLD` |
-| Too many events per breath | Raise `MIN_BREATH_DURATION_S` |
-| Events fire too slowly / miss breaths | Lower `MIN_BREATH_DURATION_S` |
+| Quiet breaths (often inhales) are missed | Lower `ON_RATIO` (e.g. 2.0) |
+| Room noise / sniffs trigger phases | Raise `ON_RATIO` (e.g. 3.5) |
+| Inhale→exhale without a pause not split | Raise `DIP_RATIO` (e.g. 0.7) |
+| One breath split into two phases | Lower `DIP_RATIO` or raise `MIN_BREATH_DURATION_S` |
+| Normal pauses reported as holds | Raise `HOLD_MIN_S` |
+| Inhale / exhale backwards | Press SPACE as you start an inhale (or `F` to flip) |
+| Freezes, then a burst of catch-up events | Console was blocked (QuickEdit selection). Now disabled automatically; any stall prints `processing stalled — skipped Xs` and skips stale audio (`MAX_BACKLOG_S`) |
+| Labels flip back and forth on their own | Raise `FLIP_MIN_WRONG` / `VOTE_MARGIN`, or set `AUTO_FLIP = False` |
 | ASCII bar always empty | Lower `METER_SCALE` |
 | ASCII bar always full | Raise `METER_SCALE` |
-| Stuck in one phase (only inhales/exhales) | Lower `MAX_PHASE_S` |
 
 **Calibration:** Run `python breath.py --calibrate` to record 10 seconds of
 ambient silence and get a recommended `SPEECH_GATE_THRESHOLD` for your
 environment. Only useful if there is consistent background noise — in a
 quiet room the result will be near zero and the default (0.02–0.08) should
 be used instead.
+
+---
+
+## Keyboard
+
+| Key | Action |
+|---|---|
+| SPACE | Sync: "I'm starting an inhale now" — fixes labels and learns your breath |
+| F | Flip inhale/exhale immediately |
+| Ctrl-C | Stop |
+
+Keys work in the terminal running `breath.py` and in `mandala.html` (sent via
+WebSocket as `{"cmd": "inhale"}` / `{"cmd": "flip"}` — any WebSocket client,
+e.g. the StreamDiffusion frontend, can send these too).
 
 ---
 
@@ -222,7 +325,8 @@ stdout or CSV):
 
 - Bar width = smoothed breath envelope level (tune with `METER_SCALE`)
 - `[SPEECH]` = speech gate is active, events suppressed
-- `← INHALE` / `← EXHALE` = event just fired
+- Current state: `INHALE` / `EXHALE` (sound present), `… (pause)` (short
+  silence, phase kept), `HOLD (full)` / `HOLD (empty)` (breath held)
 
 To see only the JSON events without the meter, redirect stderr:
 ```bash

@@ -193,6 +193,25 @@ let lastInhaleDur = 3.0;    // seconds — updated from event duration_s
 let lastExhaleDur = 3.0;
 let animDuration  = 3.0;    // current phase expected duration
 let animElapsed   = 0;      // seconds elapsed in current phase
+let animStart     = 0;      // breathPhase when the current phase began
+let animFrozen    = false;  // breath held → mandala holds still
+// Each phase eases toward its end without ever reaching it (k = x / (1 + x)),
+// so a breath that runs longer than expected keeps visibly moving.
+// FILL_AT_EXPECTED = share of the remaining range covered at the expected
+// duration; 0.75 → 2× longer breath reaches 86 %, 3× → 90 %, 4× → 92 %.
+const FILL_AT_EXPECTED = 0.75;
+
+// Live breath level from breath.py (~20 Hz "level" messages). While it is
+// arriving, the mandala moves at a speed set by how much breath sound there is
+// right now: louder = faster, silence = still. Without it, time-based pacing.
+let liveLevel     = 0;      // 0 silence … ~1 typical peak for this phase
+let liveActive    = false;  // breath sound present right now
+let lastLevelAt   = -1e9;   // performance.now() of last level message
+let speed         = 1;      // smoothed animation speed multiplier
+let glow          = 0;      // smoothed level for the background glow
+const SPEED_MIN   = 0.25;   // speed at the faintest breath sound
+const SPEED_GAIN  = 0.9;    // extra speed per unit of level
+const SPEED_MAX   = 1.8;
 
 // Dots on orbit rings
 const ORBIT_DOTS = [24, 16, 8];
@@ -242,7 +261,21 @@ function connect() {
 }
 connect();
 
+// SPACE = "I'm starting an inhale" (sync), F = flip inhale/exhale — sent to breath.py
+window.addEventListener('keydown', (e) => {
+  const cmd = e.code === 'Space' ? 'inhale' : e.code === 'KeyF' ? 'flip' : null;
+  if (!cmd) return;
+  e.preventDefault();
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ cmd }));
+});
+
 function handleEvent(evt) {
+  if (evt.event === 'level') {
+    liveLevel   = evt.level || 0;
+    liveActive  = !!evt.active;
+    lastLevelAt = performance.now();
+    return;
+  }
   if (!firstEvent) {
     firstEvent = true;
     liveMode = true;
@@ -257,6 +290,8 @@ function handleEvent(evt) {
     // animate this inhale over the last known inhale duration
     animDuration = lastInhaleDur;
     animElapsed  = 0;
+    animStart    = breathPhase;
+    animFrozen   = false;
     breathDir    = 1;
     lastDur      = evt.duration_s || 0;
     if (evt.bpm_rolling > 0) lastBpm = evt.bpm_rolling;
@@ -267,10 +302,16 @@ function handleEvent(evt) {
     // animate this exhale over the last known exhale duration
     animDuration = lastExhaleDur;
     animElapsed  = 0;
+    animStart    = breathPhase;
+    animFrozen   = false;
     breathDir    = -1;
     lastDur      = evt.duration_s || 0;
     if (evt.bpm_rolling > 0) lastBpm = evt.bpm_rolling;
     updateHUD('EXHALE', lastBpm, lastDur);
+  } else if (evt.event === 'hold_in' || evt.event === 'hold_out') {
+    // Breath held: freeze where we are until the next phase starts
+    animFrozen = true;
+    updateHUD('HOLD', lastBpm, 0);
   }
   // cycle_end: just update BPM
   if (evt.event === 'cycle_end' && evt.bpm_rolling > 0) {
@@ -282,7 +323,7 @@ function handleEvent(evt) {
 function updateHUD(phase, bpm, dur) {
   document.getElementById('phase-val').textContent = phase;
   document.getElementById('phase-val').style.color =
-    phase === 'INHALE' ? INHALE_COL : EXHALE_COL;
+    phase === 'INHALE' ? INHALE_COL : phase === 'EXHALE' ? EXHALE_COL : '';
   if (bpm > 0) document.getElementById('bpm-val').textContent = bpm.toFixed(1);
   if (dur > 0)  document.getElementById('dur-val').textContent = dur.toFixed(1) + 's';
 }
@@ -335,10 +376,21 @@ function frame(ts) {
   lastTime = ts;
 
   if (liveMode) {
-    // Live mode: advance phase at the rate measured from the last same-type phase
-    animElapsed += dt;
-    const progress = Math.min(1, animElapsed / Math.max(0.5, animDuration));
-    breathPhase   = breathDir > 0 ? progress : 1 - progress;
+    // Live mode: ease from where this phase started toward full in/out,
+    // paced by the last same-type phase, approaching but never reaching the end
+    const levelLive = performance.now() - lastLevelAt < 500;
+    let want = 1;
+    if (animFrozen) want = 0;
+    else if (levelLive) want = liveActive
+      ? Math.min(SPEED_MAX, SPEED_MIN + SPEED_GAIN * liveLevel) : 0;
+    speed += (want - speed) * Math.min(1, dt * 8);     // ~125 ms smoothing
+    glow  += ((levelLive ? Math.min(liveLevel, 1.5) : 0) - glow) * Math.min(1, dt * 6);
+    animElapsed += dt * speed;
+    const x      = animElapsed / Math.max(0.5, animDuration)
+                   * FILL_AT_EXPECTED / (1 - FILL_AT_EXPECTED);
+    const k      = x / (1 + x);
+    const target = breathDir > 0 ? 1 : 0;
+    breathPhase  = animStart + (target - animStart) * k;
   } else if (firstEvent && !connected) {
     // Disconnected after real use: freeze, slowly drift to rest (exhale = 0)
     breathPhase = Math.max(0, breathPhase - dt * 0.04);
@@ -366,7 +418,7 @@ function frame(ts) {
 
   // ── Background atmosphere glow ─────────────────────────────────────────────
   const bgGrd = ctx.createRadialGradient(cx, cy, 0, cx, cy, pr * 2.8);
-  bgGrd.addColorStop(0,   colA(midCol, 0.07 + p*0.06));
+  bgGrd.addColorStop(0,   colA(midCol, 0.07 + p*0.06 + glow*0.06));
   bgGrd.addColorStop(0.5, colA(midCol, 0.03));
   bgGrd.addColorStop(1,   'rgba(0,0,0,0)');
   ctx.fillStyle = bgGrd;
