@@ -277,3 +277,33 @@ research images, what to measure as the outcome (self-report, HRV, time in the z
 | `README.md` | Full reference: event format, tuning, keys, level stream |
 | `breath_log.csv` | Event log from the last run |
 | `*.bak`, `*.bak2` … `*.bak4` | Backups from each step of this work (can be deleted once happy) |
+
+
+# Merging Skye's and Steve's Changes
+I've updated `breathcurve.html` for the new `breath.py`. Tests pass, but I haven't opened the page in a browser, so how it looks is unchecked. Nothing is committed.
+
+**`breath.py`** ([breath.py](breath/breath.py)):
+- **Opt-in subscribe is back.** Level messages again go only to clients that send `{"subscribe": "level"}`. Clients that don't subscribe get only the events. Commands like `{"cmd": "flip"}` still work, and OSC is unchanged.
+- **`amplitude` is back in level messages.** It's the same smoothed envelope as `raw`, as in your earlier commits.
+- **Level messages now include `on_thr` and `off_thr`,** the detector's current thresholds.
+- **Flip re-announcements carry `"corrected": "auto" | "manual" | "sync"`,** so they can be told apart from a new phase starting. The field appears on stdout and WebSocket only. The CSV ignores it and keeps its five columns.
+
+**`mandala.html`:** it now subscribes when it connects. Without this one line it would have stopped getting the level stream that drives its motion.
+
+**`breathcurve.html`** ([breathcurve.html](breath/breathcurve.html)):
+- It still plots `amplitude` on the auto-ranging dB scale.
+- The curve and its fill are coloured by detected phase: amber for inhale, green for exhale, grey for silence and pauses. The old "exhale louder / inhale quieter" labels are gone, and a small legend sits top-left.
+- The on/off thresholds are dashed lines that follow the noise floor as it changes.
+- Holds only change the HUD to "HOLD".
+- Corrections show as a hollow ring with a dotted vertical line and a tag such as "auto-flip → exhale". Normal phase starts keep the filled dots.
+- SPACE and F send sync and flip to `breath.py`, as in the mandala.
+- The idle simulation now produces the new message format.
+
+**One choice I made without asking:** after a flip, the curve before the correction keeps its original colours. It shows what the detector said at the time, and the ring marks where it changed. If you'd prefer the current phase recoloured back to its start, that's a small change.
+
+**Testing:**
+- I ran `breath.py` on a synthetic recording with a forced flip. The `corrected` tags and new level fields came through, and the CSV stayed clean. This used the `cogs402` env from the scratchpad, so your `breath_log.csv` wasn't touched.
+- A WebSocket test confirmed a plain client gets only events, a subscribed client also gets level messages, and commands are still received.
+- Both pages' scripts pass a syntax check.
+
+I also updated the event and level-stream sections of [README.md](breath/README.md) to match.

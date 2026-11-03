@@ -228,6 +228,7 @@ function connect() {
     ws.onopen = () => {
       connected = true;
       wsRetryMs = 2000;
+      ws.send(JSON.stringify({ subscribe: 'level' }));   // opt in to the live level stream
       document.getElementById('status-dot').className = 'live';
       document.getElementById('status-text').textContent = firstEvent ? 'LIVE' : 'WAITING';
     };

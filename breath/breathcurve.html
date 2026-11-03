@@ -33,6 +33,12 @@
   @media (prefers-reduced-motion: reduce) { #status-dot.live { animation: none; } }
   #status-text { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.15em; color: var(--text); }
 
+  #legend { position: fixed; top: 32px; left: 48px; z-index: 10; pointer-events: none;
+            font-size: 12px; letter-spacing: 0.15em; color: var(--text); line-height: 1.9; }
+  #legend .sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px;
+                vertical-align: middle; margin-right: 8px; }
+  #legend .keys { font-family: 'Space Mono', monospace; font-size: 10px; opacity: 0.7; margin-top: 6px; }
+
   #hint { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 15px;
           letter-spacing: 0.3em; color: var(--text); text-transform: uppercase; text-align: center;
           line-height: 2; transition: opacity 2s ease; pointer-events: none; z-index: 10; }
@@ -44,6 +50,14 @@
 
 <div id="hint">breathe slowly<br>
   <span style="font-size:11px;letter-spacing:0.4em;opacity:0.6">connecting to breath.py…</span></div>
+
+<div id="legend">
+  <div><span class="sw" style="background:var(--inhale)"></span>inhale</div>
+  <div><span class="sw" style="background:var(--exhale)"></span>exhale</div>
+  <div><span class="sw" style="background:#5a5a5a"></span>silence / pause</div>
+  <div><span class="sw" style="background:none;border-top:1px dashed rgba(255,255,255,0.5);height:0"></span>on / off threshold</div>
+  <div class="keys">SPACE sync (start of inhale) · F flip</div>
+</div>
 
 <div id="status"><div id="status-dot" class="sim"></div><span id="status-text">SIMULATING</span></div>
 
@@ -66,14 +80,17 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-const INHALE_COL = '#EF9F27', EXHALE_COL = '#1D9E75';
+const INHALE_COL = '#EF9F27', EXHALE_COL = '#1D9E75', IDLE_COL = '#5a5a5a';
 const WINDOW_S = 30;                       // seconds of history shown
 const $ = id => document.getElementById(id);
 const clock = () => performance.now() / 1000;
+const phaseCol = p => p === 'inhale' ? INHALE_COL : p === 'exhale' ? EXHALE_COL : IDLE_COL;
 
 // ── State ─────────────────────────────────────────────────────────────────────
-let lv = [];                               // envelope samples {t, a, speech}
-let evs = [];                              // detected events {t, type:'inhale'|'exhale'}
+// Level samples: {t, a (amplitude), phase, active, held, speech, on, off (thresholds)}
+let lv = [];
+// Phase events: {t, type:'inhale'|'exhale', corrected:null|'auto'|'manual'|'sync'}
+let evs = [];
 let dbLo = -75, dbHi = -45;                // smoothed dB range that maps to the plot height
 const toDb = a => 20 * Math.log10(Math.max(a, 1e-6));
 let gotData = false, connected = false;
@@ -93,6 +110,11 @@ function firstData() {
   $('status-text').textContent = 'LIVE';
 }
 
+function setPhaseHud(text, col) {
+  $('phase-val').textContent = text;
+  $('phase-val').style.color = col || '';
+}
+
 // ── WebSocket (same address and status handling as mandala.html) ──────────────
 let ws = null, wsRetryMs = 2000;
 function connect() {
@@ -100,7 +122,7 @@ function connect() {
     ws = new WebSocket('ws://localhost:8765');
     ws.onopen = () => {
       connected = true; wsRetryMs = 2000;
-      ws.send(JSON.stringify({ subscribe: 'level' }));   // opt in to the envelope stream
+      ws.send(JSON.stringify({ subscribe: 'level' }));   // opt in to the level stream
       $('status-dot').className = 'live';
       $('status-text').textContent = gotData ? 'LIVE' : 'WAITING';
     };
@@ -109,7 +131,7 @@ function connect() {
       connected = false;
       $('status-dot').className = gotData ? '' : 'sim';
       $('status-text').textContent = gotData ? 'DISCONNECTED' : 'SIMULATING';
-      if (gotData) { $('phase-val').textContent = '—'; $('phase-val').style.color = ''; }
+      if (gotData) setPhaseHud('—');
       setTimeout(connect, wsRetryMs);
       wsRetryMs = Math.min(wsRetryMs * 1.5, 15000);
     };
@@ -118,39 +140,64 @@ function connect() {
 }
 connect();
 
+// SPACE = "I'm starting an inhale" (sync), F = flip inhale/exhale, sent to breath.py
+window.addEventListener('keydown', e => {
+  const cmd = e.code === 'Space' ? 'inhale' : e.code === 'KeyF' ? 'flip' : null;
+  if (!cmd) return;
+  e.preventDefault();
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ cmd }));
+});
+
 function handleMessage(m, simulated) {
   if (!simulated) firstData();
+  const t = clock();
   if (m.event === 'level') {
-    lv.push({ t: clock(), a: m.amplitude, speech: !!m.speech });
+    lv.push({ t, a: m.amplitude ?? m.raw ?? 0, phase: m.phase, active: !!m.active,
+              held: !!m.held, speech: !!m.speech, on: m.on_thr, off: m.off_thr });
   } else if (m.event === 'inhale' || m.event === 'exhale') {
-    evs.push({ t: clock(), type: m.event });
-    const phase = m.event.toUpperCase();
-    $('phase-val').textContent = phase;
-    $('phase-val').style.color = m.event === 'inhale' ? INHALE_COL : EXHALE_COL;
+    // "corrected" is set when breath.py re-announces the current phase after a
+    // flip (auto / F / SPACE sync), as opposed to a new phase starting.
+    evs.push({ t, type: m.event, corrected: m.corrected || null });
+    setPhaseHud(m.event.toUpperCase(), phaseCol(m.event));
     if (m.bpm_rolling > 0) { lastBpm = m.bpm_rolling; $('bpm-val').textContent = lastBpm.toFixed(1); }
-    if (m.duration_s > 0) $('dur-val').textContent = m.duration_s.toFixed(1) + 's';
+    if (!m.corrected && m.duration_s > 0) $('dur-val').textContent = m.duration_s.toFixed(1) + 's';
+  } else if (m.event === 'hold_in' || m.event === 'hold_out') {
+    setPhaseHud('HOLD');
   } else if (m.event === 'cycle_end' && m.bpm_rolling > 0) {
     lastBpm = m.bpm_rolling; $('bpm-val').textContent = lastBpm.toFixed(1);
   }
   prune();
 }
 
-// Idle simulation until breath.py sends data: a slow wave plus matching events
-let simT = Math.PI, simLevelAcc = 0;
+// ── Idle simulation until breath.py sends data ────────────────────────────────
+// A 6 s cycle: quiet inhale sound, pause, louder exhale sound, pause.
+const SIM_FLOOR = 0.0003;
+const SIM_SECTIONS = [                     // [start, end, phase, active, peak]
+  [0.0, 2.0, 'inhale', true, 0.0010],
+  [2.0, 2.6, 'inhale', false, 0],
+  [2.6, 5.4, 'exhale', true, 0.0030],
+  [5.4, 6.0, 'exhale', false, 0],
+];
+let simT = 5.0, simLevelAcc = 0, simSec = -1;
 function runSim(dt) {
-  const period = 5.5, prev = Math.floor(simT / Math.PI);
-  simT += dt * 2 * Math.PI / period;
-  const cur = Math.floor(simT / Math.PI);
-  if (cur !== prev) {                      // crossed a trough (even) or peak (odd)
-    const peak = cur % 2 === 1;
-    handleMessage({ event: peak ? 'exhale' : 'inhale', duration_s: period / 2,
-                    bpm_rolling: 60 / period }, true);
+  simT += dt;
+  const u = simT % 6;
+  const i = SIM_SECTIONS.findIndex(s => u >= s[0] && u < s[1]);
+  const [s0, s1, phase, active, peak] = SIM_SECTIONS[i];
+  if (i !== simSec) {
+    if (simSec !== -1 && active) {
+      const prev = SIM_SECTIONS[(i + 2) % 4];      // the last sounding section
+      handleMessage({ event: phase, duration_s: prev[1] - prev[0], bpm_rolling: 10 }, true);
+    }
+    simSec = i;
   }
   simLevelAcc += dt;
   if (simLevelAcc >= 0.05) {
     simLevelAcc = 0;
-    const a = 0.0003 + 0.0032 * (0.5 - 0.5 * Math.cos(simT)) + (Math.random() - 0.5) * 0.00015;
-    handleMessage({ event: 'level', amplitude: a, speech: false }, true);
+    const shape = active ? Math.sin(Math.PI * (u - s0) / (s1 - s0)) : 0;
+    const a = SIM_FLOOR * (1 + 0.15 * Math.random()) + peak * shape;
+    handleMessage({ event: 'level', amplitude: a, phase, active, held: false, speech: false,
+                    on_thr: SIM_FLOOR * 2.5, off_thr: SIM_FLOOR * 1.6 }, true);
   }
 }
 
@@ -160,6 +207,8 @@ const mix = (c1, c2, t) => {
   const a = p(c1), b = p(c2);
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 };
+const rgba = (hex, alpha) =>
+  `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',')},${alpha})`;
 function levelAt(t) {                      // amplitude of the sample nearest to time t
   let best = null, bd = 1e9;
   for (let i = lv.length - 1; i >= 0; i--) {
@@ -168,6 +217,13 @@ function levelAt(t) {                      // amplitude of the sample nearest to
   }
   return best ? best.a : null;
 }
+// Line colour for a sample: phase colour while breath sound is present,
+// greyed during silence / holds, plain grey before the first phase.
+function lineCol(s) {
+  if (!s.phase) return IDLE_COL;
+  return s.active ? phaseCol(s.phase) : mix(phaseCol(s.phase), IDLE_COL, 0.7);
+}
+const CORR_LABEL = { auto: 'auto-flip', manual: 'flip', sync: 'sync' };
 
 // ── Draw loop ─────────────────────────────────────────────────────────────────
 let lastTs = 0;
@@ -179,9 +235,13 @@ function frame(ts) {
   const live = !gotData || connected;
   const winStart = now - WINDOW_S;
   // dB scale: the quiet inhale and the loud exhale both get visible height.
-  // The range follows the last 30 s, with a minimum span so noise isn't blown up.
+  // The range follows the last 30 s (curve and on-threshold), with a minimum
+  // span so noise isn't blown up.
   let mnDb = Infinity, mxDb = -Infinity;
-  for (const s of lv) if (s.t >= winStart) { const d = toDb(s.a); if (d < mnDb) mnDb = d; if (d > mxDb) mxDb = d; }
+  for (const s of lv) if (s.t >= winStart) {
+    const d = toDb(s.a); if (d < mnDb) mnDb = d; if (d > mxDb) mxDb = d;
+    if (s.on > 0) { const o = toDb(s.on); if (o > mxDb) mxDb = o; }
+  }
   if (mxDb > mnDb) {
     let lo = mnDb - 3, hi = mxDb + 3;
     if (hi - lo < 20) { const m = (hi + lo) / 2; lo = m - 10; hi = m + 10; }
@@ -210,8 +270,8 @@ function frame(ts) {
   for (const y of [top, bot]) { ctx.beginPath(); ctx.moveTo(xL, y); ctx.lineTo(xNow, y); ctx.stroke(); }
   ctx.font = '11px "Cormorant Garamond", serif';
   ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.textAlign = 'left';
-  ctx.fillText('exhale  ·  louder  (dB scale)', xL, top - 10);
-  ctx.fillText('inhale  ·  quieter', xL, bot + 22);
+  ctx.fillText('louder  (dB scale)', xL, top - 10);
+  ctx.fillText('quieter', xL, bot + 22);
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.beginPath(); ctx.moveTo(xNow, top - 20); ctx.lineTo(xNow, bot + 20); ctx.stroke();
   ctx.textAlign = 'center'; ctx.fillText('now', xNow, bot + 40);
@@ -226,36 +286,68 @@ function frame(ts) {
       if (x1 > x0) ctx.fillRect(x0, top - 20, x1 - x0 + 1, bot - top + 40);
     }
 
-    // Soft fill under the curve
-    const grd = ctx.createLinearGradient(0, top, 0, bot);
-    grd.addColorStop(0, 'rgba(29,158,117,0.22)'); grd.addColorStop(1, 'rgba(239,159,39,0.02)');
-    ctx.beginPath();
-    let first = true, lastX = 0;
-    for (const s of vis) {
-      const x = Math.max(xL, xOf(s.t));
-      if (first) { ctx.moveTo(x, bot); first = false; }
-      ctx.lineTo(x, yOf(s.a)); lastX = x;
+    // Soft fill under the curve, tinted by the detected phase
+    for (let i = 1; i < vis.length; i++) {
+      const p = vis[i - 1], s = vis[i];
+      const x0 = Math.max(xL, xOf(p.t)), x1 = xOf(s.t);
+      if (x1 <= x0) continue;
+      ctx.fillStyle = s.phase ? rgba(phaseCol(s.phase), s.active ? 0.16 : 0.04) : 'rgba(90,90,90,0.04)';
+      ctx.beginPath();
+      ctx.moveTo(x0, bot); ctx.lineTo(x0, yOf(p.a)); ctx.lineTo(x1, yOf(s.a)); ctx.lineTo(x1, bot);
+      ctx.closePath(); ctx.fill();
     }
-    ctx.lineTo(lastX, bot); ctx.closePath(); ctx.fillStyle = grd; ctx.fill();
 
-    // The envelope itself: amber at low levels, green at high
+    // Detector thresholds (breath sound starts above "on", ends below "off")
+    ctx.lineWidth = 1;
+    for (const [key, style, dash, label] of [
+      ['on',  'rgba(255,255,255,0.35)', [5, 5], 'on'],
+      ['off', 'rgba(255,255,255,0.18)', [2, 5], 'off'],
+    ]) {
+      ctx.strokeStyle = style; ctx.setLineDash(dash);
+      ctx.beginPath();
+      let started = false, lastY = null;
+      for (const s of vis) {
+        if (!(s[key] > 0)) { started = false; continue; }
+        const x = Math.max(xL, xOf(s.t)), y = yOf(s[key]);
+        if (started) ctx.lineTo(x, y); else { ctx.moveTo(x, y); started = true; }
+        lastY = y;
+      }
+      ctx.stroke();
+      if (lastY !== null) {
+        ctx.fillStyle = style; ctx.textAlign = 'left';
+        ctx.fillText(label, xNow + 8, lastY + 4);
+      }
+    }
+    ctx.setLineDash([]);
+
+    // The envelope itself, coloured by detected phase
     ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let i = 1; i < vis.length; i++) {
       const x0 = xOf(vis[i - 1].t), x1 = xOf(vis[i].t);
       if (x1 < xL) continue;
-      ctx.strokeStyle = mix(INHALE_COL, EXHALE_COL, norm(vis[i].a));
+      ctx.strokeStyle = lineCol(vis[i]);
       ctx.beginPath(); ctx.moveTo(Math.max(xL, x0), yOf(vis[i - 1].a)); ctx.lineTo(x1, yOf(vis[i].a)); ctx.stroke();
     }
 
-    // Detected events, placed on the curve
+    // Detected phase starts (filled dots) and label corrections (rings + tag)
     for (const e of evs) {
       const x = xOf(e.t), a = levelAt(e.t);
       if (x < xL || a === null) continue;
-      const col = e.type === 'exhale' ? EXHALE_COL : INHALE_COL, y = yOf(a);
-      ctx.fillStyle = col; ctx.globalAlpha = 0.18;
-      ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+      const col = phaseCol(e.type), y = yOf(a);
+      if (e.corrected) {
+        ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+        ctx.beginPath(); ctx.moveTo(x, top - 20); ctx.lineTo(x, bot + 20); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke();
+        ctx.fillStyle = col; ctx.textAlign = 'center';
+        ctx.fillText(`${CORR_LABEL[e.corrected] || 'flip'} → ${e.type}`, x, top - 26);
+      } else {
+        ctx.fillStyle = col; ctx.globalAlpha = 0.18;
+        ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+      }
     }
 
     // Live head

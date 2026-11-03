@@ -91,6 +91,51 @@ visualizations like the mandala.
 
 ---
 
+## Breath Curve Visualizer (breathcurve.html)
+
+A browser-based live plot of the last 30 seconds of breath loudness
+(`amplitude`, on a dB scale), coloured by the detected phase (amber = inhale,
+green = exhale, grey = silence/pause). Use it to see what the detector sees
+and to tune `ON_RATIO` / `OFF_RATIO`.
+
+**To run** (same setup as the mandala):
+
+1. Start breath.py with the `--ws` flag:
+   ```
+   python breath.py --ws
+   ```
+
+2. In a second terminal, from the folder containing the HTML files, start a
+   local HTTP server (skip if one is already running for the mandala):
+   ```
+   python -m http.server 3000
+   ```
+
+3. Open in browser:
+   ```
+   http://localhost:3000/breathcurve.html
+   ```
+
+> **Important:** As with the mandala, open via `http://localhost:3000`, not as
+> a `file://` path. Browsers block WebSocket connections from file:// origins.
+
+Both pages can be open at the same time. Until breath.py connects, the page
+shows a simulated breath and the status indicator reads `SIMULATING`; the
+other status values are the same as for the mandala.
+
+**What's on the plot:**
+- Dashed lines: the detector's `on` and `off` thresholds (breath sound starts
+  above `on` and ends below `off`).
+- Filled dots: a new phase starting. Hollow rings with a tag (`auto-flip`,
+  `flip`, `sync`): the labels were corrected at that moment.
+- Faint red shading: the speech gate was active.
+- The `HOLD` label in the phase readout means a `hold_in` / `hold_out` event.
+
+**Keys:** `SPACE` (sync, press as you start an inhale) and `F` (flip
+inhale/exhale) work here too, as in the mandala.
+
+---
+
 ## Signal Pipeline
 
 ```
@@ -182,6 +227,11 @@ cycle. Its `duration_s` is the full cycle duration (including any holds).
 longer than `HOLD_MIN_S`. The next `inhale`/`exhale` event marks the end of the
 hold.
 
+When the labels are flipped (auto-correct, `F`, or a SPACE sync that changes the
+current phase), the current phase is re-sent with its corrected name and an
+extra field `"corrected": "auto" | "manual" | "sync"` (stdout / WebSocket only;
+not in the CSV or OSC). Events without `corrected` mark a new phase starting.
+
 ---
 
 ## Live Level Stream
@@ -190,8 +240,13 @@ Alongside the discrete events, `breath.py` streams the continuous breath level
 at `LEVEL_HZ` (default 20 Hz) over WebSocket and OSC. It is **not** written to
 stdout or the CSV (too frequent).
 
+On WebSocket the level stream is **opt-in**: a client receives it only after
+sending `{"subscribe": "level"}` (both `mandala.html` and `breathcurve.html` do
+this on connect). Clients that don't subscribe get the discrete events only.
+
 ```json
 {"event": "level", "timestamp": 1774316602.25, "level": 0.82, "raw": 0.0031,
+ "amplitude": 0.0031, "on_thr": 0.0009, "off_thr": 0.00058,
  "active": true, "phase": "inhale", "held": false, "speech": false}
 ```
 
@@ -199,6 +254,8 @@ stdout or the CSV (too frequent).
 |---|---|
 | `level` | 0 = silence, ~1 = a typical peak *for the current phase* (inhales and exhales are each scaled to their own typical loudness, so quiet inhales still reach ~1). Clamped to 0–2 |
 | `raw` | Absolute smoothed envelope (un-normalised loudness) |
+| `amplitude` | Same envelope as `raw`, rounded to 6 decimals (the field `breathcurve.html` plots) |
+| `on_thr` / `off_thr` | Current detector thresholds (noise floor × `ON_RATIO` / `OFF_RATIO`): envelope above `on_thr` starts breath sound, below `off_thr` ends it |
 | `active` | Breath sound present right now |
 | `phase` | Current phase: `inhale`, `exhale`, or `null` before the first breath |
 | `held` | A hold has been detected |
@@ -212,6 +269,11 @@ IPAdapter scale or guidance following the breath in real time.
 `mandala.html` uses it to drive its motion: the mandala moves faster with
 louder breath, stops the moment the sound stops, and keeps easing toward full
 in/out on long breaths (`FILL_AT_EXPECTED`, `SPEED_*` constants in its script).
+
+`breathcurve.html` plots the last 30 s of `amplitude` on a dB scale, coloured by
+the detected phase (amber inhale, green exhale, grey during silence), with the
+on/off thresholds as dashed lines, dots at each phase start, and labelled rings
+where the labels were corrected. SPACE / F work there too.
 
 ---
 
@@ -307,7 +369,7 @@ be used instead.
 | F | Flip inhale/exhale immediately |
 | Ctrl-C | Stop |
 
-Keys work in the terminal running `breath.py` and in `mandala.html` (sent via
+Keys work in the terminal running `breath.py` and in `mandala.html` / `breathcurve.html` (sent via
 WebSocket as `{"cmd": "inhale"}` / `{"cmd": "flip"}` — any WebSocket client,
 e.g. the StreamDiffusion frontend, can send these too).
 
@@ -370,6 +432,7 @@ speech. A natural extension of this system is:
 ```
 breath.py        — main detection script
 mandala.html     — WebSocket-driven browser visualizer
+breathcurve.html — live scrolling plot of breath loudness and detected phases
 breath_log.csv   — rolling event log (created on first run)
 README.md        — this file
 ```

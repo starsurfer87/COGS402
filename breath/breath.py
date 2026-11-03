@@ -36,7 +36,7 @@ BANDPASS_LOW           = 80      # Hz  — filter low  cut
 BANDPASS_HIGH          = 800     # Hz  — filter high cut
 ENVELOPE_WINDOW_MS     = 200     # ms  — rolling RMS window  (~3200 samples)
 SMOOTH_WINDOW_MS       = 500     # ms  — Hann smoothing window over RMS chunks
-SPEECH_GATE_THRESHOLD  = 0.02    # dRMS/dt; raise this if breath triggers the gate
+SPEECH_GATE_THRESHOLD  = 0.12655    # dRMS/dt; raise this if breath triggers the gate
 SPEECH_GATE_HOLDOFF_MS = 800     # ms  — suppress events after a speech transient
 MIN_BREATH_DURATION_S  = 1.0     # s   — min time between two phase onsets
 STARTUP_MUTE_S         = 2.5    # s   — ignore events during initial mic settling
@@ -90,13 +90,15 @@ else:
 _cmds = collections.deque()
 
 _ws_clients: set = set()
+_level_clients: set = set()   # clients that opted in to the level stream with {"subscribe": "level"}
 
 _ws_out = collections.deque(maxlen=200)   # oldest messages dropped if clients stall
 _ws_wake = threading.Event()
 
-def _ws_send(evt: dict):
-    """Queue a message; the sender thread delivers it. Never blocks the caller."""
-    _ws_out.append(json.dumps(evt))
+def _ws_send(evt: dict, level_only: bool = False):
+    """Queue a message; the sender thread delivers it. Never blocks the caller.
+    level_only messages go only to clients subscribed to the level stream."""
+    _ws_out.append((json.dumps(evt), level_only))
     _ws_wake.set()
 
 def _ws_sender():
@@ -104,14 +106,15 @@ def _ws_sender():
         _ws_wake.wait()
         _ws_wake.clear()
         while _ws_out:
-            msg  = _ws_out.popleft()
+            msg, level_only = _ws_out.popleft()
             dead = set()
-            for ws in list(_ws_clients):
+            for ws in list(_level_clients if level_only else _ws_clients):
                 try:
                     ws.send(msg)
                 except Exception:
                     dead.add(ws)
             _ws_clients.difference_update(dead)
+            _level_clients.difference_update(dead)
 
 def _start_ws_server():
     from websockets.sync.server import serve as ws_serve
@@ -120,15 +123,20 @@ def _start_ws_server():
         print(f"[ws] client connected  total={len(_ws_clients)}", file=sys.stderr)
         try:
             for msg in websocket:
-                # Accept plain "inhale" / "flip" or {"cmd": "inhale"}
+                # Accept plain "inhale" / "flip" or {"cmd": "inhale"}.
+                # A client opts in to the level stream with {"subscribe": "level"}.
                 try:
-                    cmd = json.loads(msg).get("cmd", "")
+                    data = json.loads(msg)
+                    if data.get("subscribe") == "level":
+                        _level_clients.add(websocket)
+                    cmd = data.get("cmd", "")
                 except Exception:
                     cmd = str(msg).strip()
                 if cmd in ("inhale", "flip"):
                     _cmds.append(cmd)
         finally:
             _ws_clients.discard(websocket)
+            _level_clients.discard(websocket)
             print(f"[ws] client disconnected  total={len(_ws_clients)}", file=sys.stderr)
     def _thread():
         try:
@@ -277,6 +285,7 @@ def main() -> None:
     _csv      = csv.DictWriter(
         _csv_file,
         fieldnames=["timestamp", "event", "duration_s", "amplitude", "bpm_rolling"],
+        extrasaction="ignore",   # e.g. "corrected" goes to stdout / WebSocket only
     )
     _csv.writeheader()
 
@@ -297,8 +306,8 @@ def main() -> None:
     def _level_out(msg: dict) -> None:
         if args.levels:
             print(json.dumps(msg), flush=True)
-        if args.ws:
-            _ws_send(msg)
+        if args.ws and _level_clients:
+            _ws_send(msg, level_only=True)
         if osc_client:
             osc_client.send_message(
                 "/breath/level",
@@ -431,7 +440,7 @@ def main() -> None:
         if list(_L.votes).count(-1) >= FLIP_MIN_WRONG:
             print(f"\n[breath] labels looked inverted for {FLIP_MIN_WRONG} breaths "
                   f"— auto-flipping", file=sys.stderr)
-            _flip(_last_now[0])
+            _flip(_last_now[0], "auto")
 
     def _learn_finish() -> None:
         samples = list(_L.learn.values())
@@ -457,8 +466,10 @@ def main() -> None:
             _L.W = w / float(w @ d)
             print(f"\n[breath] learn: {desc} — auto-correct on", file=sys.stderr)
 
-    def _flip(now: float) -> None:
-        """Swap the current phase label and re-announce it with the right name."""
+    def _flip(now: float, reason: str) -> None:
+        """Swap the current phase label and re-announce it with the right name.
+        reason ("auto" | "manual" | "sync") is sent as the event's "corrected"
+        field so clients can tell a correction from a new phase starting."""
         if _S.phase is None:
             return
         _S.phase = "exhale" if _S.phase == "inhale" else "inhale"
@@ -474,21 +485,21 @@ def main() -> None:
             name = "hold_in" if _S.phase == "inhale" else "hold_out"
         else:
             name = _S.phase
-        _emit(_event(name, now, _S.prev_dur, _S.prev_peak))
+        _emit({**_event(name, now, _S.prev_dur, _S.prev_peak), "corrected": reason})
 
     def _command(cmd: str, now: float) -> None:
         if cmd == "flip":
             print("\n[breath] manual flip", file=sys.stderr)
-            _flip(now)
+            _flip(now, "manual")
         elif cmd == "inhale":
             # "I am starting an inhale": a sound that just began IS the inhale;
             # otherwise the NEXT sound will be the inhale.
             if _S.active and _S.onset_t is not None and now - _S.onset_t <= SYNC_ONSET_S:
                 if _S.phase != "inhale":
-                    _flip(now)
+                    _flip(now, "sync")
             elif _S.phase != "exhale":
                 if _S.active:
-                    _flip(now)               # the sound playing now is the exhale
+                    _flip(now, "sync")       # the sound playing now is the exhale
                 else:
                     _S.phase = "exhale"      # silent: next onset alternates to inhale
             print(f"\n[breath] SPACE sync — learning your breath for {LEARN_PHASES} phases",
@@ -610,6 +621,9 @@ def main() -> None:
                 "timestamp": round(now, 3),
                 "level":  round(min(max(level, 0.0), 2.0), 3),
                 "raw":    round(smoothed, 7),
+                "amplitude": round(smoothed, 6),   # same envelope as raw (name used by breathcurve.html)
+                "on_thr": round(_S.floor * ON_RATIO, 7),   # envelope above this = breath sound
+                "off_thr": round(off_thr, 7),              # envelope below this = silence
                 "active": bool(_S.active and not speech),
                 "phase":  _S.phase,
                 "held":   bool(_S.held),
