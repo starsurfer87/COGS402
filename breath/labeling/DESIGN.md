@@ -1,7 +1,13 @@
 # Breath Labeling Tool - Design
 
-Status: design agreed, implementation not started. Related: DESIGN_SPEC.md
-sections 6-7 (label format and how evaluation uses it) and section 9 item 3.
+Status: first version implemented. Related: DESIGN_SPEC.md sections 6-7
+(label format and how evaluation uses it) and section 9 item 3.
+
+Differences from the first sketch below: key-event conversion lives in
+`marking.py` and the testable state in `session.py` (so `recorder.py` is just
+the microphone), and the page talks to the server over plain HTTP rather than
+a WebSocket (key events are stamped by the recorder on arrival, so the
+transport adds only milliseconds). Default port is 8770.
 
 ## Context
 

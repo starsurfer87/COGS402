@@ -1,0 +1,41 @@
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2330; --muted: #5d6676; --line: #d5d9e0;
+  --wave: #3a4252; --wavebg: #fbfcfd; --playhead: #d62839; --accent: #2457c5;
+  --inhale: #3b82c4; --exhale: #e08a1e; --hold_in: #2a9d8f; --hold_out: #8e5bc7; --ignore: #8a909c;
+  --warn: #fff3cd; --warnink: #664d03;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171d; --panel: #1d222b; --ink: #e6e9ef; --muted: #98a1b0; --line: #343b48;
+    --wave: #aab4c6; --wavebg: #11141a; --playhead: #ff5d6c; --accent: #6b9bff;
+    --inhale: #5aa0e0; --exhale: #f0a23e; --hold_in: #3fbfae; --hold_out: #a981e0; --ignore: #8a909c;
+    --warn: #3d3413; --warnink: #f3dc8b;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+.group { display: inline-flex; align-items: center; gap: 6px; }
+button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; margin-left: auto; }
+button.rec { color: #c4202f; }
+button.rec.on { background: #c4202f; border-color: #c4202f; color: #fff; }
+button.chip { display: inline-flex; align-items: center; gap: 5px; }
+button.chip i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+button.chip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+input[type=number] { width: 4.5em; font: inherit; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+label { color: var(--muted); }
+#recStatus { font-variant-numeric: tabular-nums; color: var(--muted); }
+#banner { padding: 8px 12px; background: var(--warn); color: var(--warnink); white-space: pre-line; }
+main { flex: 1; min-height: 240px; position: relative; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+footer { padding: 6px 12px 10px; background: var(--panel); border-top: 1px solid var(--line); }
+#status { font-variant-numeric: tabular-nums; min-height: 1.4em; }
+.help { color: var(--muted); font-size: 12px; margin-top: 4px; }

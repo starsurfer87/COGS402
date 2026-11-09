@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breath Labeler</title>
+<link rel="stylesheet" href="/static/editor.css">
+</head>
+<body>
+<header id="toolbar">
+  <strong id="title">Breath Labeler</strong>
+  <span id="recBox" hidden>
+    <button id="recBtn" class="rec">&#9679; Record</button>
+    <label>reaction lag (s) <input id="lag" type="number" min="0" max="1" step="0.05" value="0.2"></label>
+    <span id="recStatus"></span>
+  </span>
+  <span class="group">
+    <button id="playBtn" title="Space">&#9654; Play</button>
+    <label title="Loop the selected segment"><input id="loop" type="checkbox"> loop selection</label>
+  </span>
+  <span class="group" id="palette"></span>
+  <span class="group">
+    <button id="undoBtn" title="Ctrl+Z">Undo</button>
+    <button id="redoBtn" title="Ctrl+Y">Redo</button>
+    <button id="delBtn" title="Delete">Delete</button>
+    <button id="splitBtn" title="S: split at playhead">Split</button>
+    <button id="mergeBtn" title="M: merge with next">Merge</button>
+  </span>
+  <span class="group">
+    <button id="zoomIn" title="+">+</button>
+    <button id="zoomOut" title="-">&minus;</button>
+    <button id="zoomAll" title="Home">Fit</button>
+  </span>
+  <button id="saveBtn" class="primary" title="Ctrl+S">Save</button>
+</header>
+<div id="banner" hidden></div>
+<main>
+  <canvas id="canvas"></canvas>
+</main>
+<footer>
+  <div id="status">Loading&hellip;</div>
+  <div class="help">
+    <b>Edit:</b> drag in empty space to add a segment of the chosen label &middot; drag an edge or the body to adjust (Alt = no snapping)
+    &middot; <b>1&ndash;5</b> relabel the selection, or choose the label to draw &middot; <b>Del</b> delete &middot; <b>S</b> split &middot; <b>M</b> merge
+    &middot; <b>Space</b> play &middot; <b>Enter</b> play selection &middot; wheel = zoom, Shift+wheel or &larr;/&rarr; = pan, drag the ruler to pan
+    &middot; <b>Record:</b> hold <b>1</b> inhale, <b>2</b> exhale, <b>3</b> hold in, <b>4</b> hold out, <b>5</b> ignore.
+  </div>
+</footer>
+<script src="/static/editor.js"></script>
+</body>
+</html>

@@ -493,6 +493,33 @@ Hold recognition latency is reported separately. `--exclude-start SECONDS`
 are saved in `data/logs/` (git-ignored) and can be rescored with
 `evaluation/score.py`.
 
+### Making labels (labeling tool)
+
+A small browser-based tool records a clip while you mark each phase with held
+keys, then lets you fine-tune the segments on a waveform. Run it from this
+folder; it opens a page on `http://127.0.0.1:8770/`.
+
+```bash
+# Record a new clip (saved to data/recordings/session1.wav), then edit
+python labeling/server.py --record session1
+
+# Edit the labels of an existing recording (any format load_audio reads)
+python labeling/server.py --audio data/recordings/session1.wav
+```
+
+While recording, hold **1** inhale, **2** exhale, **3** hold in, **4** hold out
+or **5** ignore for as long as the phase lasts. Press Stop and the editor opens
+with draft labels. People react late, so both edges of every segment are moved
+earlier by a reaction lag (default 0.2 s, set before pressing Stop) and you
+then correct them by eye. In the editor: drag in empty space to add a segment
+(the label is the one picked in the toolbar), drag an edge or the body to
+adjust, **Delete** removes, **S** splits at the playhead, **M** merges with the
+next segment, keys **1–5** relabel the selection, **Space** plays, and
+Ctrl+Z / Ctrl+Y undo and redo. Scored segments can't overlap; `ignore` may.
+**Save** (Ctrl+S) writes `<recording>.labels.txt` next to the audio after
+checking it with the same validator the evaluation uses. Design notes are in
+[labeling/DESIGN.md](labeling/DESIGN.md).
+
 ## Tests
 
 From the repository root, with the project's Python environment:
@@ -546,8 +573,10 @@ detectors/         — swappable detectors (energy.py, example_threshold.py) + h
 core/model.py      — the data types detectors emit (assertions, frames)
 derive.py          — turns detector output into events, BPM, cycle_end, level messages
 sources.py         — audio file loading (WAV and ffmpeg formats), console helpers
+annotations.py     — label file format: parser and validator (shared by evaluation and labeling)
 sinks.py           — stdout / CSV / WebSocket / OSC outputs and the console meter
 evaluation/        — replay a recording through detectors and score them
+labeling/          — browser tool to record with key marks and edit label files
 tests/             — unit tests, golden-file check, synthetic test recording
 DESIGN_SPEC.md     — design and metric definitions for the above
 mandala.html       — WebSocket-driven browser visualizer
