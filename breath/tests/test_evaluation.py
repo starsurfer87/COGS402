@@ -21,8 +21,8 @@ BREATH = os.path.dirname(HERE)
 sys.path.insert(0, BREATH)
 sys.path.insert(0, HERE)
 
-from evaluation.annotations import (AnnotationError, Segment, parse_labels,    # noqa: E402
-                                    validate)
+from annotations import (AnnotationError, Segment, parse_labels,               # noqa: E402
+                         validate)
 from evaluation.score import score_arrays, score_log                           # noqa: E402
 from evaluation.timeline import (CODES, corrected_timeline, n_frames,          # noqa: E402
                                  strict_timeline, truth_arrays)

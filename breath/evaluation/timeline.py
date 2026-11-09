@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from evaluation.annotations import IGNORE, Segment
+from annotations import IGNORE, Segment
 
 DT = 0.01   # seconds per frame
 

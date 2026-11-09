@@ -28,7 +28,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from evaluation.annotations import LABELS, load_labels                      # noqa: E402
+from annotations import LABELS, load_labels                                 # noqa: E402
 from evaluation.runlog import read_log                                      # noqa: E402
 from evaluation.timeline import (CODES, DT, NAMES, corrected_timeline,      # noqa: E402
                                  n_frames, strict_timeline, truth_arrays)

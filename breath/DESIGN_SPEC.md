@@ -322,7 +322,9 @@ then combined, on both the strict and corrected timelines. Regions inside
 - Implemented in `breath/evaluation/` (not `eval/`, to avoid the built-in
   name): `replay.py` (run a detector, write the log), `score.py` (metrics and
   report), `evaluate.py` (replay + score in one command), plus
-  `annotations.py`, `timeline.py` and `runlog.py`. Run logs go to
+  `timeline.py` and `runlog.py`. The label-file loader and validator,
+  `breath/annotations.py`, sits at the top level next to `sources.py` because
+  the labeling tool shares it. Run logs go to
   `breath/data/logs/` (git-ignored). Any detector parameter can be overridden
   with `--param key=value`, which makes threshold sweeps easy; each variant
   is labelled by its overrides in the comparison table.
@@ -344,9 +346,11 @@ then combined, on both the strict and corrected timelines. Regions inside
    does with its `delay_s`, is a possible later improvement.
 2. **Hold guideline.** What makes a silence a hold rather than a pause when
    you annotate (for example a minimum length)?
-3. **Annotation tool.** Open: Audacity, a custom tool, or something else. It
-   doesn't block anything, since only the file format above matters.
-   **Inaudible inhales.** How will they be annotated: skipped, marked
+3. **Annotation tool. DECIDED.** A custom browser-based tool with
+   hold-to-mark key capture during recording and a visual editor for the
+   boundaries; see `labeling/DESIGN.md`. Audacity files still work, since only
+   the file format above matters.
+   **Inaudible inhales. Still open.** How will they be annotated: skipped, marked
    `ignore`, or annotated from video or a note?
 4. **Sync during evaluation.** Fully automatic only, or also a variant with a
    simulated SPACE at the first annotated inhale?
