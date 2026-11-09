@@ -25,6 +25,12 @@ class Derive:
         self.phase = None                       # last inhale/exhale seen
         self.held = False
         self._inhale_ts = collections.deque(maxlen=10)   # for rolling BPM
+        # Fallback stats for detectors that don't supply `completed`:
+        # derived from assertion times and the frame stream.
+        self._cur_start = None                  # `from` of the phase in progress
+        self._cur_peak = 0.0                    # loudest frame amplitude in it
+        self._cur_active = False                # its sound has not ended yet
+        self._last_done = (0.0, 0.0)            # (duration, peak) of last finished phase
 
     def feed(self, outputs: list) -> list[dict]:
         """Consume detector outputs in order; return the messages to send.
@@ -60,10 +66,24 @@ class Derive:
             "bpm_rolling": round(self._rolling_bpm(), 2),
         }
 
+    def _track(self, a: Assertion) -> None:
+        """Keep the fallback duration / peak of the last finished phase."""
+        if a.kind == "start":
+            if self._cur_active and self._cur_start is not None:
+                # Continuous breath: the new phase ends the previous one.
+                self._last_done = (a.frm - self._cur_start, self._cur_peak)
+            self._cur_start, self._cur_peak, self._cur_active = a.frm, 0.0, True
+        elif a.kind == "end" and self._cur_active and self._cur_start is not None:
+            self._last_done = (a.frm - self._cur_start, self._cur_peak)
+            self._cur_active = False
+
     def _assertion(self, a: Assertion, msgs: list) -> None:
-        comp = a.completed or {}
-        dur = comp.get("duration_s", 0.0)
-        amp = comp.get("amplitude", 0.0)
+        self._track(a)
+        if a.completed is not None:
+            dur = a.completed.get("duration_s", 0.0)
+            amp = a.completed.get("amplitude", 0.0)
+        else:
+            dur, amp = self._last_done
         now = a.emitted_at
 
         if a.kind == "start":
@@ -89,6 +109,8 @@ class Derive:
         # "resume", "end" and "revise" change the timeline only, not the events.
 
     def _level(self, f: Frame) -> dict:
+        if f.active and f.amplitude > self._cur_peak:
+            self._cur_peak = f.amplitude
         return {
             "event":     "level",
             "timestamp": round(self.t0 + f.t, 3),

@@ -54,3 +54,6 @@ desktop.ini
 # Backup files
 *.bak
 *.bak[0-9]
+
+# Breath detector evaluation run logs (regenerable from the audio)
+breath/data/logs/

@@ -65,6 +65,19 @@ def build():
     return t, x.astype(np.float32)
 
 
+# Ground truth for the story above (used to test the scoring pipeline end to
+# end). Only the one deliberate breath hold is labelled; the other long
+# silences are the "missed inhale" gaps and are left unlabelled.
+HOLDS = [("hold_in", 18.4, 22.6)]
+
+
+def write_labels(path):
+    rows = [(a, b, kind) for kind, a, b in SEGMENTS] + [(a, b, kind) for kind, a, b in HOLDS]
+    with open(path, "w") as f:
+        for a, b, kind in sorted(rows):
+            f.write(f"{a:.3f}\t{b:.3f}\t{kind}\n")
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "data", "synthetic.wav")
@@ -72,6 +85,9 @@ def main():
     _, x = build()
     wavfile.write(out, SR, x)
     print(f"wrote {out}  ({len(x) / SR:.1f} s, {SR} Hz, float32)")
+    labels = os.path.splitext(out)[0] + ".labels.txt"
+    write_labels(labels)
+    print(f"wrote {labels}")
 
 
 if __name__ == "__main__":

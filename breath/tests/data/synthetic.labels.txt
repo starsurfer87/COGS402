@@ -1,0 +1,12 @@
+4.000	6.000	inhale
+6.600	9.200	exhale
+10.200	12.200	inhale
+12.800	15.400	exhale
+16.400	18.400	inhale
+18.400	22.600	hold_in
+22.600	25.400	exhale
+28.000	30.600	exhale
+33.000	35.000	inhale
+36.000	38.800	exhale
+40.400	42.400	inhale
+43.200	46.000	exhale

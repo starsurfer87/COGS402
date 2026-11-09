@@ -153,6 +153,9 @@ Every detector provides:
 - **`command(cmd, stream_time)`** (optional): receives a user command,
   `inhale` (sync) or `flip`. Returns a list like `process`. A detector that
   doesn't support commands ignores them.
+- Optional members used only by `breath.py`'s live display: `describe()`
+  (startup banner lines), `display` and `meter_scale` (console meter). The
+  full contract and a template are in `detectors/README.md`.
 
 Rules:
 - Detectors may buffer audio internally (the Doheny detector does).
@@ -301,7 +304,17 @@ then combined, on both the strict and corrected timelines. Regions inside
 - Causality test: truncate a recording at time T and check that the log up
   to T is unchanged.
 - No user commands are sent during evaluation (fully automatic) unless a
-  sync variant is chosen (section 9).
+  sync variant is chosen (section 9). `--cmd TIME:inhale|flip` can inject
+  them for debugging.
+- Implemented in `breath/evaluation/` (not `eval/`, to avoid the built-in
+  name): `replay.py` (run a detector, write the log), `score.py` (metrics and
+  report), `evaluate.py` (replay + score in one command), plus
+  `annotations.py`, `timeline.py` and `runlog.py`. Run logs go to
+  `breath/data/logs/` (git-ignored). Any detector parameter can be overridden
+  with `--param key=value`, which makes threshold sweeps easy; each variant
+  is labelled by its overrides in the comparison table.
+- Scores are per recording. Counts (TP/FP/FN) are stored, so pooling several
+  recordings later means summing counts, not averaging scores.
 
 ---
 

@@ -30,7 +30,8 @@ import numpy as np
 import sounddevice as sd
 
 from derive import Derive
-from detectors.energy import EnergyDetector, EnergyParams
+from detectors import DETECTORS, make_detector, parse_overrides
+from detectors.energy import EnergyParams       # for --calibrate (energy-specific)
 from sinks import Meter, Sinks, cmds, start_ws_server
 from sources import disable_quickedit, load_audio, to_rate
 
@@ -41,6 +42,7 @@ OSC_PORT        = 9000
 WS_PORT         = 8765
 MAX_BACKLOG_S   = 0.5    # s — if processing falls this far behind the mic, skip ahead
 METER_HZ        = 20     # ASCII meter redraw rate (console writes are slow on Windows)
+METER_SCALE     = 0.005  # meter full-scale for detectors that don't supply their own
 
 # Enable ANSI escape codes on Windows
 if sys.platform == "win32":
@@ -109,17 +111,18 @@ def main() -> None:
         help=f"Broadcast events via WebSocket on ws://localhost:{WS_PORT}")
     parser.add_argument("--wav", metavar="FILE",
         help="Process an audio recording instead of the live microphone (for testing/tuning)")
-    parser.add_argument("--detector", choices=["energy"], default="energy",
+    parser.add_argument("--detector", choices=sorted(DETECTORS), default="energy",
         help="Which breath detector to use (default: energy)")
+    parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
+        help="Override a detector parameter, e.g. --param hold_min_s=1.0 (repeatable)")
     # Testing aid for --wav: inject commands at file times, e.g. --cmd 12.5:inhale
     parser.add_argument("--cmd", action="append", default=[], help=argparse.SUPPRESS)
     # Testing aid for --wav: print the level stream to stdout as well
     parser.add_argument("--levels", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
-    params = EnergyParams()
     if args.calibrate:
-        calibrate(params)
+        calibrate(EnergyParams())    # recommends the energy detector's speech gate
 
     if args.ws:
         start_ws_server(WS_PORT)
@@ -131,35 +134,32 @@ def main() -> None:
         osc_client = SimpleUDPClient(OSC_HOST, OSC_PORT)
 
     # ── Detector → derive → sinks ─────────────────────────────────────────────
-    det    = EnergyDetector(params)
+    try:
+        det = make_detector(args.detector, parse_overrides(args.param))
+    except ValueError as e:
+        parser.error(str(e))
     # Event timestamps: seconds from the start of the file, or Unix time live.
     t0     = 0.0 if args.wav else time.time()
     derive = Derive(t0)
     out    = Sinks(CSV_PATH, ws=args.ws, osc_client=osc_client,
                    levels_stdout=args.levels)
-    meter  = Meter(METER_HZ, enabled=not args.wav)
+    # The console meter needs a detector that supplies `display`
+    # (level, speech, label); `meter_scale` is optional.
+    has_meter = hasattr(det, "display")
+    meter  = Meter(METER_HZ, enabled=has_meter and not args.wav)
 
     def handle(outputs: list) -> None:
         for msg in derive.feed(outputs):
             out.send(msg)
 
-    sr, chunk = params.sample_rate, params.chunk_size
+    sr, chunk = det.sample_rate, det.chunk_size
+    chunk_ms  = chunk / sr * 1000
 
     # ── Startup banner ────────────────────────────────────────────────────────
-    print(
-        f"[breath] SR={sr} Hz  chunk={chunk} ({det._chunk_ms:.0f} ms)  "
-        f"bandpass={params.bandpass_low}-{params.bandpass_high} Hz\n"
-        f"[breath] env_window={params.envelope_window_ms} ms ({det._env_samps} smp)  "
-        f"smooth={params.smooth_window_ms} ms ({det._smooth_n} chunks)  "
-        f"gate_thr={params.speech_gate_threshold}",
-        file=sys.stderr,
-    )
-    print(
-        f"[breath] on/off={params.on_ratio}/{params.off_ratio}×floor  "
-        f"min_phase={params.min_breath_duration_s}s  "
-        f"hold_after={params.hold_min_s}s  startup_mute={params.startup_mute_s}s",
-        file=sys.stderr,
-    )
+    print(f"[breath] detector={det.name}  SR={sr} Hz  chunk={chunk} ({chunk_ms:.0f} ms)",
+          file=sys.stderr)
+    for line in getattr(det, "describe", lambda: [])():
+        print(f"[breath] {line}", file=sys.stderr)
     print(f"[breath] Events → stdout (JSON)  +  {CSV_PATH}", file=sys.stderr)
     if args.ws:
         print(f"[breath] WebSocket → ws://localhost:{WS_PORT}  (open mandala.html)", file=sys.stderr)
@@ -201,7 +201,7 @@ def main() -> None:
     # Detection runs on the AUDIO clock (samples received), not the wall clock,
     # so timing stays correct even if processing is briefly delayed.
     n_chunks  = 0
-    max_q     = max(1, round(MAX_BACKLOG_S * 1000 / det._chunk_ms))
+    max_q     = max(1, round(MAX_BACKLOG_S * 1000 / chunk_ms))
     _restore_console = disable_quickedit()
     try:
         with sd.InputStream(
@@ -234,11 +234,12 @@ def main() -> None:
                 if skipped:
                     n_chunks += skipped
                     print(f"\n[breath] processing stalled — skipped "
-                          f"{skipped * det._chunk_ms / 1000:.1f}s of audio", file=sys.stderr)
+                          f"{skipped * chunk_ms / 1000:.1f}s of audio", file=sys.stderr)
                 if raw_c is not None:
                     n_chunks += 1
                     handle(det.process(raw_c, n_chunks * chunk / sr))
-                    meter.update(*det.display, det.meter_scale)
+                    if has_meter:
+                        meter.update(*det.display, getattr(det, "meter_scale", METER_SCALE))
                 else:
                     time.sleep(0.005)
 

@@ -226,6 +226,19 @@ class EnergyDetector:
 
     # ── public ────────────────────────────────────────────────────────────────
 
+    def describe(self) -> list[str]:
+        """Lines for the startup banner."""
+        p = self.p
+        return [
+            f"bandpass={p.bandpass_low}-{p.bandpass_high} Hz  "
+            f"env_window={p.envelope_window_ms} ms ({self._env_samps} smp)  "
+            f"smooth={p.smooth_window_ms} ms ({self._smooth_n} chunks)  "
+            f"gate_thr={p.speech_gate_threshold}",
+            f"on/off={p.on_ratio}/{p.off_ratio}×floor  "
+            f"min_phase={p.min_breath_duration_s}s  "
+            f"hold_after={p.hold_min_s}s  startup_mute={p.startup_mute_s}s",
+        ]
+
     @property
     def meter_scale(self) -> float:
         """Envelope value that fills the console meter."""
