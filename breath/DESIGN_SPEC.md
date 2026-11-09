@@ -48,6 +48,14 @@ A detector is fed audio in chunks and returns **outputs**. Two kinds:
 - Later assertions overwrite earlier ones where they overlap.
 - `from <= emitted_at`. Assertions are applied in order of `emitted_at`, ties
   in emission order.
+- `kind`: which legacy event, if any, the assertion corresponds to. Scoring
+  ignores it. One of `start` (new phase: inhale/exhale event), `resume` (same
+  phase's sound resumed: no event), `end` (sound ended, state `none`: no
+  event), `hold` (hold_in/hold_out event), `flip` (label correction: event
+  with `corrected`), `revise` (extra relabelling that belongs to a flip: no
+  event). A flip of a phase whose sound has ended is two assertions, one
+  `revise` for the sound and one `flip` for the hold, so that each interval
+  gets its own label.
 - `corrected` (optional): `"auto"`, `"manual"` or `"sync"` when this
   assertion relabels something already announced (a flip). Absent for a new
   phase or hold. Used only for the legacy `corrected` field.
@@ -60,6 +68,18 @@ A detector is fed audio in chunks and returns **outputs**. Two kinds:
   stays directly comparable with the golden files.
 
 A detector emits an assertion only when its belief changes, not every chunk.
+
+### 2.1b Phase hint (bookkeeping, never scored)
+
+```json
+{"type": "phase", "emitted_at": 4.21, "phase": "exhale"}
+```
+
+The energy detector can change which phase it considers itself in without
+any state change. A SPACE press while silent pre-sets the phase to `exhale`
+so the next sound alternates to `inhale`. The hint tells the derive layer
+(which uses the phase for `cycle_end` and for the `phase` field of level
+messages) without putting a false state on the timeline.
 
 ### 2.2 Frame (diagnostic, never scored)
 
@@ -116,7 +136,7 @@ audio source  -->  detector  -->  derive  -->  sinks
 
 | Component | Job | Swappable? |
 |---|---|---|
-| Audio source | Delivers 256-sample chunks of audio from the microphone or a recording | Shared |
+| Audio source | Delivers 256-sample chunks of audio from the microphone or a recording (`sources.py`; sinks are in `sinks.py`; there is deliberately no `io/` package, since it would shadow Python's built-in `io` module) | Shared |
 | Detector | Takes audio chunks, returns assertions and frames | Yes. This is the part you compare |
 | Labeller | Decides whether a detected phase is an inhale or an exhale. It is a helper *inside* a detector, used by the energy detector. Other detectors may do their own labelling | Yes, per detector |
 | Derive | Turns assertions and frames into the current events, level messages, BPM and `cycle_end` | Shared |
@@ -323,5 +343,22 @@ to make afterwards, as a separate step with its own verification:
    Affects: `derive.py`, the CSV columns, `mandala.html` (uses `duration_s`
    to pace its animation) and `breathcurve.html` (shows `duration_s` in its
    HUD), plus the README event table.
-2. **Documentation.** README is stale in places (for example
+2. **Offline timestamp convention.** `breath.py --wav` stamps each chunk with
+   its *start* time (`i / sample_rate`), while live mode uses the *end* of the
+   chunk, and the spec says end of chunk. The refactor keeps the offline
+   convention so the golden files match. The evaluation harness will use the
+   end-of-chunk convention (a 16 ms difference); unify later and re-record
+   the golden files.
+3. **Shared audio loader.** `sources.load_audio` already scales integer
+   samples to +-1 *before* mixing stereo to mono. The old `--wav` code mixed
+   first, so stereo integer files reached the detector unscaled. The golden
+   files do not cover that case (all mono).
+4. **Where filtering runs.** The bandpass now runs inside the detector on the
+   main thread instead of in the audio callback. Numerically identical; the
+   only difference is that audio dropped by the stall-skip logic no longer
+   advances the filter state.
+5. **Dip-path onsets.** A phase that starts by dip-and-rebound (continuous
+   breath) asserts `from = emitted_at`, with no backdating, because the
+   detector does not keep the time of the dip.
+6. **Documentation.** README is stale in places (for example
    `SPEECH_GATE_THRESHOLD`, a stray "power" on line 1).
