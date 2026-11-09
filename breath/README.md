@@ -1,4 +1,4 @@
-power# breath.py — Real-Time Breath Detection
+# breath.py — Real-Time Breath Detection
 
 A real-time breath detection tool that reads from a desktop microphone and
 emits structured breath events (inhale, exhale, cycle end) with timestamps,
@@ -20,12 +20,18 @@ and interactive installations.
 | `numpy` | Envelope / RMS calculation |
 | `python-osc` | OSC output (optional, `--osc` flag) |
 | `websockets` | WebSocket broadcast (optional, `--ws` flag) |
+| `ffmpeg` | Reading `.m4a` / `.mp4` / `.mp3` recordings (not needed for `.wav` or the live mic) |
 
-Python 3.11 recommended. Install via conda or venv.
+Python 3.10 or newer. The easiest setup is conda (it also installs ffmpeg);
+pick any environment name:
 
 ```
-pip install sounddevice scipy numpy python-osc websockets
+conda env create -n breath -f environment.yml
+conda activate breath
 ```
+
+Without conda: `pip install numpy scipy sounddevice python-osc websockets`,
+plus ffmpeg from your package manager if you need non-WAV recordings.
 
 ---
 
@@ -47,8 +53,12 @@ python breath.py --osc --ws
 # Calibrate speech gate threshold for your environment
 python breath.py --calibrate
 
-# Run the detector offline on a WAV recording (for testing / tuning)
+# Run the detector offline on a recording (for testing / tuning).
+# WAV works directly; .m4a / .mp4 / .mp3 need ffmpeg.
 python breath.py --wav my_breathing.wav
+
+# Choose a detector and override its parameters (see "Detectors" below)
+python breath.py --detector energy --param hold_min_s=1.0
 ```
 
 ---
@@ -137,6 +147,10 @@ inhale/exhale) work here too, as in the mandala.
 ---
 
 ## Signal Pipeline
+
+This is the pipeline of the default `energy` detector
+([detectors/energy.py](detectors/energy.py)). Other detectors can be
+substituted; see "Detectors" below.
 
 ```
 Microphone (16000 Hz, mono, float32, 256-sample chunks)
@@ -301,8 +315,18 @@ UDP-based, and universally supported.
 
 ## Tuning Constants
 
-All tuning values are at the top of `breath.py` inside the marked block.
-Edit these to adapt to your microphone, room, and use case.
+The energy detector's tuning values are fields of `EnergyParams` at the top of
+[detectors/energy.py](detectors/energy.py). Edit the defaults there, or
+override any of them for one run without editing code:
+
+```
+python breath.py --param on_ratio=2.0 --param hold_min_s=1.0
+```
+
+The list below shows them in upper case for readability; in the code and in
+`--param` they are lower case (`ON_RATIO` is `on_ratio`). The output settings
+(`CSV_PATH`, `OSC_HOST`, `OSC_PORT`, `WS_PORT`, `METER_HZ`, `MAX_BACKLOG_S`) are
+at the top of `breath.py`.
 
 ```python
 SAMPLE_RATE            = 16000   # Hz — mic sample rate
@@ -311,7 +335,7 @@ BANDPASS_LOW           = 80      # Hz — filter low cut
 BANDPASS_HIGH          = 800     # Hz — filter high cut
 ENVELOPE_WINDOW_MS     = 200     # ms — rolling RMS window
 SMOOTH_WINDOW_MS       = 500     # ms — Hann smoothing window
-SPEECH_GATE_THRESHOLD  = 0.02    # dRMS/dt — raise if breath triggers gate
+SPEECH_GATE_THRESHOLD  = 0.12655 # dRMS/dt — raise if breath triggers gate
 SPEECH_GATE_HOLDOFF_MS = 800     # ms — suppress after speech transient
 MIN_BREATH_DURATION_S  = 1.0     # s  — min time between two phase onsets
 STARTUP_MUTE_S         = 2.5     # s  — ignore events during mic settling
@@ -356,8 +380,10 @@ WS_PORT                = 8765
 **Calibration:** Run `python breath.py --calibrate` to record 10 seconds of
 ambient silence and get a recommended `SPEECH_GATE_THRESHOLD` for your
 environment. Only useful if there is consistent background noise — in a
-quiet room the result will be near zero and the default (0.02–0.08) should
-be used instead.
+quiet room the result will be near zero and the default should be kept.
+Set the recommended value as `speech_gate_threshold` in `EnergyParams`, or
+pass it with `--param speech_gate_threshold=...`. Calibration is specific to
+the energy detector.
 
 ---
 
@@ -398,6 +424,67 @@ python breath.py 2>/dev/null  # Unix
 
 ---
 
+## Detectors
+
+The code is split so different breath-detection techniques can be swapped in
+and compared. A detector turns audio chunks into *assertions* ("from time X
+the state is inhale / exhale / hold_in / hold_out / none"); a shared layer
+([derive.py](derive.py)) turns those into the events and level messages
+described above. That layer is the same for every detector, so the browser
+pages and outputs do not change.
+
+Registered detectors (`--detector NAME`):
+
+| Name | What it is |
+|---|---|
+| `energy` | The default: adaptive-threshold energy detector (the pipeline above) |
+| `threshold` | A trivial fixed-level baseline and template; exhales only |
+
+To write your own, see [detectors/README.md](detectors/README.md). The design
+and the definitions behind it are in [DESIGN_SPEC.md](DESIGN_SPEC.md).
+
+### Comparing detectors on annotated recordings
+
+Recordings are replayed through each detector in the same 16 ms chunks used
+live, so the detector never sees audio that has not arrived yet, and scored
+against hand-made labels. Labels are a tab-separated text file, one segment per
+line: `start  end  label` (seconds), where label is `inhale`, `exhale`,
+`hold_in`, `hold_out` or `ignore` (a region to leave out of scoring).
+
+```bash
+# Replay a recording through one or more detectors and score them
+python evaluation/evaluate.py --audio rec.m4a --labels rec.labels.txt \
+    --detector energy --detector threshold --exclude-start 10
+
+# Try a different parameter value
+python evaluation/evaluate.py --audio rec.m4a --labels rec.labels.txt --param hold_min_s=1.0
+```
+
+Each detector is scored for `inhale`, `exhale`, `hold_in` and `hold_out`
+separately and combined, at frame level and segment level, on two timelines:
+*strict realtime* (what it was reporting at each moment, so late recognition
+counts against it) and *corrected* (its final belief after all revisions).
+Hold recognition latency is reported separately. `--exclude-start SECONDS`
+(default 10) drops the start of every recording for every detector. Run logs
+are saved in `data/logs/` (git-ignored) and can be rescored with
+`evaluation/score.py`.
+
+## Tests
+
+From the repository root, with the project's Python environment:
+
+```bash
+python -m unittest discover -s breath/tests -v    # unit + detector contract tests
+python breath/tests/run_golden.py check           # energy detector output unchanged?
+```
+
+`run_golden.py` compares the energy detector's output on three recordings with
+saved reference files, to catch accidental behaviour changes when editing the
+detector. Use `run_golden.py record` to re-save the references after an
+intended change. Live-microphone behaviour can only be checked by running it.
+
+---
+
 ## Planned Extensions
 
 The speech gate in breath.py already detects the boundary between breath and
@@ -430,9 +517,18 @@ speech. A natural extension of this system is:
 ## File Structure
 
 ```
-breath.py        — main detection script
-mandala.html     — WebSocket-driven browser visualizer
-breathcurve.html — live scrolling plot of breath loudness and detected phases
-breath_log.csv   — rolling event log (created on first run)
-README.md        — this file
+breath.py          — entry point: audio in -> detector -> events/level out
+detectors/         — swappable detectors (energy.py, example_threshold.py) + how-to README
+core/model.py      — the data types detectors emit (assertions, frames)
+derive.py          — turns detector output into events, BPM, cycle_end, level messages
+sources.py         — audio file loading (WAV and ffmpeg formats), console helpers
+sinks.py           — stdout / CSV / WebSocket / OSC outputs and the console meter
+evaluation/        — replay a recording through detectors and score them
+tests/             — unit tests, golden-file check, synthetic test recording
+DESIGN_SPEC.md     — design and metric definitions for the above
+mandala.html       — WebSocket-driven browser visualizer
+breathcurve.html   — live scrolling plot of breath loudness and detected phases
+environment.yml    — conda dependencies (choose the env name yourself)
+breath_log.csv     — rolling event log (created on first run, in the working directory)
+README.md          — this file
 ```

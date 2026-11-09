@@ -373,5 +373,7 @@ to make afterwards, as a separate step with its own verification:
 5. **Dip-path onsets.** A phase that starts by dip-and-rebound (continuous
    breath) asserts `from = emitted_at`, with no backdating, because the
    detector does not keep the time of the dip.
-6. **Documentation.** README is stale in places (for example
-   `SPEECH_GATE_THRESHOLD`, a stray "power" on line 1).
+6. **Documentation.** DONE: README updated (stale gate value and stray text
+   fixed, tuning constants now in `EnergyParams`, detectors, evaluation and
+   tests documented). The event/level tables there still describe the
+   previous-phase `duration_s` / `amplitude` semantics from item 1.
