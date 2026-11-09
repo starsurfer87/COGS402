@@ -154,7 +154,7 @@
   </div>
   <div class="hud-item">
     <div class="hud-value" id="dur-val">—</div>
-    <div class="hud-label">duration</div>
+    <div class="hud-label">last phase</div>
   </div>
 </div>
 
@@ -189,7 +189,7 @@ let lastDur       = 0;
 let simT          = 0;
 
 // Per-phase animation timing
-let lastInhaleDur = 3.0;    // seconds — updated from event duration_s
+let lastInhaleDur = 3.0;    // seconds — updated from inhale_end events (duration_s)
 let lastExhaleDur = 3.0;
 let animDuration  = 3.0;    // current phase expected duration
 let animElapsed   = 0;      // seconds elapsed in current phase
@@ -286,29 +286,32 @@ function handleEvent(evt) {
   }
 
   if (evt.event === 'inhale') {
-    // duration_s = how long the just-ended exhale lasted → update exhale timing
-    if (evt.duration_s > 0.5) lastExhaleDur = evt.duration_s;
     // animate this inhale over the last known inhale duration
     animDuration = lastInhaleDur;
     animElapsed  = 0;
     animStart    = breathPhase;
     animFrozen   = false;
     breathDir    = 1;
-    lastDur      = evt.duration_s || 0;
     if (evt.bpm_rolling > 0) lastBpm = evt.bpm_rolling;
-    updateHUD('INHALE', lastBpm, lastDur);
+    updateHUD('INHALE', lastBpm, 0);
   } else if (evt.event === 'exhale') {
-    // duration_s = how long the just-ended inhale lasted → update inhale timing
-    if (evt.duration_s > 0.5) lastInhaleDur = evt.duration_s;
     // animate this exhale over the last known exhale duration
     animDuration = lastExhaleDur;
     animElapsed  = 0;
     animStart    = breathPhase;
     animFrozen   = false;
     breathDir    = -1;
-    lastDur      = evt.duration_s || 0;
     if (evt.bpm_rolling > 0) lastBpm = evt.bpm_rolling;
-    updateHUD('EXHALE', lastBpm, lastDur);
+    updateHUD('EXHALE', lastBpm, 0);
+  } else if (evt.event === 'inhale_end' || evt.event === 'exhale_end') {
+    // duration_s = how long the phase that just ended lasted → pacing for the
+    // next phase of the same kind. (Start events carry no duration.)
+    if (evt.duration_s > 0.5) {
+      if (evt.event === 'inhale_end') lastInhaleDur = evt.duration_s;
+      else                            lastExhaleDur = evt.duration_s;
+    }
+    lastDur = evt.duration_s || 0;
+    updateHUD(null, lastBpm, lastDur);
   } else if (evt.event === 'hold_in' || evt.event === 'hold_out') {
     // Breath held: freeze where we are until the next phase starts
     animFrozen = true;
@@ -322,9 +325,11 @@ function handleEvent(evt) {
 }
 
 function updateHUD(phase, bpm, dur) {
-  document.getElementById('phase-val').textContent = phase;
-  document.getElementById('phase-val').style.color =
-    phase === 'INHALE' ? INHALE_COL : phase === 'EXHALE' ? EXHALE_COL : '';
+  if (phase) {                 // null = leave the phase readout as it is
+    document.getElementById('phase-val').textContent = phase;
+    document.getElementById('phase-val').style.color =
+      phase === 'INHALE' ? INHALE_COL : phase === 'EXHALE' ? EXHALE_COL : '';
+  }
   if (bpm > 0) document.getElementById('bpm-val').textContent = bpm.toFixed(1);
   if (dur > 0)  document.getElementById('dur-val').textContent = dur.toFixed(1) + 's';
 }

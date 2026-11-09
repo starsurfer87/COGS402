@@ -25,7 +25,7 @@ STATES = (INHALE, EXHALE, HOLD_IN, HOLD_OUT, NONE)
 # an assertion corresponds to; scoring ignores them.
 #   start   a new breath phase began            -> inhale / exhale event
 #   resume  the same phase's sound resumed      -> no event
-#   end     the sound ended (state becomes none)-> no event
+#   end     the sound ended (state becomes none)-> inhale_end / exhale_end event
 #   hold    silence became a hold               -> hold_in / hold_out event
 #   flip    the current label was corrected     -> event with "corrected"
 #   revise  extra relabelling done by a flip    -> no event
@@ -40,15 +40,16 @@ class Assertion:
     kind: str
     to: Optional[float] = None   # None = until a later assertion overwrites it
     corrected: Optional[str] = None   # "auto" | "manual" | "sync" for flips
-    # Stats of the phase that just ended, copied into legacy events. Known
-    # wart: describes the *previous* segment (DESIGN_SPEC.md section 10).
-    completed: Optional[dict] = None  # {"duration_s": x, "amplitude": y}
+    # Only on kind "end": measurements of the segment this assertion ENDS,
+    # {"duration_s": sound length, "peak": loudest level}. Both optional; the
+    # derive layer works them out from assertion times and frames if absent.
+    segment: Optional[dict] = None
 
     def to_dict(self) -> dict:
         return {"type": "assert", "emitted_at": self.emitted_at,
                 "from": self.frm, "to": self.to, "state": self.state,
                 "kind": self.kind, "corrected": self.corrected,
-                "completed": self.completed}
+                "segment": self.segment}
 
 
 @dataclass

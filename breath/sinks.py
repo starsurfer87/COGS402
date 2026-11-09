@@ -86,7 +86,11 @@ class Sinks:
     """Routes derived messages: events -> stdout + CSV (+ WS, OSC);
     level messages -> WS (subscribers) / OSC / stdout when `levels_stdout`."""
 
-    CSV_FIELDS = ["timestamp", "event", "duration_s", "amplitude", "bpm_rolling"]
+    # Start events leave duration_s / amplitude blank (not known yet); `id`
+    # ties a segment's start, end and corrections together; `corrected` is
+    # auto / manual / sync on rows that relabel an earlier phase.
+    CSV_FIELDS = ["timestamp", "event", "duration_s", "amplitude", "bpm_rolling",
+                  "id", "corrected"]
 
     def __init__(self, csv_path: str, ws: bool = False, osc_client=None,
                  levels_stdout: bool = False):
@@ -95,7 +99,7 @@ class Sinks:
         self._csv = csv.DictWriter(
             self._csv_file,
             fieldnames=self.CSV_FIELDS,
-            extrasaction="ignore",   # e.g. "corrected" goes to stdout / WebSocket only
+            extrasaction="ignore",
         )
         self._csv.writeheader()
 
@@ -111,10 +115,15 @@ class Sinks:
         if self.ws:
             _ws_send(evt)
         if self.osc:
+            # Fixed six arguments. Fields that don't apply to an event (for
+            # example the duration of a phase that has just started) are 0.0;
+            # ids start at 1, so an id of 0 means "none". `corrected` is not
+            # sent over OSC.
             self.osc.send_message(
                 "/breath/event",
                 [evt["event"], evt["timestamp"],
-                 evt["duration_s"], evt["amplitude"], evt["bpm_rolling"]],
+                 evt.get("duration_s", 0.0), evt.get("amplitude", 0.0),
+                 evt["bpm_rolling"], evt.get("id", 0)],
             )
 
     def _level(self, msg: dict) -> None:

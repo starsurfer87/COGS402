@@ -218,33 +218,51 @@ labelling can work; move the mic closer or lower `ON_RATIO`.
 ## Event Format
 
 Every event is emitted as a single JSON line to stdout and written to
-`breath_log.csv`:
+`breath_log.csv`. **Every field on an event describes the same thing: the
+phase or hold the event is about.** A phase's start event cannot know its
+duration yet, so it carries none; the duration arrives in a separate `_end`
+event when the phase ends.
 
 ```json
-{"event": "inhale",    "timestamp": 1774316602.228, "duration_s": 1.602, "amplitude": 0.000180, "bpm_rolling": 14.36}
-{"event": "exhale",    "timestamp": 1774316604.277, "duration_s": 2.049, "amplitude": 0.003668, "bpm_rolling": 14.36}
-{"event": "cycle_end", "timestamp": 1774316605.879, "duration_s": 3.651, "amplitude": 0.000180, "bpm_rolling": 16.09}
+{"event": "inhale",     "timestamp": 1774316602.228, "bpm_rolling": 14.36, "id": 7}
+{"event": "inhale_end", "timestamp": 1774316603.830, "duration_s": 1.602, "amplitude": 0.000180, "bpm_rolling": 14.36, "id": 7}
+{"event": "exhale",     "timestamp": 1774316604.277, "bpm_rolling": 14.36, "id": 8}
+{"event": "exhale_end", "timestamp": 1774316606.326, "duration_s": 2.049, "amplitude": 0.003668, "bpm_rolling": 14.36, "id": 8}
+{"event": "cycle_end",  "timestamp": 1774316607.879, "duration_s": 5.651, "amplitude": 0.003668, "bpm_rolling": 16.09, "id": 7}
 ```
+
+| Event | Fires when | What its fields describe |
+|---|---|---|
+| `inhale` / `exhale` | a phase starts, or its label is corrected (see below) | the phase; no `duration_s` / `amplitude` |
+| `inhale_end` / `exhale_end` | the breath sound ends, or the next phase begins without a pause | that phase: `duration_s` = sound length (from the estimated onset to the estimated end), `amplitude` = peak smoothed envelope |
+| `hold_in` / `hold_out` | silence after an inhale / exhale lasts longer than `HOLD_MIN_S` | the hold; no `duration_s` yet |
+| `hold_in_end` / `hold_out_end` | the next phase begins | that hold: `duration_s` (no `amplitude`) |
+| `cycle_end` | just before each `inhale` that completes an inhale→exhale cycle | the cycle: `duration_s` = inhale start to next inhale start (holds included), `amplitude` = loudest peak in it |
 
 | Field | Description |
 |---|---|
-| `event` | `inhale`, `exhale`, `cycle_end`, `hold_in`, or `hold_out` (plus `level`, see below — WebSocket/OSC only) |
+| `event` | one of the events above (plus `level`, see below — WebSocket/OSC only) |
 | `timestamp` | Unix timestamp (seconds; seconds-from-file-start with `--wav`) |
-| `duration_s` | Sound duration of the just-completed phase (holds excluded) |
-| `amplitude` | Peak smoothed envelope of the just-completed phase |
-| `bpm_rolling` | Rolling average breaths per minute (from last 10 inhales) |
-
-`cycle_end` fires just before each `inhale` after a complete inhale→exhale
-cycle. Its `duration_s` is the full cycle duration (including any holds).
-
-`hold_in` / `hold_out` fire once when a silence after an inhale / exhale lasts
-longer than `HOLD_MIN_S`. The next `inhale`/`exhale` event marks the end of the
-hold.
+| `duration_s`, `amplitude` | Only on `_end` and `cycle_end` events; absent (JSON) / blank (CSV) / 0.0 (OSC) on start events |
+| `bpm_rolling` | Rolling average breaths per minute (last 10 inhales). Session-wide, not about the event's phase |
+| `id` | Number identifying the phase or hold: its start event, its `_end` event(s) and any correction share it. `cycle_end` carries the `id` of the inhale that began the cycle |
+| `corrected` | Only on label corrections: `"auto"`, `"manual"` or `"sync"` |
 
 When the labels are flipped (auto-correct, `F`, or a SPACE sync that changes the
-current phase), the current phase is re-sent with its corrected name and an
-extra field `"corrected": "auto" | "manual" | "sync"` (stdout / WebSocket only;
-not in the CSV or OSC). Events without `corrected` mark a new phase starting.
+current phase), the current phase is re-sent as a start event with its corrected
+name, the **same `id`**, and `"corrected": "auto" | "manual" | "sync"`. Events
+without `corrected` mark a new phase starting. The CSV has a `corrected` column
+too; OSC does not carry it. An automatic correction is announced just before
+the phase's `_end`, so that `_end` already has the corrected name; a manual or
+sync correction can come after the `_end` was sent, and the shared `id` shows
+which phase it relabels.
+
+If the sound of a phase stops and restarts within the minimum breath length
+(`MIN_BREATH_DURATION_S`), it is still the same phase: a second `_end` with the
+same `id` follows and replaces the first.
+
+The previous format (stats on the *next* start event) and how to adapt a consumer
+are described in [EVENT_CHANGES.md](EVENT_CHANGES.md).
 
 ---
 
@@ -297,8 +315,14 @@ When run with `--osc`, events are sent to `127.0.0.1:9000` on address
 `/breath/event` with the payload:
 
 ```
-[event_string, timestamp, duration_s, amplitude, bpm_rolling]
+[event_string, timestamp, duration_s, amplitude, bpm_rolling, id]
 ```
+
+The arguments are always these six. For events where `duration_s` or
+`amplitude` do not apply (start events, and `amplitude` on hold ends) they are
+`0.0`. `id` ties a phase's start, end and corrections together (ids start at 1;
+0 means none), so a correction can be recognised as a start event whose `id` has
+been seen before. `corrected` is not sent over OSC.
 
 To change the host or port, edit these constants at the top of `breath.py`:
 

@@ -121,16 +121,26 @@ of the silence and `emitted_at` is later.
 `kind` only matters if the detector should also drive `breath.py`'s event
 output (JSON lines, CSV, browser pages). Scoring ignores it. Use:
 
-| `kind` | Use when | Legacy event produced |
+| `kind` | Use when | Event produced |
 |---|---|---|
-| `start` | a new inhale/exhale phase began | `inhale` / `exhale` |
-| `end` | breath sound ended (state `none`) | none |
+| `start` | a new inhale/exhale phase began | `inhale` / `exhale` (and `hold_*_end` if a hold was in progress) |
+| `end` | breath sound ended (state `none`) | `inhale_end` / `exhale_end` with the phase's duration and peak |
 | `hold` | silence turned into a hold | `hold_in` / `hold_out` |
-| `resume` | the same phase's sound resumed after a brief gap | none |
-| `flip` | you corrected the label of the current phase | event with `corrected` |
+| `resume` | the same phase's sound resumed after a brief gap | none (a later `end` re-sends the phase's stats) |
+| `flip` | you corrected the label of the current phase | start event again, with `corrected` |
 | `revise` | extra relabelling that accompanies a flip | none |
 
 If you only care about scoring, use `start` and `end` and move on.
+
+Every event is about one segment (a phase or a hold), so an event never
+carries another segment's numbers. To report what a phase measured, put it on
+the `end` assertion that closes it: `segment={"duration_s": seconds,
+"peak": loudest_level}`. Both are optional. If you leave them out, the
+duration is `end.frm - start.frm` and the peak is the largest frame
+`amplitude` seen in the phase. A phase that flows straight into the next one
+should still get an `end` assertion (state `none`, `frm` = the moment of the
+change) just before the next `start`. If you forget, the shared layer closes
+the phase for you. See [../EVENT_CHANGES.md](../EVENT_CHANGES.md).
 
 ### Frames
 
@@ -165,8 +175,8 @@ in the run log. Threshold sweeps become one command per value.
 * **Live and offline use.** `breath.py --detector mine` (with optional
   `--param key=value`) runs any registered detector on the microphone or on
   a file. Events and the CSV work for any detector. If you don't supply
-  `completed` on your assertions, event durations and amplitudes are worked
-  out from your assertion times and your frames' `amplitude`. The browser
+  `segment` stats on your `end` assertions, event durations and amplitudes are
+  worked out from your assertion times and your frames' `amplitude`. The browser
   pages work best when you also emit frames.
 * **Not covered by tests:** live microphone mode (keyboard, WebSocket,
   console meter) can only be checked by running it.

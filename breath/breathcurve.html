@@ -64,7 +64,7 @@
 <div id="hud">
   <div class="hud-item"><div class="hud-value" id="bpm-val">—</div><div class="hud-label">breaths / min</div></div>
   <div class="hud-item"><div class="hud-value" id="phase-val">—</div><div class="hud-label">phase</div></div>
-  <div class="hud-item"><div class="hud-value" id="dur-val">—</div><div class="hud-label">duration</div></div>
+  <div class="hud-item"><div class="hud-value" id="dur-val">—</div><div class="hud-label">last phase</div></div>
 </div>
 
 <script>
@@ -160,7 +160,9 @@ function handleMessage(m, simulated) {
     evs.push({ t, type: m.event, corrected: m.corrected || null });
     setPhaseHud(m.event.toUpperCase(), phaseCol(m.event));
     if (m.bpm_rolling > 0) { lastBpm = m.bpm_rolling; $('bpm-val').textContent = lastBpm.toFixed(1); }
-    if (!m.corrected && m.duration_s > 0) $('dur-val').textContent = m.duration_s.toFixed(1) + 's';
+  } else if (m.event === 'inhale_end' || m.event === 'exhale_end') {
+    // duration_s = how long the phase that just ended lasted (start events carry none)
+    if (m.duration_s > 0) $('dur-val').textContent = m.duration_s.toFixed(1) + 's';
   } else if (m.event === 'hold_in' || m.event === 'hold_out') {
     setPhaseHud('HOLD');
   } else if (m.event === 'cycle_end' && m.bpm_rolling > 0) {
@@ -187,7 +189,8 @@ function runSim(dt) {
   if (i !== simSec) {
     if (simSec !== -1 && active) {
       const prev = SIM_SECTIONS[(i + 2) % 4];      // the last sounding section
-      handleMessage({ event: phase, duration_s: prev[1] - prev[0], bpm_rolling: 10 }, true);
+      handleMessage({ event: prev[2] + '_end', duration_s: prev[1] - prev[0], bpm_rolling: 10 }, true);
+      handleMessage({ event: phase, bpm_rolling: 10 }, true);
     }
     simSec = i;
   }

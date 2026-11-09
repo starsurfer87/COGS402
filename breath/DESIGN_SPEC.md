@@ -40,7 +40,7 @@ A detector is fed audio in chunks and returns **outputs**. Two kinds:
 
 ```json
 {"type": "assert", "emitted_at": 12.40, "from": 10.00, "to": null,
- "state": "hold_in", "corrected": null, "completed": null}
+ "state": "hold_in", "kind": "hold", "corrected": null, "segment": null}
 ```
 
 - Means: "for signal times in `[from, to)` the state is `state`." `to: null`
@@ -59,13 +59,14 @@ A detector is fed audio in chunks and returns **outputs**. Two kinds:
 - `corrected` (optional): `"auto"`, `"manual"` or `"sync"` when this
   assertion relabels something already announced (a flip). Absent for a new
   phase or hold. Used only for the legacy `corrected` field.
-- `completed` (optional): `{"duration_s": x, "amplitude": y}` describing the
-  phase that just finished, copied into legacy events (section 5). If
-  omitted, the shared layer derives duration from assertion times and
-  amplitude from the frame stream.
-  **Known wart, deferred (section 10):** this field describes the previous
-  segment, unlike the other assertion fields. Kept so the refactor's output
-  stays directly comparable with the golden files.
+- `segment` (optional, only on `kind: "end"`): `{"duration_s": x, "peak": y}`,
+  the detector's own measurements of the segment this assertion **ends**
+  (sound length and loudest level). Like every other field, it is about one
+  segment. If omitted, the shared layer works out the duration from assertion
+  times and the peak from the frame stream.
+  A phase that flows straight into the next one (no silence) still gets an
+  `end` assertion, immediately before the next `start`; the later assertion
+  overwrites it on the timeline.
 
 A detector emits an assertion only when its belief changes, not every chunk.
 
@@ -201,27 +202,39 @@ assertions in the same way. Each detector decides its own labelling.
 
 ---
 
-## 5. Shared derive layer (legacy output)
+## 5. Shared derive layer (events and level messages)
 
-Reproduces today's outputs from the assertion and frame streams, so
-`mandala.html` and `breathcurve.html` keep working and the golden files can
-be compared.
+Builds everything the rest of the system consumes from the assertion and frame
+streams, for every detector. Field-by-field description of the events and how
+to migrate a consumer: [EVENT_CHANGES.md](EVENT_CHANGES.md).
 
-- **Event timestamp** = `emitted_at` (plus wall-clock start in live mode), as
-  today's `now`.
-- `inhale` / `exhale` event: an assertion with that state and no `corrected`.
-  If `corrected` is set, the same event is sent with the `corrected` field.
-- `hold_in` / `hold_out` event: an assertion with that state.
-- `none`: no event.
-- `duration_s`, `amplitude`: from `completed` if present, else derived.
-- `cycle_end`: emitted just before an `inhale` event when the last phase was
-  `exhale`; `duration_s` = time since the previous `inhale` event.
-- `bpm_rolling`: from the last 10 `inhale` event times, as today.
+**Principle: every field on an event describes the segment (phase or hold) the
+event is about.**
+
+- **Event timestamp** = `emitted_at` (plus wall-clock start in live mode).
+- Each phase and each hold is a segment with an `id` (its start event, `_end`
+  event and corrections share it).
+- `inhale` / `exhale` (`kind: start`): a phase began. No `duration_s` /
+  `amplitude`. If a hold was in progress, `hold_*_end` is sent first.
+- `inhale_end` / `exhale_end` (`kind: end`, or implied by the next `start`):
+  the phase's `duration_s` and peak `amplitude`, from the assertion's
+  `segment` if given, else from assertion times and the frame stream. A
+  second `end` for the same segment (after a `resume`) re-sends it.
+- `hold_in` / `hold_out` (`kind: hold`): a hold began. `hold_*_end` follows
+  when the next phase starts: its `duration_s`, no `amplitude`.
+- `flip` / `revise`: a label correction re-sends the segment's start event
+  with the same `id` and `corrected`; `revise` relabels without an event.
+- `cycle_end`: just before an `inhale` that follows an `exhale`: `duration_s` =
+  time since the previous `inhale` event, `amplitude` = loudest phase peak in
+  the cycle, `id` of the inhale that began it.
+- `bpm_rolling`: from the last 10 `inhale` event times. Session-wide, on every
+  event.
 - Level message: frame fields plus derived `phase` (last inhale/exhale state)
-  and `held` (current state is a hold). Sent only to subscribed clients
-  (unchanged).
-- CSV keeps its five columns. Event and level JSON are unchanged otherwise.
-  One additive change: an optional `detector` field.
+  and `held` (current state is a hold). Sent only to subscribed clients.
+- CSV columns: `timestamp, event, duration_s, amplitude, bpm_rolling, id,
+  corrected` (the last two are new). OSC sends the old five arguments plus `id`
+  (`corrected` is not sent), with 0.0
+  where a field does not apply.
 
 ---
 
@@ -346,16 +359,22 @@ The refactor deliberately keeps today's output semantics so its result can be
 diffed directly against the saved golden files. These are known improvements
 to make afterwards, as a separate step with its own verification:
 
-1. **Same-segment fields.** Today `duration_s` and `amplitude` on an
-   `inhale` / `exhale` event describe the *previous* phase (and the assertion
-   `completed` field mirrors this). Planned: every field applies to a single
-   segment. Preferred approach: events announce a phase start with no stats,
-   and a segment-complete record or event carries that segment's own
-   `duration_s` and `amplitude`. Alternative: rename to `prev_duration_s` /
-   `prev_amplitude`.
-   Affects: `derive.py`, the CSV columns, `mandala.html` (uses `duration_s`
-   to pace its animation) and `breathcurve.html` (shows `duration_s` in its
-   HUD), plus the README event table.
+1. **Same-segment fields.** DONE in two steps. Events are now about one
+   segment: start events carry no stats, and `inhale_end` / `exhale_end` /
+   `hold_*_end` / `cycle_end` carry that segment's own `duration_s` and
+   `amplitude`; see section 5 and EVENT_CHANGES.md.
+   *Step 1* kept the detector's own duration measurement and was verified by
+   rebuilding the old event format from the new events and comparing it with
+   the pre-change output (identical on all three golden recordings).
+   *Step 2* made phase durations run from the estimated onset (the
+   backdated `from`) to the estimated end, as the assertion times say, instead
+   of from the confirmed onset. The energy detector now supplies only `peak`
+   in its `end` stats, and `derive.py` computes the duration. Verified
+   against the step-1 output: the only differences were `duration_s` on phase
+   `_end` events, each exactly +0.150 s (0 for a phase that began by
+   dip-and-rebound). The step-1 equivalence test and its reference files were
+   retired, since they stop matching by design; `tests/test_event_shapes.py`
+   pins the duration definition.
 2. **Offline timestamp convention.** `breath.py --wav` stamps each chunk with
    its *start* time (`i / sample_rate`), while live mode uses the *end* of the
    chunk, and the spec says end of chunk. The refactor keeps the offline
@@ -375,5 +394,4 @@ to make afterwards, as a separate step with its own verification:
    detector does not keep the time of the dip.
 6. **Documentation.** DONE: README updated (stale gate value and stray text
    fixed, tuning constants now in `EnergyParams`, detectors, evaluation and
-   tests documented). The event/level tables there still describe the
-   previous-phase `duration_s` / `amplitude` semantics from item 1.
+   tests documented) and updated for the same-segment events (item 1).

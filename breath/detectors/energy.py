@@ -173,7 +173,6 @@ class _State:
         self.in_dip    = False   # envelope has dipped well below peak
         self.dip_min   = 0.0
         self.held      = False   # hold event already emitted for this silence
-        self.prev_dur  = 0.0     # sound duration of the last completed phase
         self.prev_peak = 0.0     # peak envelope of the last completed phase
         self.pid       = 0       # phase counter
         self.cen_sum   = 0.0     # energy-weighted spectral centroid accumulator
@@ -278,12 +277,9 @@ class EnergyDetector:
 
     # ── output helpers ────────────────────────────────────────────────────────
 
-    def _assert(self, state, frm, now, kind, to=None, corrected=None, completed=True):
-        S = self._S
-        comp = ({"duration_s": S.prev_dur, "amplitude": S.prev_peak}
-                if completed else None)
+    def _assert(self, state, frm, now, kind, to=None, corrected=None, segment=None):
         self._out.append(Assertion(emitted_at=now, frm=frm, state=state, kind=kind,
-                                   to=to, corrected=corrected, completed=comp))
+                                   to=to, corrected=corrected, segment=segment))
 
     # ── phase bookkeeping ─────────────────────────────────────────────────────
 
@@ -291,7 +287,6 @@ class EnergyDetector:
         """New breath sound began -> advance to the next phase."""
         S = self._S
         new = self.labeller.label_for_new_phase(S.phase)
-        # duration_s / amplitude describe the phase that just completed
         self._assert(new, frm, now, "start")
         S.phase, S.onset_t, S.offset_t = new, now, None
         S.phase_from = frm
@@ -332,7 +327,7 @@ class EnergyDetector:
         if S.active or S.offset_t is None:
             self._assert(S.phase, frm, now, "flip", corrected=reason)
         elif S.held:
-            self._assert(S.phase, frm, now, "revise", to=S.offset_t, completed=False)
+            self._assert(S.phase, frm, now, "revise", to=S.offset_t)
             self._assert(name, S.offset_t, now, "flip", corrected=reason)
         else:
             self._assert(S.phase, frm, now, "flip", to=S.offset_t, corrected=reason)
@@ -392,7 +387,7 @@ class EnergyDetector:
                     else:
                         # Too soon after the last onset: same phase resuming.
                         S.offset_t = None
-                        self._assert(S.phase, onset_est, now, "resume", completed=False)
+                        self._assert(S.phase, onset_est, now, "resume")
                 elif (S.phase and not S.held and S.offset_t is not None
                         and now - S.offset_t >= p.hold_min_s):
                     S.held = True
@@ -409,11 +404,15 @@ class EnergyDetector:
                     # Sound ended - phase is complete, but do NOT advance it.
                     S.active, S.above_n = False, 0
                     S.offset_t  = now - p.offset_confirm_ms / 1000
-                    if S.onset_t is not None:
-                        S.prev_dur = S.offset_t - S.onset_t
                     S.prev_peak = S.peak
-                    self._assert(NONE, S.offset_t, now, "end", completed=False)
+                    # An auto-flip decided by the labeller (inside
+                    # _finish_phase) is announced BEFORE the phase's end, so
+                    # the end event already carries the corrected label.
                     self._finish_phase()
+                    # Duration is left to the shared layer: end.frm - start.frm,
+                    # i.e. from the estimated onset to the estimated offset.
+                    self._assert(NONE, S.offset_t, now, "end",
+                                 segment={"peak": S.prev_peak})
                 elif smoothed < S.peak * p.dip_ratio:
                     if not S.in_dip:
                         S.in_dip, S.dip_min = True, smoothed
@@ -421,8 +420,10 @@ class EnergyDetector:
                 elif (S.in_dip and smoothed > S.dip_min * p.rebound_ratio
                         and smoothed > on_thr and since >= p.min_breath_duration_s):
                     # Continuous breath with a clear dip: inhale turned into exhale.
-                    S.prev_dur, S.prev_peak = since, S.peak
+                    S.prev_peak = S.peak
                     self._finish_phase()
+                    # The old phase ends exactly where the new one begins.
+                    self._assert(NONE, now, now, "end", segment={"peak": S.prev_peak})
                     self._start_phase(now, smoothed, now)
 
         if speech:
