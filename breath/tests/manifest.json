@@ -1,0 +1,21 @@
+{
+  "_comment": "Inputs for the golden-file safety net. 'input' is relative to the repo root unless it is under tests/. 'cmds' are passed to breath.py as --cmd TIME:COMMAND (offline command injection).",
+  "script": "breath/breath.py",
+  "cases": [
+    {
+      "name": "synthetic",
+      "input": "breath/tests/data/synthetic.wav",
+      "cmds": ["4.2:inhale", "31.5:flip"]
+    },
+    {
+      "name": "breath_sample_1",
+      "input": "samples/breath_sample_1.m4a",
+      "cmds": []
+    },
+    {
+      "name": "breath_sample_2",
+      "input": "samples/breath_sample_2.wav",
+      "cmds": []
+    }
+  ]
+}
