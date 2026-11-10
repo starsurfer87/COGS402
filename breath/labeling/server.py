@@ -79,6 +79,10 @@ def make_handler(session: Session):
                     return self._static("editor.html")
                 if url.path.startswith("/static/"):
                     return self._static(url.path[len("/static/"):])
+                if url.path == "/api/record/live":
+                    # No session.lock: polled ~10x a second while recording.
+                    return self._json(session.live(
+                        float(q.get("seconds", ["12"])[0]), int(q.get("bins", ["800"])[0])))
                 with session.lock:
                     if url.path == "/api/info":
                         return self._json(session.info())
@@ -105,14 +109,14 @@ def make_handler(session: Session):
                 body = self._body()
                 if url.path == "/api/labels":
                     with session.lock:
-                        holds = session.set_labels(body.get("segments", []),
-                                                   body.get("hold_min"))
-                    return self._json({"ok": True, "holds": holds})
+                        inferred = session.set_labels(body.get("segments", []),
+                                                      body.get("hold_min"))
+                    return self._json({"ok": True, **inferred})
                 if url.path == "/api/holds":              # preview, saves nothing
                     with session.lock:
-                        holds = session.preview_holds(body.get("segments", []),
-                                                      body.get("hold_min"))
-                    return self._json({"holds": holds})
+                        inferred = session.preview_holds(body.get("segments", []),
+                                                         body.get("hold_min"))
+                    return self._json(inferred)
                 if url.path == "/api/record/start":
                     with session.lock:
                         session.start_recording()

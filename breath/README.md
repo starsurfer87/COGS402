@@ -508,15 +508,23 @@ python labeling/server.py --audio data/recordings/session1.wav
 ```
 
 While recording, hold **I** for as long as you inhale and **E** for as long as
-you exhale. Press Stop and the editor opens with draft labels. People react
-late, so both edges of every segment are moved earlier by a reaction lag
-(default 0.2 s, set before pressing Stop) and you then correct them by eye.
+you exhale. While recording, the page shows the scrolling waveform (so you can
+see the microphone is working, at a fixed "live gain" you can change), a
+running clock, and the keys you are holding. Press Stop and the editor opens with draft labels, which you then
+correct by eye. People react late, so you can set a "reaction lag" before
+pressing Stop to move both edges of every segment earlier by that much; the
+default is 0 s (key times as pressed). In the editor the waveform is scaled to
+fill most of its height, with some headroom, so quiet breathing is still easy
+to see.
 
 You only mark inhales and exhales. **Holds are inferred**: a silence of at
-least the "hold ≥" length (default 1.5 s, editable in the toolbar) between two
+least the "hold ≥" length (default 0.3 s, editable in the toolbar) between two
 phases becomes `hold_in` after an inhale or `hold_out` after an exhale, drawn
 striped, and it follows your edits. A gap that overlaps an `ignore` region is
-not a hold.
+not a hold. **Everything before the first and after the last inhale/exhale is
+marked `ignore` automatically** (also striped), since nothing there was
+labelled; if you move the first or last phase, that ignored stretch moves with
+it. You can still add your own `ignore` regions anywhere.
 
 In the editor: drag in empty space to add a segment (the label is the one
 picked in the toolbar), drag an edge or the body to adjust, **Delete** removes,

@@ -5,9 +5,9 @@ marking.py - turn hold-to-mark key events into label segments
 While recording you hold a key for as long as a breath phase lasts (I for an
 inhale, E for an exhale): key-down is the start and key-up the end. Holds are
 not marked; they are inferred from the gaps afterwards (holds.py). A person
-reacts late, so both edges are shifted earlier by a reaction lag (default
-0.2 s) before the segments are written; the editor is then used to fine-tune
-them.
+reacts late, so both edges can be shifted earlier by a reaction lag before
+the segments are written. The default is 0 (no shift); the editor is used to
+fine-tune the boundaries.
 
 Rules
 * Only one phase is open at a time. Pressing the other key closes the open
@@ -25,7 +25,7 @@ from typing import Optional
 
 from annotations import Segment
 
-DEFAULT_LAG = 0.2    # seconds a person typically takes to react
+DEFAULT_LAG = 0.0    # reaction-lag shift in seconds (0 = use the key times as pressed)
 MIN_LEN = 0.05       # segments shorter than this (after the lag) are dropped
 
 

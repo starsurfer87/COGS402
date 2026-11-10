@@ -345,10 +345,13 @@ then combined, on both the strict and corrected timelines. Regions inside
    metric will show the remainder. Estimating that lag, as the Doheny detector
    does with its `delay_s`, is a possible later improvement.
 2. **Hold guideline. PROVISIONAL.** The labeling tool infers holds: a silence
-   of at least 1.5 s between two breath phases, labelled `hold_in` after an
+   of at least 0.3 s between two breath phases, labelled `hold_in` after an
    inhale and `hold_out` after an exhale (not when it overlaps an `ignore`
-   region). The length is adjustable in the tool; see `labeling/DESIGN.md`.
-   Whether 1.5 s is the right ground-truth definition is still open.
+   region). The length is adjustable in the tool. It also labels everything
+   before the first and after the last marked inhale/exhale as `ignore`. See
+   `labeling/DESIGN.md`. Whether 0.3 s is the right ground-truth definition is
+   still open; note the energy detector only recognises holds after 1.5 s of
+   silence, so short holds will count as missed holds for it.
 3. **Annotation tool. DECIDED.** A custom browser-based tool with
    hold-to-mark key capture during recording and a visual editor for the
    boundaries; see `labeling/DESIGN.md`. Audacity files still work, since only

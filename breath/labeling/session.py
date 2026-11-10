@@ -17,7 +17,8 @@ import threading
 import numpy as np
 
 from annotations import AnnotationError, Segment
-from labeling.holds import DEFAULT_HOLD_MIN, derive_holds, split_holds
+from labeling.holds import (DEFAULT_HOLD_MIN, derive_holds, derive_outer_ignores,
+                            split_holds, split_outer_ignores)
 from labeling.labels_io import labels_path_for, read_labels, save_labels
 from labeling.marking import DEFAULT_LAG, events_to_segments
 from labeling.recorder import Recorder
@@ -61,6 +62,15 @@ def compute_peaks(audio: np.ndarray, sr: int, t0: float, t1: float, bins: int
     return np.round(lo, 3).tolist(), np.round(hi, 3).tolist()
 
 
+def loud_peak(audio: np.ndarray) -> float:
+    """Level the waveform is scaled to: the 99.9th percentile of |sample|, so
+    one click does not flatten a quiet breathing recording."""
+    if not len(audio):
+        return 0.0
+    step = max(1, len(audio) // 1_000_000)
+    return float(np.percentile(np.abs(audio[::step]), 99.9))
+
+
 class Session:
     def __init__(self, audio_path: str | None = None, record_name: str | None = None,
                  recordings_dir: str = DEFAULT_RECORDINGS, sample_rate: int = 16000,
@@ -68,11 +78,13 @@ class Session:
         self.lock = threading.Lock()
         self.audio = np.zeros(0, dtype=np.float32)
         self.sr = sample_rate
+        self.peak = 0.0
         self.hold_min = self._check_hold_min(hold_min)
         self.audio_path: str | None = None
         self.labels_path: str | None = None
         self.segs: list[Segment] = []       # inhale / exhale / ignore (editable)
         self.holds: list[Segment] = []      # inferred from segs, never edited
+        self.outer: list[Segment] = []      # ignore before the first / after the last phase, inferred
         self.notice = ""
         self.problems: list[str] = []
         self._wav: bytes = b""
@@ -99,19 +111,27 @@ class Session:
         self.audio_path = path
         self.labels_path = labels_path_for(path)
         self._wav = _wav_bytes(self.audio, self.sr)
+        self.peak = loud_peak(self.audio)
         self._read_labels_file()
 
     def _read_labels_file(self) -> None:
-        """Load the labels file. Holds in it are not editable: they are set
-        aside and re-inferred, and the user is told if that changes them."""
+        """Load the labels file. The holds and the ignore regions outside the
+        breathing are not editable: they are set aside and re-inferred, and the
+        user is told if that changes them."""
         segs, self.problems = read_labels(self.labels_path, self.duration)
-        self.segs, in_file = split_holds(segs)
-        self.holds = derive_holds(self.segs, self.hold_min)
+        rest, file_holds = split_holds(segs)
+        self.segs, file_outer = split_outer_ignores(rest, self.duration)
+        self.holds, self.outer = self._inferred(self.segs, self.hold_min)
         self.notice = ""
-        if _times(in_file) != _times(self.holds):
-            self.notice = (f"Holds are inferred from gaps of at least {self.hold_min:g} s "
-                           "between inhales and exhales. The holds in this file are "
-                           "different, and saving will replace them.")
+        if _times(file_holds + file_outer) != _times(self.holds + self.outer):
+            self.notice = (f"Holds (silences of at least {self.hold_min:g} s between an inhale/exhale "
+                           "and the next) and the ignored stretches before the first and after "
+                           "the last inhale/exhale are inferred. The ones in this file differ, "
+                           "and saving will replace them.")
+
+    def _inferred(self, segs: list[Segment], hold_min: float
+                  ) -> tuple[list[Segment], list[Segment]]:
+        return derive_holds(segs, hold_min), derive_outer_ignores(segs, self.duration)
 
     @staticmethod
     def _check_hold_min(value) -> float:
@@ -134,11 +154,13 @@ class Session:
             "can_record": self.record_path is not None and self.audio_path is None,
             "default_lag": DEFAULT_LAG,
             "hold_min": self.hold_min,
+            "peak": self.peak,
         }
 
     def labels(self) -> dict:
         return {"segments": [s.__dict__ for s in self.segs],
                 "holds": [s.__dict__ for s in self.holds],
+                "outer": [s.__dict__ for s in self.outer],
                 "problems": self.problems, "notice": self.notice}
 
     def wav(self) -> bytes:
@@ -149,10 +171,10 @@ class Session:
         return {"min": lo, "max": hi}
 
     # ---- editing -------------------------------------------------------
-    @staticmethod
-    def _parse_items(items) -> list[Segment]:
+    def _parse_items(self, items) -> list[Segment]:
         """Segments from the editor. Only inhale / exhale / ignore are taken;
-        holds are always re-inferred, so any sent are dropped."""
+        holds and the ignores outside the breathing are always re-inferred, so
+        any sent are dropped."""
         try:
             segs = [Segment(float(i["start"]), float(i["end"]), str(i["label"]))
                     for i in items]
@@ -162,30 +184,34 @@ class Session:
         for s in segs:
             if s.label not in EDIT_LABELS:
                 raise SessionError(f"unknown label {s.label!r}")
+        segs, _ = split_outer_ignores(segs, self.duration)
         return segs
 
-    def preview_holds(self, items: list[dict], hold_min=None) -> list[dict]:
-        """Holds that would be inferred for these segments (nothing is saved)."""
+    def preview_holds(self, items: list[dict], hold_min=None) -> dict:
+        """What would be inferred for these segments: {"holds": [...],
+        "outer": [...]} (nothing is saved)."""
         hold_min = self._check_hold_min(self.hold_min if hold_min is None else hold_min)
-        return [s.__dict__ for s in derive_holds(self._parse_items(items), hold_min)]
+        holds, outer = self._inferred(self._parse_items(items), hold_min)
+        return {"holds": [s.__dict__ for s in holds], "outer": [s.__dict__ for s in outer]}
 
-    def set_labels(self, items: list[dict], hold_min=None) -> list[dict]:
-        """Validate and save the segments together with their inferred holds.
-        Returns the holds."""
+    def set_labels(self, items: list[dict], hold_min=None) -> dict:
+        """Validate and save the segments together with everything inferred
+        from them. Returns the inferred holds and outside-ignores, as
+        preview_holds does."""
         if not self.labels_path:
             raise SessionError("no recording is loaded")
         hold_min = self._check_hold_min(self.hold_min if hold_min is None else hold_min)
         segs = self._parse_items(items)
-        holds = derive_holds(segs, hold_min)
+        holds, outer = self._inferred(segs, hold_min)
         try:
-            save_labels(self.labels_path, segs + holds, self.duration)
+            save_labels(self.labels_path, segs + holds + outer, self.duration)
         except AnnotationError as e:
             raise SessionError("labels were not saved", problems=e.problems)
         self.hold_min = hold_min
         self.segs = sorted(segs, key=lambda s: (s.start, s.end))
-        self.holds = holds
+        self.holds, self.outer = holds, outer
         self.problems, self.notice = [], ""
-        return [s.__dict__ for s in holds]
+        return {"holds": [s.__dict__ for s in holds], "outer": [s.__dict__ for s in outer]}
 
     # ---- recording -----------------------------------------------------
     def start_recording(self) -> None:
@@ -203,6 +229,22 @@ class Session:
         except Exception as e:                      # no mic, device busy ...
             raise SessionError(f"could not open the microphone: {e}", status=500)
         self.recorder = rec
+
+    def live(self, seconds: float = 12.0, bins: int = 800) -> dict:
+        """What the page draws while recording: the waveform of the last
+        `seconds`, the keys pressed so far (as segments, with no lag), and the
+        elapsed time on the audio clock."""
+        rec = self.recorder                  # read once: stop may clear it
+        if rec is None or not rec.running:
+            raise SessionError("not recording", status=409)
+        seconds = min(max(float(seconds), 1.0), 120.0)
+        audio, end = rec.recent(seconds)
+        sr = rec.sample_rate
+        start = end - len(audio) / sr
+        lo, hi = compute_peaks(audio, sr, 0.0, len(audio) / sr, min(max(int(bins), 1), 4000))
+        marks = events_to_segments(rec.events(), end, 0.0, 0.0, min_len=0.0)
+        return {"t": rec.now(), "start": start, "end": end, "min": lo, "max": hi,
+                "marks": [s.__dict__ for s in marks if s.end >= start]}
 
     def mark(self, label, down: bool) -> float:
         rec = self.recorder                  # read once: stop may clear it
@@ -226,8 +268,8 @@ class Session:
             f.write(_wav_bytes(audio, self._record_rate))
         self.load(self.record_path)                  # same path as any file
         draft = events_to_segments(events, self.duration, lag_start, lag_end)
-        save_labels(self.labels_path, draft + derive_holds(draft, self.hold_min),
-                    self.duration)
+        holds, outer = self._inferred(draft, self.hold_min)
+        save_labels(self.labels_path, draft + holds + outer, self.duration)
         self._read_labels_file()
 
 

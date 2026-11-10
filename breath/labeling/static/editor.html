@@ -11,7 +11,8 @@
   <strong id="title">Breath Labeler</strong>
   <span id="recBox" hidden>
     <button id="recBtn" class="rec">&#9679; Record</button>
-    <label>reaction lag (s) <input id="lag" type="number" min="0" max="1" step="0.05" value="0.2"></label>
+    <label title="Shift every recorded segment earlier by this much, to correct for reaction time. 0 = use the key times as pressed.">reaction lag (s) <input id="lag" type="number" min="0" max="1" step="0.05" value="0"></label>
+    <label title="Fixed zoom of the live waveform while recording (it does not auto-adjust). Raise it if your breathing looks flat.">live gain <input id="liveGain" type="number" min="1" max="200" step="1" value="8">&times;</label>
     <span id="recStatus"></span>
   </span>
   <span class="group">
@@ -20,7 +21,7 @@
   </span>
   <span class="group" id="palette"></span>
   <label class="group" title="A silence this long between two breath phases is labelled a hold (hold in after an inhale, hold out after an exhale)">
-    hold &ge; <input id="holdMin" type="number" min="0.1" step="0.1" value="1.5"> s
+    hold &ge; <input id="holdMin" type="number" min="0.1" step="0.1" value="0.3"> s
   </label>
   <span class="group">
     <button id="undoBtn" title="Ctrl+Z">Undo</button>
@@ -42,13 +43,16 @@
 </main>
 <footer>
   <div id="status">Loading&hellip;</div>
-  <div class="help">
+  <details class="help">
+    <summary>Keys and mouse</summary>
     <b>Record:</b> hold <b>I</b> while inhaling and <b>E</b> while exhaling.
     <b>Edit:</b> drag in empty space to add a segment of the chosen label &middot; drag an edge or the body to adjust (Alt = no snapping)
     &middot; <b>I</b> / <b>E</b> / <b>X</b> (inhale / exhale / ignore) relabel the selection, or choose the label to draw &middot; <b>Del</b> delete &middot; <b>S</b> split &middot; <b>M</b> merge
+    &middot; click the waveform to place the red playhead, or drag it (it snaps to segment edges; Alt = no snapping)
     &middot; <b>Space</b> play &middot; <b>Enter</b> play selection &middot; wheel = zoom, Shift+wheel or &larr;/&rarr; = pan, drag the ruler to pan
-    &middot; <b>Holds</b> (striped) are inferred from long enough gaps and update as you edit.
-  </div>
+    &middot; <b>Striped</b> segments are inferred and update as you edit: holds (long enough gaps between phases), and
+    ignore for everything before the first and after the last inhale/exhale.
+  </details>
 </footer>
 <script src="/static/editor.js"></script>
 </body>

@@ -54,11 +54,30 @@ Python so `unittest` covers it. The JS only renders and handles interaction.
 
 Hold **I** while inhaling and **E** while exhaling. Key-down is the start and
 key-up is the end. Holds are not marked (see below), and `ignore` regions are
-added in the editor. A configurable reaction-lag offset (default about 200 ms)
-is applied when the recording finishes. The recorder handles window blur
+added in the editor. An optional reaction-lag offset (default 0, i.e. key
+times as pressed) is applied when the recording finishes. While recording, the
+page polls `/api/record/live` about ten times a second and draws the last 12 s
+of waveform scrolling past, the keys held so far (before any lag), and a clock
+(bottom middle) taken from the audio clock, so you can see that the microphone
+and the keys are working. The recorder handles window blur
 (the open segment is closed), key repeat, and both keys being down at once
 (the later key wins). The editor then opens with the draft labels for
 fine-tuning.
+
+### Waveform scaling
+
+Breathing is quiet, so the waveform is scaled up to use the height of its
+area.
+
+- Editor: the gain is set from the 99.9th percentile of |sample| (so one click
+  does not flatten everything), with a floor so silence is not amplified more
+  than 100x. That level is drawn at 80% of the half-height, leaving 20%
+  headroom so slightly louder parts are not clipped; anything beyond that is
+  clipped at the edge.
+- Live view: a fixed gain (default 8x, a toolbar field), so the picture does
+  not rescale as you breathe. Raise it if your breathing looks flat.
+
+The help text is collapsed by default to leave more height for the waveform.
 
 ### Holds are inferred
 
@@ -67,7 +86,7 @@ Only `inhale`, `exhale` and `ignore` are placed by hand. `hold_in` and
 for the draft made while recording and live while editing (the page asks the
 server, so the rule lives in one place):
 
-- A hold is a silence of at least `hold_min` seconds (default 1.5, editable
+- A hold is a silence of at least `hold_min` seconds (default 0.3, editable
   in the toolbar; `--hold-min` on the command line) between two phases. It
   starts when the preceding sound stops and ends when the next phase starts,
   so it touches both, as the spec requires.
@@ -81,9 +100,23 @@ server, so the rule lives in one place):
   says so, and saving replaces them.
 
 This is the provisional answer to the hold-guideline question in
-DESIGN_SPEC.md section 9. Note that the default matches the detector's own
-`hold_min_s`; since the labels are ground truth, pick the value from how you
-want holds defined, not from how the detector is tuned.
+DESIGN_SPEC.md section 9. The labels are ground truth, so pick the minimum
+from how you want holds defined, not from how a detector is tuned (the energy
+detector's own `hold_min_s` is 1.5 s, so it will not recognise the short holds
+this default labels).
+
+### Everything outside the breathing is ignored
+
+The time before the first marked inhale/exhale and after the last one is
+labelled `ignore` automatically (`derive_outer_ignores` in `holds.py`), the
+same way holds are: it is derived from the phases you mark, drawn striped in
+the ignore lane, not selectable, written into the labels file on save, and
+re-derived whenever the file is opened (an `ignore` that matches the derived
+region to within a couple of milliseconds is treated as the automatic one, any
+other `ignore` is yours and is kept). Stretches shorter than 50 ms are skipped,
+and nothing is added if no phases are marked. It overlaps nothing that is
+scored, so it never affects holds. The evaluator's `--exclude-start` option
+(default 10 s) is separate and still applies on top.
 
 ### Editing segments
 

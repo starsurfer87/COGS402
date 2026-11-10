@@ -8,16 +8,22 @@ const NAMES = { inhale: "Inhale", exhale: "Exhale", hold_in: "Hold in", hold_out
 const MIN_LEN = 0.05;                       // shortest segment, seconds
 const EDGE_PX = 6, SNAP_PX = 8, DRAG_PX = 3;
 const RULER = 24, LANE_IGN = 22, LANE_MAIN = 52;
+const LIVE_WINDOW = 12;                     // seconds of waveform shown while recording
+const MIN_PEAK = 0.01;                      // never amplify silence more than 100x
+const HEADROOM = 0.8;                       // editor: the loud peak reaches 80% of the height, so louder bits don't clip
+const DEFAULT_LIVE_GAIN = 8;                // live view: fixed gain (full height at 1/8 of full scale)
 
 const $ = id => document.getElementById(id);
 const cv = $("canvas"), g = cv.getContext("2d");
 
 const S = {
-  info: null, segs: [], holds: [], notice: "", nextId: 1, sel: null, drawLabel: "inhale",
+  info: null, segs: [], holds: [], outer: [], notice: "", nextId: 1, sel: null, drawLabel: "inhale",
   view: { t0: 0, t1: 10 }, playhead: 0, peaks: null,
   undo: [], redo: [], dirty: false,
   audioCtx: null, buffer: null, src: null, playing: false, range: null, ctxStart: 0,
-  recording: false, recT0: 0, recTimer: null, held: new Set(),
+  recording: false, recTimer: null, held: new Set(),
+  live: null, liveBusy: false,                        // live recording view
+  gain: 1,                                            // editor waveform scale: HEADROOM / loud peak
   drag: null, hoverT: null, msg: "", msgUntil: 0,
 };
 let W = 0, H = 0;
@@ -59,6 +65,7 @@ function renderStatus() {
     const parts = [];
     if (S.recording) parts.push("● Recording – hold I (inhale) or E (exhale)  [" + (S.held.size ? [...S.held].map(l => NAMES[l]).join(" + ") : "no key held") + "]");
     if (S.hoverT !== null) parts.push(S.hoverT.toFixed(3) + " s");
+    if (dur()) parts.push("playhead " + S.playhead.toFixed(3) + " s");
     const s = selSeg();
     if (s) parts.push(`selected: ${NAMES[s.label]} ${s.start.toFixed(3)}–${s.end.toFixed(3)} s (${(s.end - s.start).toFixed(3)} s)`);
     parts.push(S.segs.length + " segments, " + S.holds.length + " holds" + (S.dirty ? " – unsaved changes" : ""));
@@ -85,7 +92,7 @@ async function refreshHolds() {
   const token = ++holdToken;
   try {
     const r = await api("/api/holds", "POST", { segments: plainSegs(), hold_min: holdMin() });
-    if (token === holdToken) { S.holds = r.holds; draw(); renderStatus(); }
+    if (token === holdToken) { S.holds = r.holds; S.outer = r.outer; draw(); renderStatus(); }
   } catch (e) { setStatus("Could not infer holds: " + e.message); }
 }
 
@@ -168,8 +175,9 @@ async function save() {
   if (!dur()) return;
   try {
     const r = await api("/api/labels", "POST", { segments: plainSegs(), hold_min: holdMin() });
-    S.holds = r.holds; S.dirty = false; showProblems([]);
-    setStatus(`Saved ${S.info.labels_file} (${S.segs.length} segments + ${S.holds.length} inferred holds)`);
+    S.holds = r.holds; S.outer = r.outer; S.dirty = false; showProblems([]);
+    setStatus(`Saved ${S.info.labels_file} (${S.segs.length} segments + ${S.holds.length} inferred holds` +
+              ` + ${S.outer.length} ignored head/tail)`);
     updateButtons(); draw();
   } catch (e) { showProblems([e.message, ...e.problems]); }
 }
@@ -228,16 +236,16 @@ function draw() {
   g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
   g.font = "12px system-ui, sans-serif"; g.textBaseline = "middle";
 
+  if (S.recording) { drawLive(C); return; }
   if (!dur()) {
     g.fillStyle = C.muted; g.textAlign = "center";
-    g.fillText(S.recording ? "● Recording – hold I while inhaling and E while exhaling, then press Stop"
-                           : "Press Record, then hold I while inhaling and E while exhaling", W / 2, H / 2);
+    g.fillText("Press Record, then hold I while inhaling and E while exhaling", W / 2, H / 2);
     return;
   }
 
   const wb = waveBottom(), ignTop = H - LANE_IGN;
   // label bands behind the waveform
-  for (const s of [...S.segs, ...S.holds]) {
+  for (const s of [...S.segs, ...S.holds, ...S.outer]) {
     const x0 = tx(s.start), x1 = tx(s.end);
     if (x1 < 0 || x0 > W) continue;
     g.globalAlpha = 0.13; g.fillStyle = C[s.label];
@@ -246,25 +254,14 @@ function draw() {
   g.globalAlpha = 1;
 
   // waveform
-  const cy = (RULER + wb) / 2, half = (wb - RULER) / 2 - 4, p = S.peaks;
+  const cy = (RULER + wb) / 2, half = (wb - RULER) / 2 - 2, p = S.peaks;
   g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, cy + .5); g.lineTo(W, cy + .5); g.stroke();
-  if (p && p.min.length) {
-    const n = p.min.length;
-    g.strokeStyle = C.wave; g.beginPath();
-    for (let x = 0; x < W; x++) {
-      const t = xt(x);
-      if (t < p.t0 || t >= p.t1) continue;
-      const k = Math.min(n - 1, Math.floor((t - p.t0) / (p.t1 - p.t0) * n));
-      const y1 = cy - p.max[k] * half, y2 = Math.max(cy - p.min[k] * half, y1 + 1);
-      g.moveTo(x + .5, y1); g.lineTo(x + .5, y2);
-    }
-    g.stroke();
-  }
+  if (p && p.min.length) drawWave(C, cy, half, S.gain, p.min, p.max, p.t0, p.t1);
 
   // lanes
   g.fillStyle = C.panel; g.fillRect(0, wb, W, H - wb);
   g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, wb + .5); g.lineTo(W, wb + .5); g.moveTo(0, ignTop + .5); g.lineTo(W, ignTop + .5); g.stroke();
-  for (const s of S.holds) drawHold(s, C, wb);
+  for (const s of [...S.holds, ...S.outer]) drawInferred(s, C, wb);
   for (const s of S.segs) drawSeg(s, C, wb, ignTop);
 
   drawRuler(C);
@@ -294,11 +291,68 @@ function drawSeg(s, C, wb, ignTop) {
   }
 }
 
-/* An inferred hold: striped so it reads as "derived", and not selectable. */
-function drawHold(s, C, wb) {
+/* Min/max peaks covering [t0, t1], scaled by `gain` so the loud peak reaches the
+   top and bottom of the waveform area. */
+function drawWave(C, cy, half, gain, mins, maxs, t0, t1) {
+  const n = mins.length;
+  g.strokeStyle = C.wave; g.beginPath();
+  for (let x = 0; x < W; x++) {
+    const t = xt(x);
+    if (t < t0 || t >= t1) continue;
+    const k = Math.min(n - 1, Math.floor((t - t0) / (t1 - t0) * n));
+    const y1 = cy - clamp(maxs[k] * gain, -1, 1) * half;
+    const y2 = Math.max(cy - clamp(mins[k] * gain, -1, 1) * half, y1 + 1);
+    g.moveTo(x + .5, y1); g.lineTo(x + .5, y2);
+  }
+  g.stroke();
+}
+
+/* While recording: the last LIVE_WINDOW seconds scroll past, with the keys you
+   are holding shown on the waveform and a large clock. */
+function drawLive(C) {
+  const L = S.live, wb = waveBottom(), cy = (RULER + wb) / 2, half = (wb - RULER) / 2 - 2;
+  g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, cy + .5); g.lineTo(W, cy + .5); g.stroke();
+  g.fillStyle = C.panel; g.fillRect(0, wb, W, H - wb);
+  g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, wb + .5); g.lineTo(W, wb + .5); g.stroke();
+  if (L) {
+    const top = wb + 3, h = H - wb - 6;
+    for (const m of L.marks) {                          // keys held, with no lag applied
+      const x0 = tx(m.start), x1 = tx(m.end), w = Math.max(2, x1 - x0);
+      if (x1 < 0 || x0 > W) continue;
+      g.globalAlpha = 0.13; g.fillStyle = C[m.label]; g.fillRect(x0, RULER, w, wb - RULER);
+      g.globalAlpha = 0.85; g.fillRect(x0, top, w, h); g.globalAlpha = 1;
+      if (w > 44) { g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText(NAMES[m.label], Math.max(x0, 0) + 6, top + h / 2); }
+    }
+    // Fixed gain (set in the toolbar), so the picture doesn't rescale as you breathe.
+    if (L.min.length) drawWave(C, cy, half, parseFloat($("liveGain").value) || DEFAULT_LIVE_GAIN, L.min, L.max, L.start, L.end);
+  }
+  drawRuler(C);
+
+  // running clock, bottom middle of the waveform
+  const t = L ? L.t : 0, m = Math.floor(t / 60), s = t - m * 60;
+  const clock = `${m}:${s.toFixed(1).padStart(4, "0")}`;
+  const size = Math.max(30, Math.min(60, (wb - RULER) * 0.18));
+  g.font = `600 ${size}px system-ui, sans-serif`; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  const tw = g.measureText(clock).width, dot = size * 0.34, pad = 12, hint = 18;
+  const pw = tw + dot + size * 0.3 + pad * 2, ph = size * 1.1 + hint + pad;
+  const bx = (W - pw) / 2, by = wb - ph - 8;
+  g.globalAlpha = 0.88; g.fillStyle = C.panel; g.fillRect(bx, by, pw, ph);
+  g.globalAlpha = 1;
+  g.fillStyle = C.play; g.beginPath(); g.arc(bx + pad + dot / 2, by + pad / 2 + size * 0.62, dot / 2, 0, 2 * Math.PI); g.fill();
+  g.fillStyle = C.ink; g.fillText(clock, bx + pad + dot + size * 0.3, by + pad / 2 + size * 0.9);
+  g.font = "12px system-ui, sans-serif"; g.textBaseline = "middle"; g.textAlign = "center";
+  g.fillStyle = C.muted;
+  g.fillText("hold I = inhale, E = exhale, then press Stop", W / 2, by + ph - hint / 2 - 2);
+}
+
+/* An inferred segment, striped so it reads as "derived" and not selectable: a
+   hold (in the main lane) or the ignored stretch before the first / after the
+   last inhale or exhale (in the ignore lane). */
+function drawInferred(s, C, wb) {
   const x0 = tx(s.start), x1 = tx(s.end);
   if (x1 < 0 || x0 > W) return;
-  const top = wb + 3, h = LANE_MAIN - 6, w = Math.max(2, x1 - x0);
+  const ign = isIgnore(s), top = (ign ? H - LANE_IGN : wb) + 3, h = (ign ? LANE_IGN : LANE_MAIN) - 6;
+  const w = Math.max(2, x1 - x0);
   g.save();
   g.beginPath(); g.rect(x0, top, w, h); g.clip();
   g.globalAlpha = 0.28; g.fillStyle = C[s.label]; g.fillRect(x0, top, w, h);
@@ -322,6 +376,7 @@ function drawRuler(C) {
   g.fillStyle = C.muted; g.textAlign = "left";
   for (let i = Math.ceil(S.view.t0 / step); i * step <= S.view.t1; i++) {
     const t = i * step, x = Math.round(tx(t)) + .5;
+    if (t < 0) continue;
     g.strokeStyle = C.line; g.beginPath(); g.moveTo(x, RULER - 8); g.lineTo(x, RULER); g.stroke();
     g.fillText(fmtTime(t, step), x + 3, RULER / 2 - 2);
   }
@@ -344,11 +399,36 @@ function hitTest(x, y) {
   return body ? { seg: body, part: "body" } : null;
 }
 
+/* The playhead (red line) can be grabbed within PLAYHEAD_PX of it. Segment
+   edges win over it, so a playhead sitting on an edge doesn't block resizing. */
+const PLAYHEAD_PX = 6;
+const nearPlayhead = x => Math.abs(x - tx(S.playhead)) <= PLAYHEAD_PX;
+
+/* Snap a time to the nearest segment, hold or ignore edge (or the ends of the recording). */
+function snapToEdges(t, tol) {
+  let best = t, bestD = tol;
+  for (const e of [0, dur(), ...[...S.segs, ...S.holds, ...S.outer].flatMap(s => [s.start, s.end])]) {
+    const d = Math.abs(t - e);
+    if (d < bestD) { best = e; bestD = d; }
+  }
+  return best;
+}
+
 cv.addEventListener("mousedown", e => {
   if (S.recording || !dur() || e.button !== 0) return;
   const { x, y } = pos(e);
-  if (y < RULER) { S.drag = { type: "pan", x0: x, v0: { ...S.view } }; return; }
+  const grabPlayhead = () => {
+    const wasPlaying = S.playing;
+    if (wasPlaying) stopPlayback();                      // resumes from the new spot on release
+    S.drag = { type: "playhead", dx: tx(S.playhead) - x, wasPlaying, noSnap: e.altKey };
+  };
+  if (y < RULER) {
+    if (nearPlayhead(x)) grabPlayhead();
+    else S.drag = { type: "pan", x0: x, v0: { ...S.view } };
+    return;
+  }
   const h = hitTest(x, y);
+  if (nearPlayhead(x) && (!h || h.part === "body")) { grabPlayhead(); return; }
   if (h) {
     select(h.seg.id);
     S.drag = { type: h.part === "body" ? "move" : "resize-" + h.part, seg: h.seg, orig: { ...h.seg },
@@ -364,12 +444,17 @@ window.addEventListener("mousemove", e => {
   S.hoverT = dur() && x >= 0 && x <= W ? clamp(xt(x), 0, dur()) : null;
   if (!d) {
     const h = !S.recording && dur() ? hitTest(x, y) : null;
-    cv.style.cursor = !dur() || S.recording ? "default" : y < RULER ? "grab" :
+    const onPlayhead = dur() && !S.recording && nearPlayhead(x) && (y < RULER || !h || h.part === "body");
+    cv.style.cursor = !dur() || S.recording ? "default" : onPlayhead ? "col-resize" : y < RULER ? "grab" :
       h ? (h.part === "body" ? "move" : "ew-resize") : "crosshair";
     renderStatus(); return;
   }
   const snapT = SNAP_PX / W * span(), snap = (v, target) => (!d.noSnap && Math.abs(v - target) < snapT ? target : v);
-  if (d.type === "pan") {
+  if (d.type === "playhead") {
+    let t = clamp(xt(x + d.dx), Math.max(0, S.view.t0), Math.min(dur(), S.view.t1));   // stays in view
+    if (!d.noSnap) t = snapToEdges(t, snapT);
+    S.playhead = t; draw(); renderStatus();
+  } else if (d.type === "pan") {
     const dt = -(x - d.x0) / W * (d.v0.t1 - d.v0.t0);
     setView(d.v0.t0 + dt, d.v0.t1 + dt);
   } else if (d.type === "pre-create") {
@@ -406,7 +491,9 @@ function updateCreate(d, x, snap) {
 window.addEventListener("mouseup", () => {
   const d = S.drag; if (!d) return;
   S.drag = null;
-  if (d.type === "pre-create") {                         // a click, not a drag
+  if (d.type === "playhead") {
+    if (d.wasPlaying) play(S.playhead);                  // carry on playing from where it was dropped
+  } else if (d.type === "pre-create") {                  // a click, not a drag
     S.sel = null; refreshPalette(); updateButtons();
     seek(clamp(d.t0, 0, dur()));
   } else if (d.type === "create") {
@@ -497,23 +584,42 @@ window.addEventListener("blur", () => {                 // never leave a key stu
   if (S.recording && S.held.size) { S.held.clear(); mark(null, false); renderStatus(); }
 });
 
+/* Poll the server for the waveform of the last few seconds and the keys held.
+   The clock comes from the audio clock, so it is the time labels are stamped on. */
+async function pollLive() {
+  if (!S.recording || S.liveBusy) return;
+  S.liveBusy = true;
+  try {
+    const L = await api(`/api/record/live?seconds=${LIVE_WINDOW}&bins=${Math.max(100, Math.round(W))}`);
+    if (!S.recording) return;
+    S.live = L; S.view = { t0: L.t - LIVE_WINDOW, t1: L.t };
+    const m = Math.floor(L.t / 60);
+    $("recStatus").textContent = `${m}:${(L.t - m * 60).toFixed(1).padStart(4, "0")}`;
+    draw();
+  } catch (e) { /* a missed poll is harmless */ }
+  finally { S.liveBusy = false; }
+}
+function startLive() {
+  S.live = null;
+  S.view = { t0: -LIVE_WINDOW, t1: 0 };
+  clearInterval(S.recTimer); S.recTimer = setInterval(pollLive, 100);
+  pollLive();
+}
+function stopLive() { clearInterval(S.recTimer); S.recTimer = null; S.live = null; }
+
 async function toggleRecording() {
   const btn = $("recBtn");
   try {
     if (!S.recording) {
       await api("/api/record/start", "POST");
-      S.recording = true; S.recT0 = Date.now(); S.held.clear();
+      S.recording = true; S.held.clear();
       btn.textContent = "■ Stop"; btn.classList.add("on");
-      S.recTimer = setInterval(() => {
-        const s = Math.floor((Date.now() - S.recT0) / 1000);
-        $("recStatus").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      }, 250);
-      btn.blur(); draw();
+      startLive(); btn.blur(); draw();
     } else {
       const lag = Math.max(0, parseFloat($("lag").value) || 0);
       btn.disabled = true;
       await api("/api/record/stop", "POST", { lag_start: lag, lag_end: lag, hold_min: holdMin() });
-      S.recording = false; S.held.clear(); clearInterval(S.recTimer);
+      S.recording = false; S.held.clear(); stopLive();
       btn.classList.remove("on"); btn.textContent = "● Record"; $("recStatus").textContent = "";
       await loadRecording();
       setStatus("Draft labels were made from your keys and saved. Adjust them and press Save.", 10000);
@@ -521,15 +627,15 @@ async function toggleRecording() {
   } catch (e) {
     btn.disabled = false;
     showProblems([e.message, ...e.problems]);
-    if (S.recording && /not recording/.test(e.message)) S.recording = false;
+    if (S.recording && /not recording/.test(e.message)) { S.recording = false; stopLive(); draw(); }
   }
 }
 
 /* ---------- keyboard ---------- */
 window.addEventListener("keydown", e => {
   const tag = e.target.tagName;
+  if (S.recording) { recordKey(e, true); return; }       // even if the gain box has focus
   if (tag === "INPUT" && e.target.type !== "checkbox") return;
-  if (S.recording) { recordKey(e, true); return; }
   if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase();
     if (k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -588,6 +694,7 @@ $("playBtn").onclick = () => { togglePlay(); $("playBtn").blur(); };
 $("undoBtn").onclick = undo; $("redoBtn").onclick = redo;
 $("delBtn").onclick = deleteSel; $("splitBtn").onclick = splitAtPlayhead; $("mergeBtn").onclick = mergeNext;
 $("saveBtn").onclick = save; $("recBtn").onclick = toggleRecording;
+$("liveGain").addEventListener("input", draw);
 let holdTimer = null;
 $("holdMin").addEventListener("input", () => {            // re-infer holds as the length changes
   if (!dur() || holdMin() < 0.1) return;
@@ -596,7 +703,7 @@ $("holdMin").addEventListener("input", () => {            // re-infer holds as t
 $("zoomIn").onclick = () => zoomBy(0.8, (S.view.t0 + S.view.t1) / 2);
 $("zoomOut").onclick = () => zoomBy(1.25, (S.view.t0 + S.view.t1) / 2);
 $("zoomAll").onclick = () => setView(0, dur());
-window.addEventListener("resize", resize);
+new ResizeObserver(resize).observe(document.querySelector("main"));   // window or help panel resized
 window.addEventListener("beforeunload", e => { if (S.dirty || S.recording) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- loading ---------- */
@@ -607,9 +714,10 @@ async function loadRecording() {
   S.buffer = await S.audioCtx.decodeAudioData(buf);
   const l = await api("/api/labels");
   S.segs = l.segments.map(s => ({ id: S.nextId++, start: s.start, end: s.end, label: s.label }));
-  S.holds = l.holds;
+  S.holds = l.holds; S.outer = l.outer;
   showProblems(l.problems, l.notice);
   S.undo = []; S.redo = []; S.dirty = false; S.sel = null; S.playhead = 0; S.peaks = null;
+  S.gain = HEADROOM / Math.max(S.info.peak, MIN_PEAK);   // fill most of the height, with headroom
   $("title").textContent = `${S.info.name}  →  ${S.info.labels_file}`;
   if (S.info.mode === "record") {
     $("recBtn").disabled = true; $("lag").disabled = true;
@@ -629,6 +737,7 @@ async function init() {
   else {
     if (S.info.recording) {            // page was reloaded during a recording
       S.recording = true; $("recBtn").textContent = "■ Stop"; $("recBtn").classList.add("on");
+      startLive();
     }
     refreshPalette(); updateButtons();
   }

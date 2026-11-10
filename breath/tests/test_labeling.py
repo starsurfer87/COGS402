@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -24,12 +25,15 @@ sys.path.insert(0, BREATH)
 
 from annotations import AnnotationError, Segment, parse_labels, validate   # noqa: E402
 from labeling import session as session_mod                                # noqa: E402
-from labeling.holds import derive_holds, split_holds, with_holds           # noqa: E402
+from labeling.holds import (DEFAULT_HOLD_MIN, derive_holds,               # noqa: E402
+                            derive_outer_ignores, split_holds,
+                            split_outer_ignores, with_holds)
 from labeling.labels_io import (format_labels, labels_path_for,            # noqa: E402
                                 read_labels, save_labels)
 from labeling.marking import KeyEvent, events_to_segments                  # noqa: E402
+from labeling.recorder import Recorder                                     # noqa: E402
 from labeling.server import make_server                                    # noqa: E402
-from labeling.session import Session, SessionError, compute_peaks          # noqa: E402
+from labeling.session import Session, SessionError, compute_peaks, loud_peak   # noqa: E402
 
 SYNTH_WAV = os.path.join(HERE, "data", "synthetic.wav")
 SYNTH_LABELS = os.path.join(HERE, "data", "synthetic.labels.txt")
@@ -153,6 +157,48 @@ class TestHolds(unittest.TestCase):
         self.assertEqual((len(others), len(holds)), (2, 1))
 
 
+class TestOutsideIgnores(unittest.TestCase):
+    def test_default_hold_minimum_is_0_3_seconds(self):
+        self.assertEqual(DEFAULT_HOLD_MIN, 0.3)
+        segs = [seg(1, 2, "inhale"), seg(2.35, 3, "exhale"), seg(3.2, 4, "inhale")]
+        self.assertEqual(tuples(derive_holds(segs)), [(2, 2.35, "hold_in")])   # 0.35 s counts, 0.2 s doesn't
+
+    def test_everything_before_the_first_and_after_the_last_phase(self):
+        segs = [seg(4, 6, "inhale"), seg(7, 9, "exhale"), seg(12, 14, "inhale")]
+        self.assertEqual(tuples(derive_outer_ignores(segs, 50.0)),
+                         [(0.0, 4, "ignore"), (14, 50.0, "ignore")])
+
+    def test_no_phases_means_nothing_to_ignore(self):
+        self.assertEqual(derive_outer_ignores([], 50.0), [])
+        self.assertEqual(derive_outer_ignores([seg(1, 2, "ignore")], 50.0), [])
+
+    def test_no_sliver_when_the_breathing_reaches_the_start_or_end(self):
+        segs = [seg(0.01, 2, "inhale"), seg(3, 49.99, "exhale")]
+        self.assertEqual(derive_outer_ignores(segs, 50.0), [])
+        self.assertEqual(tuples(derive_outer_ignores([seg(0, 2, "inhale"), seg(3, 40, "exhale")], 50.0)),
+                         [(40, 50.0, "ignore")])
+
+    def test_the_users_own_ignores_do_not_count_as_phases(self):
+        segs = [seg(5, 6, "inhale"), seg(1, 2, "ignore"), seg(30, 31, "ignore")]
+        self.assertEqual(tuples(derive_outer_ignores(segs, 50.0)),
+                         [(0.0, 5, "ignore"), (6, 50.0, "ignore")])
+
+    def test_split_removes_only_the_matching_ones(self):
+        mine = seg(1, 2, "ignore")
+        segs = [seg(4, 6, "inhale"), mine, seg(0.0, 4.0, "ignore"), seg(6.001, 50.0, "ignore"),
+                seg(10, 11, "ignore")]
+        rest, found = split_outer_ignores(segs, 50.0)
+        self.assertEqual(len(found), 2)                       # head, and tail to within a millisecond
+        self.assertEqual(tuples(rest), [(4, 6, "inhale"), (1, 2, "ignore"), (10, 11, "ignore")])
+
+    def test_outside_ignores_never_suppress_a_hold_or_break_validation(self):
+        segs = [seg(4, 5, "inhale"), seg(8, 9, "exhale")]
+        everything = segs + derive_holds(segs, 0.3) + derive_outer_ignores(segs, 20.0)
+        validate(everything, 20.0)
+        self.assertEqual(sorted(s.label for s in everything),
+                         ["exhale", "hold_in", "ignore", "ignore", "inhale"])
+
+
 class TestLabelsIO(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -245,49 +291,79 @@ class TestSession(SessionCase):
         self.assertIn((18.4, 22.6, "hold_in"), tuples(s.holds))           # the file's hold is inferred too
         self.assertEqual(s.wav()[:4], b"RIFF")
 
-    def test_notice_when_the_files_holds_differ_from_the_inferred_ones(self):
-        # The hand-made file leaves a 2.6 s gap after an exhale (25.4-28.0) unlabelled.
+    def test_notice_when_the_files_inferred_parts_differ(self):
+        # The hand-made file has no ignore before the first / after the last phase, and it
+        # leaves a 2.6 s gap after an exhale (25.4-28.0) unlabelled.
         s = Session(audio_path=self.wav)
         self.assertIn((25.4, 28.0, "hold_out"), tuples(s.holds))
-        self.assertIn("different", s.notice)
-        # With a 3 s minimum only the file's own hold is inferred, so nothing differs.
+        self.assertIn("differ", s.notice)
+        # With a 3 s minimum only the file's own hold is inferred; the ignored head and tail
+        # (first phase starts at 4.0 s, last one ends at 46.0 s) are what is new.
         strict = Session(audio_path=self.wav, hold_min=3.0)
         self.assertEqual(tuples(strict.holds), [(18.4, 22.6, "hold_in")])
-        self.assertEqual(strict.notice, "")
+        self.assertEqual(tuples(strict.outer), [(0.0, 4.0, "ignore"), (46.0, 50.0, "ignore")])
 
     def test_save_edits_and_reload(self):
         s = Session(audio_path=self.wav)
-        holds = s.set_labels([{"start": 1, "end": 2, "label": "inhale"},
-                              {"start": 2, "end": 3.5, "label": "exhale"}])
-        self.assertEqual(holds, [])
+        inferred = s.set_labels([{"start": 1, "end": 2, "label": "inhale"},
+                                 {"start": 2, "end": 3.5, "label": "exhale"}])
+        self.assertEqual(inferred["holds"], [])
+        self.assertEqual([(o["start"], o["end"]) for o in inferred["outer"]], [(0.0, 1.0), (3.5, 50.0)])
         again = Session(audio_path=self.wav)
         self.assertEqual(tuples(again.segs), [(1.0, 2.0, "inhale"), (2.0, 3.5, "exhale")])
         self.assertEqual(again.notice, "")
 
-    def test_saving_writes_the_inferred_holds_into_the_file(self):
+    def test_saving_writes_the_inferred_holds_and_ignores_into_the_file(self):
         s = Session(audio_path=self.wav)
-        holds = s.set_labels([{"start": 1, "end": 2, "label": "inhale"},
-                              {"start": 5, "end": 6, "label": "exhale"},
-                              {"start": 9, "end": 10, "label": "inhale"}])
-        self.assertEqual([(h["start"], h["end"], h["label"]) for h in holds],
+        inferred = s.set_labels([{"start": 1, "end": 2, "label": "inhale"},
+                                 {"start": 5, "end": 6, "label": "exhale"},
+                                 {"start": 9, "end": 10, "label": "inhale"}])
+        self.assertEqual([(h["start"], h["end"], h["label"]) for h in inferred["holds"]],
                          [(2.0, 5.0, "hold_in"), (6.0, 9.0, "hold_out")])
         with open(os.path.join(self.tmp, "synthetic.labels.txt")) as f:
             text = f.read()
-        self.assertEqual(text, "1.000\t2.000\tinhale\n2.000\t5.000\thold_in\n"
+        self.assertEqual(text, "0.000\t1.000\tignore\n"
+                               "1.000\t2.000\tinhale\n2.000\t5.000\thold_in\n"
                                "5.000\t6.000\texhale\n6.000\t9.000\thold_out\n"
-                               "9.000\t10.000\tinhale\n")
+                               "9.000\t10.000\tinhale\n"
+                               "10.000\t50.000\tignore\n")
         validate(parse_labels(text), s.duration)
-        again = Session(audio_path=self.wav)                 # holds are re-derived, not edited
-        self.assertEqual(len(again.segs), 3)
+        again = Session(audio_path=self.wav)           # inferred parts are re-derived, not edited
+        self.assertEqual(len(again.segs), 3)           # no ignore among the editable segments
         self.assertEqual(len(again.holds), 2)
+        self.assertEqual(len(again.outer), 2)
         self.assertEqual(again.notice, "")
+
+    def test_the_users_own_ignores_survive_and_are_not_confused_with_the_automatic_ones(self):
+        s = Session(audio_path=self.wav)
+        s.set_labels([{"start": 4, "end": 5, "label": "inhale"},
+                      {"start": 1, "end": 2, "label": "ignore"},        # mine, inside the head
+                      {"start": 8, "end": 9, "label": "exhale"}])
+        again = Session(audio_path=self.wav)
+        self.assertEqual(tuples(again.segs), [(1.0, 2.0, "ignore"), (4.0, 5.0, "inhale"), (8.0, 9.0, "exhale")])
+        self.assertEqual(len(again.outer), 2)
+
+    def test_moving_the_first_phase_moves_the_ignored_head(self):
+        s = Session(audio_path=self.wav)
+        s.set_labels([{"start": 4, "end": 5, "label": "inhale"}])
+        s.set_labels([{"start": 6, "end": 7, "label": "inhale"}])
+        with open(os.path.join(self.tmp, "synthetic.labels.txt")) as f:
+            self.assertEqual(f.read(), "0.000\t6.000\tignore\n6.000\t7.000\tinhale\n7.000\t50.000\tignore\n")
+
+    def test_outer_ignores_sent_by_a_client_are_not_doubled(self):
+        s = Session(audio_path=self.wav)
+        s.set_labels([{"start": 0, "end": 4, "label": "ignore"}, {"start": 4, "end": 5, "label": "inhale"}])
+        self.assertEqual(len(Session(audio_path=self.wav).segs), 1)
+        with open(os.path.join(self.tmp, "synthetic.labels.txt")) as f:
+            self.assertEqual(f.read().count("ignore"), 2)               # head + tail, once each
 
     def test_hold_min_is_remembered_and_changes_the_result(self):
         s = Session(audio_path=self.wav)
+        self.assertEqual(s.hold_min, 0.3)                              # the default
         items = [{"start": 1, "end": 2, "label": "inhale"}, {"start": 3, "end": 4, "label": "exhale"}]
-        self.assertEqual(s.set_labels(items, hold_min=0.5)[0]["label"], "hold_in")
+        self.assertEqual(s.set_labels(items, hold_min=0.5)["holds"][0]["label"], "hold_in")
         self.assertEqual(s.hold_min, 0.5)
-        self.assertEqual(s.set_labels(items, hold_min=2.0), [])
+        self.assertEqual(s.set_labels(items, hold_min=2.0)["holds"], [])
         with self.assertRaises(SessionError):
             s.set_labels(items, hold_min=0)
         with self.assertRaises(SessionError):
@@ -307,7 +383,8 @@ class TestSession(SessionCase):
             before = f.read()
         out = s.preview_holds([{"start": 1, "end": 2, "label": "inhale"},
                                {"start": 6, "end": 7, "label": "exhale"}])
-        self.assertEqual(out[0]["label"], "hold_in")
+        self.assertEqual(out["holds"][0]["label"], "hold_in")
+        self.assertEqual([(o["start"], o["end"]) for o in out["outer"]], [(0.0, 1.0), (7.0, 50.0)])
         with open(path) as f:
             self.assertEqual(f.read(), before)
 
@@ -333,6 +410,17 @@ class TestSession(SessionCase):
             s.set_labels([{"start": "x"}])
         self.assertEqual([x.__dict__ for x in s.segs], before)           # unchanged
 
+    def test_peak_level_for_scaling_the_waveform(self):
+        s = Session(audio_path=self.wav)
+        peak = s.info()["peak"]
+        self.assertGreater(peak, 0)
+        self.assertLessEqual(peak, 1.0)
+        self.assertLessEqual(peak, float(np.abs(s.audio).max()) + 1e-6)
+        self.assertEqual(loud_peak(np.zeros(0, dtype=np.float32)), 0.0)
+        quiet_with_click = np.full(100000, 0.01, dtype=np.float32)
+        quiet_with_click[500] = 0.9                   # one click must not set the scale
+        self.assertAlmostEqual(loud_peak(quiet_with_click), 0.01, places=4)
+
     def test_peaks_endpoint_data(self):
         s = Session(audio_path=self.wav)
         p = s.peaks(0, 50, 500)
@@ -340,26 +428,73 @@ class TestSession(SessionCase):
         self.assertGreater(max(p["max"]), 0)
 
 
+class TestRealRecorderBookkeeping(unittest.TestCase):
+    """The real Recorder's clock and live-window logic, fed blocks directly."""
+
+    def make(self, blocks, block=100, sr=1000):
+        rec = Recorder(sample_rate=sr, block=block)
+        for i in range(blocks):
+            rec._chunks.append(np.full(block, i + 1, dtype=np.float32))
+            rec._frames += block
+        rec._last_cb = time.monotonic()
+        return rec
+
+    def test_recent_returns_the_tail_and_where_it_ends(self):
+        rec = self.make(10)                                   # 1.0 s of audio: blocks 1..10
+        audio, end = rec.recent(0.25)
+        self.assertEqual(len(audio), 250)
+        self.assertEqual(end, 1.0)
+        self.assertEqual(audio[-1], 10)
+        self.assertEqual(audio[0], 8)                         # 50 samples of block 8, then 9, 10
+
+    def test_recent_with_less_audio_than_asked_for(self):
+        rec = self.make(2)
+        audio, end = rec.recent(5.0)
+        self.assertEqual((len(audio), end), (200, 0.2))
+        audio, end = Recorder(sample_rate=1000).recent(5.0)
+        self.assertEqual((len(audio), end), (0, 0.0))
+
+    def test_key_times_follow_the_sample_count_not_the_wall_clock(self):
+        rec = self.make(5)                                    # 0.5 s recorded
+        t = rec.mark("inhale", True)
+        self.assertGreaterEqual(t, 0.5)
+        self.assertLessEqual(t, 0.5 + 0.1 + 1e-6)             # at most one block ahead
+        time.sleep(0.25)
+        self.assertLessEqual(rec.now(), 0.6 + 1e-6)           # capped, even when no block arrived
+        self.assertEqual([(e.label, e.down) for e in rec.events()], [("inhale", True)])
+
+
 class FakeRecorder:
-    """Stands in for the microphone: records one second of a tone."""
+    """Stands in for the microphone: same interface as labeling.recorder.Recorder.
+    Key events are stamped 1.0 s, 1.5 s, 2.0 s ... in the order they are made."""
     def __init__(self, sample_rate=16000, device=None, block=512):
         self.sample_rate = sample_rate
         self.running = False
-        self.events = []
+        self._events = []
 
     def start(self):
         self.running = True
 
     def mark(self, label, down):
-        t = 1.0 + 0.5 * len(self.events)
-        self.events.append(KeyEvent(t, label, down))
+        t = 1.0 + 0.5 * len(self._events)
+        self._events.append(KeyEvent(t, label, down))
         return t
+
+    def events(self):
+        return list(self._events)
+
+    def now(self):
+        return 2.5
+
+    def recent(self, seconds):
+        n = int(min(seconds, 2.0) * self.sample_rate)
+        return (0.5 * np.sin(np.arange(n) * 0.05)).astype(np.float32), 2.4
 
     def stop(self):
         self.running = False
         n = self.sample_rate * 4
         audio = (0.3 * np.sin(np.arange(n) * 0.05)).astype(np.float32)
-        return audio, self.events
+        return audio, list(self._events)
 
 
 class TestRecordingPipeline(unittest.TestCase):
@@ -382,10 +517,50 @@ class TestRecordingPipeline(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "take1.wav")))
         self.assertAlmostEqual(s.duration, 4.0, places=2)
         self.assertEqual(tuples(s.segs), [(0.8, 1.3, "inhale"), (1.8, 2.3, "exhale")])
+        # everything before the first and after the last phase is ignored automatically,
+        # and the 0.5 s gap between the phases is a hold (default minimum 0.3 s)
+        self.assertEqual(tuples(s.outer), [(0.0, 0.8, "ignore"), (2.3, 4.0, "ignore")])
+        self.assertEqual(tuples(s.holds), [(1.3, 1.8, "hold_in")])
+        self.assertEqual(s.notice, "")
         with open(os.path.join(self.tmp, "take1.labels.txt")) as f:
-            validate(parse_labels(f.read()), s.duration)
+            text = f.read()
+        validate(parse_labels(text), s.duration)
+        self.assertEqual(text, "0.000\t0.800\tignore\n0.800\t1.300\tinhale\n1.300\t1.800\thold_in\n"
+                               "1.800\t2.300\texhale\n2.300\t4.000\tignore\n")
         self.assertFalse(s.info()["can_record"])
         self.assertFalse(s.info()["recording"])
+
+    def test_live_view_has_the_recent_waveform_clock_and_keys_held(self):
+        s = Session(record_name="live", recordings_dir=self.tmp)
+        with self.assertRaises(SessionError):
+            s.live()                                   # not recording yet
+        s.start_recording()
+        s.mark("inhale", True)                         # FakeRecorder stamps this at t=1.0 and leaves it held
+        live = s.live(seconds=5, bins=50)
+        self.assertEqual(len(live["min"]), 50)
+        self.assertEqual(len(live["max"]), 50)
+        self.assertGreater(max(live["max"]), 0.4)
+        self.assertEqual(live["t"], 2.5)
+        self.assertAlmostEqual(live["end"], 2.4)
+        self.assertAlmostEqual(live["start"], 0.4)     # 2 s of audio ending at 2.4 s
+        # the held key shows up as an open segment running to the end of the audio, with no lag
+        self.assertEqual([(m["start"], m["end"], m["label"]) for m in live["marks"]],
+                         [(1.0, 2.4, "inhale")])
+        s.mark("inhale", False)
+        self.assertEqual(s.live()["marks"][0]["end"], 1.5)
+        s.stop_recording()
+        with self.assertRaises(SessionError):
+            s.live()
+
+    def test_lag_defaults_to_zero(self):
+        self.assertEqual(session_mod.DEFAULT_LAG, 0.0)
+        s = Session(record_name="nolag", recordings_dir=self.tmp)
+        self.assertEqual(s.info()["default_lag"], 0.0)
+        s.start_recording()
+        for label, down_ in (("inhale", True), ("inhale", False)):
+            s.mark(label, down_)                       # held 1.0 - 1.5
+        s.stop_recording()                             # no lag given
+        self.assertEqual(tuples(s.segs), [(1.0, 1.5, "inhale")])
 
     def test_holds_are_inferred_from_the_gaps_between_marked_phases(self):
         s = Session(record_name="take2", recordings_dir=self.tmp, hold_min=0.4)
@@ -401,12 +576,13 @@ class TestRecordingPipeline(unittest.TestCase):
         self.assertEqual(s.notice, "")
 
     def test_stop_uses_the_pages_hold_length(self):
-        s = Session(record_name="take3", recordings_dir=self.tmp)           # default 1.5 s
+        s = Session(record_name="take3", recordings_dir=self.tmp)           # default 0.3 s: a 0.5 s gap is a hold
         s.start_recording()
         for label, down_ in (("inhale", True), ("inhale", False), ("exhale", True), ("exhale", False)):
             s.mark(label, down_)
-        s.stop_recording(0.2, 0.2, hold_min=0.4)
-        self.assertEqual(len(s.holds), 1)
+        s.stop_recording(0.2, 0.2, hold_min=2.0)                            # the page asks for 2 s instead
+        self.assertEqual(s.holds, [])
+        self.assertEqual(s.hold_min, 2.0)
 
     def test_only_inhale_and_exhale_can_be_marked(self):
         s = Session(record_name="take4", recordings_dir=self.tmp)
@@ -502,11 +678,22 @@ class TestHttpApi(SessionCase):
         status, _, body = self.call("/api/labels", {"segments": segs, "hold_min": 1.5})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["holds"][0]["label"], "hold_in")
+        self.assertEqual([(o["start"], o["end"]) for o in json.loads(body)["outer"]],
+                         [(0.0, 1.0), (7.0, 50.0)])
+        preview = json.loads(self.call("/api/holds", {"segments": segs})[2])      # default minimum
+        self.assertEqual(len(preview["holds"]), 1)
+        self.assertEqual(len(preview["outer"]), 2)
         labels = json.loads(self.call("/api/labels")[2])
         self.assertEqual(len(labels["segments"]), 2)
         self.assertEqual(len(labels["holds"]), 1)
+        self.assertEqual(len(labels["outer"]), 2)
         self.assertEqual(labels["notice"], "")
         self.assertEqual(json.loads(self.call("/api/info")[2])["hold_min"], 1.5)
+
+    def test_live_endpoint_needs_a_recording(self):
+        status, _, body = self.call("/api/record/live?seconds=5&bins=100")
+        self.assertEqual(status, 409)
+        self.assertIn("not recording", json.loads(body)["error"])
 
     def test_record_endpoints_without_record_mode(self):
         self.assertEqual(self.call("/api/record/start", {})[0], 400)
