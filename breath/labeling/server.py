@@ -4,8 +4,12 @@ server.py - local web server for the breath labeling tool (labeling/DESIGN.md).
 Edit the labels of an existing recording:
     python labeling/server.py --audio data/recordings/session1.wav
 
-Record a new one, marking phases with held keys, then fine-tune:
+Record a new one, holding I (inhale) or E (exhale) as you breathe, then
+fine-tune:
     python labeling/server.py --record session1
+
+You only mark inhales and exhales (plus `ignore` regions in the editor). Holds
+are inferred from the silences between them (see holds.py).
 
 Run from the breath/ folder. Labels are saved next to the audio as
 <recording>.labels.txt (tab-separated, seconds) and are checked with
@@ -26,6 +30,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from labeling.holds import DEFAULT_HOLD_MIN                                 # noqa: E402
 from labeling.marking import DEFAULT_LAG                                    # noqa: E402
 from labeling.session import Session, SessionError                         # noqa: E402
 
@@ -100,8 +105,14 @@ def make_handler(session: Session):
                 body = self._body()
                 if url.path == "/api/labels":
                     with session.lock:
-                        session.set_labels(body.get("segments", []))
-                    return self._json({"ok": True})
+                        holds = session.set_labels(body.get("segments", []),
+                                                   body.get("hold_min"))
+                    return self._json({"ok": True, "holds": holds})
+                if url.path == "/api/holds":              # preview, saves nothing
+                    with session.lock:
+                        holds = session.preview_holds(body.get("segments", []),
+                                                      body.get("hold_min"))
+                    return self._json({"holds": holds})
                 if url.path == "/api/record/start":
                     with session.lock:
                         session.start_recording()
@@ -115,7 +126,8 @@ def make_handler(session: Session):
                     with session.lock:
                         session.stop_recording(
                             float(body.get("lag_start", DEFAULT_LAG)),
-                            float(body.get("lag_end", DEFAULT_LAG)))
+                            float(body.get("lag_end", DEFAULT_LAG)),
+                            body.get("hold_min"))
                     return self._json({"ok": True})
                 self._json({"error": "not found"}, 404)
             except SessionError as e:
@@ -149,6 +161,10 @@ def main() -> None:
                     help="web port (default 8770; the detector's WebSocket uses 8765)")
     ap.add_argument("--rate", type=int, default=16000, help="recording sample rate")
     ap.add_argument("--device", help="sounddevice input device (name or index)")
+    ap.add_argument("--hold-min", type=float, default=DEFAULT_HOLD_MIN, metavar="SECONDS",
+                    help="a silence between two breath phases at least this long "
+                         f"is labelled a hold (default {DEFAULT_HOLD_MIN:g}; "
+                         "changeable in the page)")
     ap.add_argument("--no-browser", action="store_true", help="do not open a browser")
     args = ap.parse_args()
 
@@ -158,8 +174,11 @@ def main() -> None:
     if args.audio and not os.path.isfile(args.audio):
         ap.error(f"audio file not found: {args.audio}")
 
-    session = Session(audio_path=args.audio, record_name=args.record,
-                      sample_rate=args.rate, device=device)
+    try:
+        session = Session(audio_path=args.audio, record_name=args.record,
+                          sample_rate=args.rate, device=device, hold_min=args.hold_min)
+    except SessionError as e:
+        ap.error(str(e))
     server = make_server(session, args.port)
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Labeling tool at {url}  (Ctrl+C to stop)")

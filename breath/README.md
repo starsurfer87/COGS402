@@ -507,18 +507,25 @@ python labeling/server.py --record session1
 python labeling/server.py --audio data/recordings/session1.wav
 ```
 
-While recording, hold **1** inhale, **2** exhale, **3** hold in, **4** hold out
-or **5** ignore for as long as the phase lasts. Press Stop and the editor opens
-with draft labels. People react late, so both edges of every segment are moved
-earlier by a reaction lag (default 0.2 s, set before pressing Stop) and you
-then correct them by eye. In the editor: drag in empty space to add a segment
-(the label is the one picked in the toolbar), drag an edge or the body to
-adjust, **Delete** removes, **S** splits at the playhead, **M** merges with the
-next segment, keys **1–5** relabel the selection, **Space** plays, and
-Ctrl+Z / Ctrl+Y undo and redo. Scored segments can't overlap; `ignore` may.
-**Save** (Ctrl+S) writes `<recording>.labels.txt` next to the audio after
-checking it with the same validator the evaluation uses. Design notes are in
-[labeling/DESIGN.md](labeling/DESIGN.md).
+While recording, hold **I** for as long as you inhale and **E** for as long as
+you exhale. Press Stop and the editor opens with draft labels. People react
+late, so both edges of every segment are moved earlier by a reaction lag
+(default 0.2 s, set before pressing Stop) and you then correct them by eye.
+
+You only mark inhales and exhales. **Holds are inferred**: a silence of at
+least the "hold ≥" length (default 1.5 s, editable in the toolbar) between two
+phases becomes `hold_in` after an inhale or `hold_out` after an exhale, drawn
+striped, and it follows your edits. A gap that overlaps an `ignore` region is
+not a hold.
+
+In the editor: drag in empty space to add a segment (the label is the one
+picked in the toolbar), drag an edge or the body to adjust, **Delete** removes,
+**S** splits at the playhead, **M** merges with the next segment, **I** / **E**
+/ **X** (inhale / exhale / ignore) relabel the selection, **Space** plays, and
+Ctrl+Z / Ctrl+Y undo and redo. Phases can't overlap; `ignore` may.
+**Save** (Ctrl+S) writes `<recording>.labels.txt` next to the audio, holds
+included, after checking it with the same validator the evaluation uses. Design
+notes are in [labeling/DESIGN.md](labeling/DESIGN.md).
 
 ## Tests
 

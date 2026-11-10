@@ -19,6 +19,9 @@
     <label title="Loop the selected segment"><input id="loop" type="checkbox"> loop selection</label>
   </span>
   <span class="group" id="palette"></span>
+  <label class="group" title="A silence this long between two breath phases is labelled a hold (hold in after an inhale, hold out after an exhale)">
+    hold &ge; <input id="holdMin" type="number" min="0.1" step="0.1" value="1.5"> s
+  </label>
   <span class="group">
     <button id="undoBtn" title="Ctrl+Z">Undo</button>
     <button id="redoBtn" title="Ctrl+Y">Redo</button>
@@ -40,10 +43,11 @@
 <footer>
   <div id="status">Loading&hellip;</div>
   <div class="help">
+    <b>Record:</b> hold <b>I</b> while inhaling and <b>E</b> while exhaling.
     <b>Edit:</b> drag in empty space to add a segment of the chosen label &middot; drag an edge or the body to adjust (Alt = no snapping)
-    &middot; <b>1&ndash;5</b> relabel the selection, or choose the label to draw &middot; <b>Del</b> delete &middot; <b>S</b> split &middot; <b>M</b> merge
+    &middot; <b>I</b> / <b>E</b> / <b>X</b> (inhale / exhale / ignore) relabel the selection, or choose the label to draw &middot; <b>Del</b> delete &middot; <b>S</b> split &middot; <b>M</b> merge
     &middot; <b>Space</b> play &middot; <b>Enter</b> play selection &middot; wheel = zoom, Shift+wheel or &larr;/&rarr; = pan, drag the ruler to pan
-    &middot; <b>Record:</b> hold <b>1</b> inhale, <b>2</b> exhale, <b>3</b> hold in, <b>4</b> hold out, <b>5</b> ignore.
+    &middot; <b>Holds</b> (striped) are inferred from long enough gaps and update as you edit.
   </div>
 </footer>
 <script src="/static/editor.js"></script>

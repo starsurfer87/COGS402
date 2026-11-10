@@ -2,7 +2,8 @@
 /* Breath labeler front end (labeling/DESIGN.md). Rendering and interaction
    only: parsing, validation, key-event conversion and saving are in Python. */
 
-const LABELS = ["inhale", "exhale", "hold_in", "hold_out", "ignore"];
+const LABELS = ["inhale", "exhale", "ignore"];          // what can be placed by hand
+const KEYS = { inhale: "I", exhale: "E", ignore: "X" };
 const NAMES = { inhale: "Inhale", exhale: "Exhale", hold_in: "Hold in", hold_out: "Hold out", ignore: "Ignore" };
 const MIN_LEN = 0.05;                       // shortest segment, seconds
 const EDGE_PX = 6, SNAP_PX = 8, DRAG_PX = 3;
@@ -12,7 +13,7 @@ const $ = id => document.getElementById(id);
 const cv = $("canvas"), g = cv.getContext("2d");
 
 const S = {
-  info: null, segs: [], nextId: 1, sel: null, drawLabel: "inhale",
+  info: null, segs: [], holds: [], notice: "", nextId: 1, sel: null, drawLabel: "inhale",
   view: { t0: 0, t1: 10 }, playhead: 0, peaks: null,
   undo: [], redo: [], dirty: false,
   audioCtx: null, buffer: null, src: null, playing: false, range: null, ctxStart: 0,
@@ -56,20 +57,36 @@ function renderStatus() {
   if (S.msg && Date.now() < S.msgUntil) text = S.msg;
   else {
     const parts = [];
-    if (S.recording) parts.push("● Recording – hold 1–5 (" + (S.held.size ? [...S.held].map(l => NAMES[l]).join(" + ") : "no key held") + ")");
+    if (S.recording) parts.push("● Recording – hold I (inhale) or E (exhale)  [" + (S.held.size ? [...S.held].map(l => NAMES[l]).join(" + ") : "no key held") + "]");
     if (S.hoverT !== null) parts.push(S.hoverT.toFixed(3) + " s");
     const s = selSeg();
     if (s) parts.push(`selected: ${NAMES[s.label]} ${s.start.toFixed(3)}–${s.end.toFixed(3)} s (${(s.end - s.start).toFixed(3)} s)`);
-    parts.push(S.segs.length + " segments" + (S.dirty ? " – unsaved changes" : ""));
+    parts.push(S.segs.length + " segments, " + S.holds.length + " holds" + (S.dirty ? " – unsaved changes" : ""));
     text = parts.join("   |   ");
   }
   $("status").textContent = text;
 }
 
-function showProblems(list) {
-  const b = $("banner");
-  b.hidden = !list.length;
-  b.textContent = list.length ? "Problems with the labels:\n" + list.join("\n") : "";
+/* problems = things wrong with the file; notice = an informational message */
+function showProblems(list, notice = "") {
+  const b = $("banner"), lines = [];
+  if (list.length) lines.push("Problems with the labels:", ...list);
+  if (notice) lines.push(notice);
+  b.hidden = !lines.length;
+  b.textContent = lines.join("\n");
+}
+
+/* ---------- inferred holds (computed by the server, never edited) ---------- */
+const holdMin = () => parseFloat($("holdMin").value) || 0;
+const plainSegs = () => S.segs.map(s => ({ start: round3(s.start), end: round3(s.end), label: s.label }));
+let holdToken = 0;
+async function refreshHolds() {
+  if (!dur()) return;
+  const token = ++holdToken;
+  try {
+    const r = await api("/api/holds", "POST", { segments: plainSegs(), hold_min: holdMin() });
+    if (token === holdToken) { S.holds = r.holds; draw(); renderStatus(); }
+  } catch (e) { setStatus("Could not infer holds: " + e.message); }
 }
 
 /* ---------- history ---------- */
@@ -79,11 +96,11 @@ function restore(str) {
   if (!selSeg()) S.sel = null;
 }
 function commit(before) {
-  if (snapshot() !== before) { S.undo.push(before); S.redo = []; S.dirty = true; }
+  if (snapshot() !== before) { S.undo.push(before); S.redo = []; S.dirty = true; refreshHolds(); }
   updateButtons(); draw();
 }
-function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); restore(S.undo.pop()); S.dirty = true; updateButtons(); draw(); }
-function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); restore(S.redo.pop()); S.dirty = true; updateButtons(); draw(); }
+function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); restore(S.undo.pop()); S.dirty = true; refreshHolds(); updateButtons(); draw(); }
+function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); restore(S.redo.pop()); S.dirty = true; refreshHolds(); updateButtons(); draw(); }
 
 /* ---------- segment geometry ---------- */
 /* Free interval a segment may occupy: scored segments cannot overlap each
@@ -150,8 +167,10 @@ function mergeNext() {
 async function save() {
   if (!dur()) return;
   try {
-    await api("/api/labels", "POST", { segments: S.segs.map(s => ({ start: round3(s.start), end: round3(s.end), label: s.label })) });
-    S.dirty = false; showProblems([]); setStatus("Saved " + S.info.labels_file); updateButtons();
+    const r = await api("/api/labels", "POST", { segments: plainSegs(), hold_min: holdMin() });
+    S.holds = r.holds; S.dirty = false; showProblems([]);
+    setStatus(`Saved ${S.info.labels_file} (${S.segs.length} segments + ${S.holds.length} inferred holds)`);
+    updateButtons(); draw();
   } catch (e) { showProblems([e.message, ...e.problems]); }
 }
 
@@ -211,14 +230,14 @@ function draw() {
 
   if (!dur()) {
     g.fillStyle = C.muted; g.textAlign = "center";
-    g.fillText(S.recording ? "● Recording – hold 1–5 while you breathe, then press Stop"
-                           : "Press Record, then hold 1 (inhale), 2 (exhale), 3 (hold in), 4 (hold out), 5 (ignore)", W / 2, H / 2);
+    g.fillText(S.recording ? "● Recording – hold I while inhaling and E while exhaling, then press Stop"
+                           : "Press Record, then hold I while inhaling and E while exhaling", W / 2, H / 2);
     return;
   }
 
   const wb = waveBottom(), ignTop = H - LANE_IGN;
   // label bands behind the waveform
-  for (const s of S.segs) {
+  for (const s of [...S.segs, ...S.holds]) {
     const x0 = tx(s.start), x1 = tx(s.end);
     if (x1 < 0 || x0 > W) continue;
     g.globalAlpha = 0.13; g.fillStyle = C[s.label];
@@ -245,6 +264,7 @@ function draw() {
   // lanes
   g.fillStyle = C.panel; g.fillRect(0, wb, W, H - wb);
   g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, wb + .5); g.lineTo(W, wb + .5); g.moveTo(0, ignTop + .5); g.lineTo(W, ignTop + .5); g.stroke();
+  for (const s of S.holds) drawHold(s, C, wb);
   for (const s of S.segs) drawSeg(s, C, wb, ignTop);
 
   drawRuler(C);
@@ -272,6 +292,26 @@ function drawSeg(s, C, wb, ignTop) {
     const text = w > 120 ? `${NAMES[s.label]}  ${(s.end - s.start).toFixed(2)}s` : NAMES[s.label];
     g.save(); g.beginPath(); g.rect(x0, top, w, h); g.clip(); g.fillText(text, Math.max(x0, 0) + 6, top + h / 2); g.restore();
   }
+}
+
+/* An inferred hold: striped so it reads as "derived", and not selectable. */
+function drawHold(s, C, wb) {
+  const x0 = tx(s.start), x1 = tx(s.end);
+  if (x1 < 0 || x0 > W) return;
+  const top = wb + 3, h = LANE_MAIN - 6, w = Math.max(2, x1 - x0);
+  g.save();
+  g.beginPath(); g.rect(x0, top, w, h); g.clip();
+  g.globalAlpha = 0.28; g.fillStyle = C[s.label]; g.fillRect(x0, top, w, h);
+  g.globalAlpha = 0.7; g.strokeStyle = C[s.label]; g.lineWidth = 2;
+  g.beginPath();
+  for (let x = Math.floor(x0) - h; x < x0 + w; x += 9) { g.moveTo(x, top + h); g.lineTo(x + h, top); }
+  g.stroke();
+  g.globalAlpha = 1; g.lineWidth = 1;
+  if (w > 60) {
+    g.fillStyle = C.ink; g.textAlign = "left";
+    g.fillText(`${NAMES[s.label]}  ${(s.end - s.start).toFixed(2)}s`, Math.max(x0, 0) + 6, top + h / 2);
+  }
+  g.restore();
 }
 
 function drawRuler(C) {
@@ -435,15 +475,17 @@ function togglePlay() { S.playing ? stopPlayback() : play(S.playhead >= dur() - 
 function playSelection() { const s = selSeg(); if (s) play(s.start, s.end); }
 
 /* ---------- recording ---------- */
-const MARK_CODE = /^(Digit|Numpad)([1-5])$/;
-const labelForCode = code => { const m = MARK_CODE.exec(code); return m ? LABELS[+m[2] - 1] : null; };
+const CODE_LABEL = { KeyI: "inhale", KeyE: "exhale", KeyX: "ignore" };
+const labelForCode = code => CODE_LABEL[code] || null;
 
 function mark(label, down) {
   api("/api/record/mark", "POST", { label, down }).catch(err => setStatus("Could not send key: " + err.message));
 }
+/* While recording only I (inhale) and E (exhale) mark; holds are inferred later. */
 function recordKey(e, down) {
   const label = labelForCode(e.code);
-  if (!label) return;
+  if (label !== "inhale" && label !== "exhale") return;
+  if (down && (e.ctrlKey || e.metaKey || e.altKey)) return;     // leave shortcuts alone
   e.preventDefault();
   if (down) {
     if (e.repeat || S.held.has(label)) return;
@@ -470,7 +512,7 @@ async function toggleRecording() {
     } else {
       const lag = Math.max(0, parseFloat($("lag").value) || 0);
       btn.disabled = true;
-      await api("/api/record/stop", "POST", { lag_start: lag, lag_end: lag });
+      await api("/api/record/stop", "POST", { lag_start: lag, lag_end: lag, hold_min: holdMin() });
       S.recording = false; S.held.clear(); clearInterval(S.recTimer);
       btn.classList.remove("on"); btn.textContent = "● Record"; $("recStatus").textContent = "";
       await loadRecording();
@@ -496,7 +538,7 @@ window.addEventListener("keydown", e => {
     return;
   }
   if (!dur()) return;
-  const label = labelForCode(e.code);
+  const label = e.altKey ? null : labelForCode(e.code);
   if (label) { e.preventDefault(); pickLabel(label); return; }
   switch (e.key) {
     case "Delete": case "Backspace": e.preventDefault(); deleteSel(); break;
@@ -521,10 +563,10 @@ function pickLabel(label) {
 /* ---------- toolbar ---------- */
 function buildPalette() {
   const box = $("palette");
-  LABELS.forEach((l, i) => {
+  LABELS.forEach(l => {
     const b = document.createElement("button");
-    b.className = "chip"; b.dataset.label = l; b.title = "Key " + (i + 1);
-    b.innerHTML = `<i style="background:var(--${l})"></i>${i + 1} ${NAMES[l]}`;
+    b.className = "chip"; b.dataset.label = l; b.title = "Key " + KEYS[l];
+    b.innerHTML = `<i style="background:var(--${l})"></i>${KEYS[l]} ${NAMES[l]}`;
     b.addEventListener("click", () => { if (!S.recording) pickLabel(l); b.blur(); });
     box.appendChild(b);
   });
@@ -546,6 +588,11 @@ $("playBtn").onclick = () => { togglePlay(); $("playBtn").blur(); };
 $("undoBtn").onclick = undo; $("redoBtn").onclick = redo;
 $("delBtn").onclick = deleteSel; $("splitBtn").onclick = splitAtPlayhead; $("mergeBtn").onclick = mergeNext;
 $("saveBtn").onclick = save; $("recBtn").onclick = toggleRecording;
+let holdTimer = null;
+$("holdMin").addEventListener("input", () => {            // re-infer holds as the length changes
+  if (!dur() || holdMin() < 0.1) return;
+  S.dirty = true; clearTimeout(holdTimer); holdTimer = setTimeout(refreshHolds, 200); renderStatus();
+});
 $("zoomIn").onclick = () => zoomBy(0.8, (S.view.t0 + S.view.t1) / 2);
 $("zoomOut").onclick = () => zoomBy(1.25, (S.view.t0 + S.view.t1) / 2);
 $("zoomAll").onclick = () => setView(0, dur());
@@ -560,7 +607,8 @@ async function loadRecording() {
   S.buffer = await S.audioCtx.decodeAudioData(buf);
   const l = await api("/api/labels");
   S.segs = l.segments.map(s => ({ id: S.nextId++, start: s.start, end: s.end, label: s.label }));
-  showProblems(l.problems);
+  S.holds = l.holds;
+  showProblems(l.problems, l.notice);
   S.undo = []; S.redo = []; S.dirty = false; S.sel = null; S.playhead = 0; S.peaks = null;
   $("title").textContent = `${S.info.name}  →  ${S.info.labels_file}`;
   if (S.info.mode === "record") {
@@ -576,6 +624,7 @@ async function init() {
   S.info = await api("/api/info");
   $("recBox").hidden = S.info.mode !== "record";
   $("lag").value = S.info.default_lag;
+  $("holdMin").value = S.info.hold_min;
   if (S.info.duration > 0) await loadRecording();
   else {
     if (S.info.recording) {            // page was reloaded during a recording

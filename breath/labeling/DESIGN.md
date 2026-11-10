@@ -52,19 +52,45 @@ Python so `unittest` covers it. The JS only renders and handles interaction.
 
 ### Live marking (hold-to-mark)
 
-Hold one key while inhaling and another while exhaling, with further keys for
-`hold_in` and `hold_out`. Key-down is the start and key-up is the end. A
-configurable reaction-lag offset (default about 200 ms) is applied when the
-recording finishes. The recorder handles window blur (open segments are
-closed), key repeat and overlapping keys. The editor then opens with the
-draft labels for fine-tuning.
+Hold **I** while inhaling and **E** while exhaling. Key-down is the start and
+key-up is the end. Holds are not marked (see below), and `ignore` regions are
+added in the editor. A configurable reaction-lag offset (default about 200 ms)
+is applied when the recording finishes. The recorder handles window blur
+(the open segment is closed), key repeat, and both keys being down at once
+(the later key wins). The editor then opens with the draft labels for
+fine-tuning.
+
+### Holds are inferred
+
+Only `inhale`, `exhale` and `ignore` are placed by hand. `hold_in` and
+`hold_out` are derived by `holds.py` from the gaps between breath phases, both
+for the draft made while recording and live while editing (the page asks the
+server, so the rule lives in one place):
+
+- A hold is a silence of at least `hold_min` seconds (default 1.5, editable
+  in the toolbar; `--hold-min` on the command line) between two phases. It
+  starts when the preceding sound stops and ends when the next phase starts,
+  so it touches both, as the spec requires.
+- It is `hold_in` after an inhale and `hold_out` after an exhale.
+- Silence before the first phase or after the last is not a hold.
+- A gap that overlaps an `ignore` region is not a hold.
+- Holds are drawn striped, can't be selected or dragged, and move or vanish as
+  you adjust the phases around them. Saving writes them into the labels file
+  (the evaluator needs them there), and they are re-inferred whenever the file
+  is opened. If a file's existing holds differ from the inferred ones, the page
+  says so, and saving replaces them.
+
+This is the provisional answer to the hold-guideline question in
+DESIGN_SPEC.md section 9. Note that the default matches the detector's own
+`hold_min_s`; since the labels are ground truth, pick the value from how you
+want holds defined, not from how the detector is tuned.
 
 ### Editing segments
 
 - Add: drag on an empty part of the waveform, or press a label key
-  (1-5 = inhale, exhale, hold_in, hold_out, ignore) to add one at the
-  selection. New segments are clamped so scored labels never overlap
-  (`ignore` may overlap anything).
+  (**I** inhale, **E** exhale, **X** ignore) to choose what drag-to-add
+  creates. New segments are clamped so scored labels never overlap (`ignore`
+  may overlap anything).
 - Delete: select a segment and press `Delete` or `Backspace` (also a toolbar
   button).
 - Modify: drag either edge, or drag the body to shift it. A label key on a
@@ -98,6 +124,7 @@ draft labels for fine-tuning.
   `labeling/static/editor.html`, `tests/test_labeling.py`.
 - Reuse: `sources.py` (`load_audio`, `to_rate`), `annotations.py`,
   `breath.py` (sounddevice capture pattern).
+- Hold inference: `labeling/holds.py`.
 - Update when built: `README.md`.
 
 ## Verification

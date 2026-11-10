@@ -344,8 +344,11 @@ then combined, on both the strict and corrected timelines. Regions inside
    window, 500 ms Hann smoothing) is not corrected for yet, so the onset-error
    metric will show the remainder. Estimating that lag, as the Doheny detector
    does with its `delay_s`, is a possible later improvement.
-2. **Hold guideline.** What makes a silence a hold rather than a pause when
-   you annotate (for example a minimum length)?
+2. **Hold guideline. PROVISIONAL.** The labeling tool infers holds: a silence
+   of at least 1.5 s between two breath phases, labelled `hold_in` after an
+   inhale and `hold_out` after an exhale (not when it overlaps an `ignore`
+   region). The length is adjustable in the tool; see `labeling/DESIGN.md`.
+   Whether 1.5 s is the right ground-truth definition is still open.
 3. **Annotation tool. DECIDED.** A custom browser-based tool with
    hold-to-mark key capture during recording and a visual editor for the
    boundaries; see `labeling/DESIGN.md`. Audacity files still work, since only
