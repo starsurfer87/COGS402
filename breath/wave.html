@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoreline wave V2</title>
+<style>
+  :root { --text-primary:#1f1e1d; --text-secondary:#5f5e5a; --border:rgba(0,0,0,0.15); --bg:#faf9f5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --text-primary:#f1efe8; --text-secondary:#b4b2a9; --border:rgba(255,255,255,0.2); --bg:#262624; }
+  }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text-primary); max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  .eq { font-family: ui-monospace, monospace; font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
+  canvas { width: 100%; height: auto; border: 0.5px solid var(--border); border-radius: 12px; display: block; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 24px; margin-top: 14px; }
+  label { font-size: 14px; color: var(--text-secondary); }
+  label span { color: var(--text-primary); font-weight: 500; }
+  input[type=range] { width: 100%; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .row label { display: flex; align-items: center; gap: 6px; }
+  button { font: inherit; font-size: 14px; padding: 6px 14px; border: 0.5px solid var(--border); border-radius: 8px; background: transparent; color: var(--text-primary); cursor: pointer; }
+  button:hover { background: var(--border); }
+</style>
+</head>
+<body>
+<div class="eq">V2 &middot; y(x) = y0 + S + &Sigma; A&middot;g<sup>n</sup>&middot;sin( k&middot;&lambda;<sup>n</sup>&middot;x + &phi;<sub>n</sub> + r&middot;&omega;<sub>n</sub> )</div>
+<canvas id="c" width="680" height="240"></canvas>
+<div class="controls">
+  <label>Advance / retreat S <span id="Sv">0</span><input type="range" id="S" min="-50" max="50" step="1" value="0"></label>
+  <label>Ripple r <span id="rv">0</span><input type="range" id="r" min="0" max="20" step="0.05" value="0"></label>
+  <label>Amplitude A <span id="av">20</span><input type="range" id="a" min="2" max="40" step="1" value="20"></label>
+  <label>Detail N <span id="nv">5</span><input type="range" id="n" min="1" max="8" step="1" value="5"></label>
+  <label>Seed <span id="sv">3</span><input type="range" id="s" min="1" max="50" step="1" value="3"></label>
+  <label>Foam width <span id="fv">14</span><input type="range" id="fw" min="2" max="30" step="1" value="14"></label>
+  <label>Speckle motion <span id="mv">1.0</span><input type="range" id="mo" min="0" max="3" step="0.1" value="1"></label>
+</div>
+<div class="row">
+  <button id="play">Animate tide and ripple</button>
+  <label><input type="checkbox" id="foam" checked> Foam edge</label>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=cv.width,H=cv.height,NP=160;
+let playing=false,theta=0,prevS=0,vel=0,last=performance.now();
+function hash(i,seed){const v=Math.sin(i*127.1+seed*311.7)*43758.5453;return v-Math.floor(v);}
+function wave(x,p){
+  let y=0;
+  for(let n=0;n<p.N;n++){
+    const amp=p.A*Math.pow(0.55,n);
+    const k=0.012*Math.pow(1.8,n);
+    const phi=hash(n,p.seed)*6.283;
+    const w=0.6+hash(n+9,p.seed)*0.9;
+    y+=amp*Math.sin(k*x+phi+p.r*w*(n%2?1:-1));
+  }
+  return y;
+}
+function foamNoise(x,seed,r){
+  return 0.5+0.5*(0.5*Math.sin(0.09*x+hash(20,seed)*6.28+r*0.7)+0.3*Math.sin(0.23*x+hash(21,seed)*6.28-r*1.1)+0.2*Math.sin(0.51*x+hash(22,seed)*6.28+r*1.7));
+}
+function spawn(q,fresh){
+  q.x=Math.random()*W;
+  q.life=fresh?Math.random():0;
+  q.rate=0.15+Math.random()*0.35;
+  q.f=Math.random()*0.35;
+  q.vf=0.04+Math.random()*0.16;
+  q.vx=(Math.random()-0.5)*30;
+  q.ph=Math.random()*6.283;
+  q.wf=1+Math.random()*3;
+  q.rad=0.8+Math.random()*2.2;
+}
+const P=[];for(let i=0;i<NP;i++){const q={};spawn(q,true);P.push(q);}
+function step(dt,mo){
+  for(const q of P){
+    q.life+=dt*q.rate*mo;
+    if(q.life>=1){spawn(q,false);continue;}
+    q.f+=dt*q.vf*mo;
+    q.x+=(q.vx+Math.sin(q.ph+q.life*q.wf*6)*18)*dt*mo;
+    q.x=(q.x+W)%W;
+  }
+}
+function draw(){
+  const p={r:+$('r').value,A:+$('a').value,N:+$('n').value,seed:+$('s').value};
+  const S=+$('S').value,fw=+$('fw').value;
+  $('Sv').textContent=Math.round(S);$('rv').textContent=p.r.toFixed(1);$('av').textContent=p.A;$('nv').textContent=p.N;$('sv').textContent=p.seed;$('fv').textContent=fw;$('mv').textContent=(+$('mo').value).toFixed(1);
+  const y0=120+S;
+  ctx.clearRect(0,0,W,H);
+  const pts=[];
+  for(let x=0;x<=W;x+=2)pts.push([x,y0+wave(x,p)]);
+  ctx.fillStyle='rgba(186,117,23,0.28)';ctx.fillRect(0,0,W,H);
+  ctx.beginPath();ctx.moveTo(0,0);
+  pts.forEach(q=>ctx.lineTo(q[0],q[1]));
+  ctx.lineTo(W,0);ctx.closePath();
+  ctx.fillStyle='rgba(55,138,221,0.35)';ctx.fill();
+  if($('foam').checked){
+    const boost=1+Math.max(-0.4,Math.min(1.2,vel*0.35));
+    const wid=x=>fw*boost*(0.35+0.9*foamNoise(x,p.seed,p.r));
+    ctx.beginPath();
+    pts.forEach((q,i)=>{const yy=q[1]-wid(q[0]);i?ctx.lineTo(q[0],yy):ctx.moveTo(q[0],yy);});
+    for(let i=pts.length-1;i>=0;i--)ctx.lineTo(pts[i][0],pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle='rgba(255,255,255,0.72)';ctx.fill();
+    const range=fw*boost*2.4+2;
+    for(const q of P){
+      const base=y0+wave(q.x,p);
+      const bob=Math.sin(q.ph+q.life*q.wf*9)*1.2;
+      const yy=base-2-q.f*range+bob;
+      const a=Math.sin(Math.PI*q.life)*(0.85-0.4*Math.min(1,q.f));
+      ctx.beginPath();ctx.arc(q.x,yy,q.rad,0,6.283);
+      ctx.fillStyle='rgba(255,255,255,'+Math.max(0,a).toFixed(2)+')';ctx.fill();
+    }
+  }
+  ctx.beginPath();
+  pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));
+  ctx.strokeStyle='#378ADD';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();
+}
+['S','r','a','n','s','fw','mo','foam'].forEach(id=>$(id).addEventListener('input',()=>{if(!playing)vel=0;}));
+$('play').addEventListener('click',()=>{
+  playing=!playing;$('play').textContent=playing?'Stop':'Animate tide and ripple';
+  if(!playing)vel=0;
+});
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(playing){
+    theta+=0.025;
+    const S=38*(Math.sin(theta)+0.25*Math.sin(2*theta))/1.1;
+    vel=S-prevS;prevS=S;
+    $('S').value=S;
+    let r=+$('r').value+0.03;if(r>20)r=0;$('r').value=r;
+  }
+  step(dt,+$('mo').value);
+  draw();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
