@@ -46,7 +46,7 @@ def run(outputs, levels=False):
 
 SEQUENCE = [
     Assertion(emitted_at=1.0, frm=0.85, state="inhale", kind="start"),
-    Frame(t=1.5, level=0.5, raw=0.002, amplitude=0.002, active=True, speech=False),
+    Frame(t=1.5, level=0.5, amplitude=0.002, active=True, speech=False),
     Assertion(emitted_at=3.0, frm=2.75, state="none", kind="end",
               segment={"peak": 0.004}),
     Assertion(emitted_at=3.5, frm=3.0, state="exhale", kind="flip", corrected="manual"),
@@ -83,7 +83,7 @@ class TestOscEvents(unittest.TestCase):
     def test_level_messages_keep_their_layout(self):
         levels = [a for addr, a in self.osc.sent if addr == "/breath/level"]
         self.assertEqual(len(levels), 1)
-        self.assertEqual(len(levels[0]), 5)    # level, raw, active, phase, held
+        self.assertEqual(len(levels[0]), 5)    # level, amplitude, active, phase, held
 
 
 class TestCsv(unittest.TestCase):

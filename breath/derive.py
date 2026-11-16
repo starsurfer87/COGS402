@@ -89,7 +89,9 @@ class Derive:
         """Close the phase in progress and announce its stats."""
         seg = self._phase
         stats = stats or {}
-        dur = stats["duration_s"] if "duration_s" in stats else end_frm - seg["frm"]
+        # Always from the detector's own timestamps, never taken from `stats`:
+        # the event's duration then matches the timeline that scoring reads.
+        dur = end_frm - seg["frm"]
         amp = stats["peak"] if "peak" in stats else self._peak
         seg["open"] = False
         self._cycle_peak = max(self._cycle_peak, amp)
@@ -162,7 +164,6 @@ class Derive:
             "event":     "level",
             "timestamp": round(self.t0 + f.t, 3),
             "level":     f.level,
-            "raw":       f.raw,
             "amplitude": f.amplitude,
             "on_thr":    f.on_thr,
             "off_thr":   f.off_thr,

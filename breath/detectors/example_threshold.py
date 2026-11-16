@@ -59,7 +59,7 @@ class ThresholdDetector:
 
         self._n += 1
         if self._n % p.frame_every == 0:          # optional diagnostics
-            out.append(Frame(t=now, level=level / p.threshold, raw=level,
+            out.append(Frame(t=now, level=level / p.threshold,
                              amplitude=level, active=self._active, speech=False,
                              on_thr=p.threshold, off_thr=p.threshold))
         return out

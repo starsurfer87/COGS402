@@ -12,7 +12,7 @@ work and in iVizLab / iVizDiff. Prepared for lab discussion.
 
 - **Events:** `inhale`, `exhale`, `cycle_end`, `hold_in` (lungs full), `hold_out` (lungs empty).
   - Sent to stdout (JSON), `breath_log.csv`, WebSocket (`ws://localhost:8765`) and OSC (`/breath/event`).
-- **A live level stream (20 Hz):** `level`, `raw`, `active`, `phase`, `held`, `speech`.
+- **A live level stream (20 Hz):** `level`, `amplitude`, `active`, `phase`, `held`, `speech`.
   - Sent over WebSocket (`"event": "level"`) and OSC (`/breath/level`).
   - Not written to stdout or the CSV, because it is too frequent.
 

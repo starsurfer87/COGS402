@@ -152,7 +152,7 @@ function handleMessage(m, simulated) {
   if (!simulated) firstData();
   const t = clock();
   if (m.event === 'level') {
-    lv.push({ t, a: m.amplitude ?? m.raw ?? 0, phase: m.phase, active: !!m.active,
+    lv.push({ t, a: m.amplitude ?? 0, phase: m.phase, active: !!m.active,
               held: !!m.held, speech: !!m.speech, on: m.on_thr, off: m.off_thr });
   } else if (m.event === 'inhale' || m.event === 'exhale') {
     // "corrected" is set when breath.py re-announces the current phase after a

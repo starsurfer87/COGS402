@@ -70,7 +70,7 @@ Rules:
 | Type | Needed for scoring? | Purpose |
 |---|---|---|
 | `Assertion` | **Yes, this is all scoring uses** | A statement about the breathing state |
-| `Frame` | No | About 20 Hz numbers for plots and the browser pages. Optional |
+| `Frame` | Not for scoring, but **required** | About 20 Hz numbers that drive the browser pages and the evaluation plots |
 | `PhaseHint` | No | Rare bookkeeping, see `energy.py`. Ignore at first |
 
 ### Assertions
@@ -134,27 +134,38 @@ If you only care about scoring, use `start` and `end` and move on.
 
 Every event is about one segment (a phase or a hold), so an event never
 carries another segment's numbers. To report what a phase measured, put it on
-the `end` assertion that closes it: `segment={"duration_s": seconds,
-"peak": loudest_level}`. Both are optional. If you leave them out, the
-duration is `end.frm - start.frm` and the peak is the largest frame
-`amplitude` seen in the phase. A phase that flows straight into the next one
+the `end` assertion that closes it: `segment={"peak": loudest_level}`. This is
+optional; if you leave it out, the peak is the largest frame `amplitude` seen
+in the phase. You never supply the duration: the event's `duration_s` is always
+`end.frm - start.frm`, from your own timestamps, so it can't disagree with the
+timeline that is scored (a `duration_s` in `segment` is ignored). A phase that flows straight into the next one
 should still get an `end` assertion (state `none`, `frm` = the moment of the
 change) just before the next `start`. If you forget, the shared layer closes
 the phase for you. See [../EVENT_CHANGES.md](../EVENT_CHANGES.md).
 
 ### Frames
 
-Optional, but recommended. They are needed to see anything in the browser pages,
-and they add an envelope row (the signal your detector bases its decisions on,
-plus any thresholds) to the evaluation plots. Without frames the plots still
-work and show the audio waveform and the labels. Set `amplitude` to whatever
-loudness or score your detector actually decides on:
+**Required.** Every detector emits a frame about 20 times per second (at least
+5 per second of audio; the contract tests check this). Frames are not scored.
+They drive the live level stream (the mandala's motion and glow, the breath
+curve) and the envelope row of the evaluation plots. How you build the
+envelope is up to you, and each detector can do it differently.
 
 ```python
-Frame(t=now, level=0..~1, raw=loudness, amplitude=loudness,
-      active=is_breath_sound_present, speech=False,
-      on_thr=None, off_thr=None)       # thresholds are optional
+Frame(t=now, level=0..~1, amplitude=envelope_value, active=is_breath_sound_present,
+      speech=False, on_thr=None, off_thr=None)
 ```
+
+| Field | Required | Meaning |
+|---|---|---|
+| `t` | yes | Audio time of the sample in seconds (use `now`). Must not go backwards |
+| `amplitude` | yes | The signal your detector bases its decisions on, in your own units (a finite number, 0 or more). It is what the plots draw, and the loudest value seen while `active` becomes the phase's peak on events if you don't report one |
+| `level` | yes | **Normalised** activity for pacing and visuals: 0 = silence, about 1 = a typical peak for the current phase (it may go above 1). `mandala.html` sets its speed and glow from this, so don't put raw loudness here; the energy detector scales each phase to its own typical peak |
+| `active` | yes | `True` while breath sound is present right now |
+| `speech` | no | `True` while a speech gate is suppressing detection (default `False`) |
+| `on_thr`, `off_thr` | no | Your detection thresholds in `amplitude` units, drawn on the plots if given |
+
+There is no separate "raw" loudness field; `amplitude` is it.
 
 ## Parameters
 
@@ -168,7 +179,7 @@ in the run log. Threshold sweeps become one command per value.
 * `python -m unittest discover -s breath/tests -v` runs the contract tests on
   every registered detector. They check: required attributes, well-formed
   outputs (valid states, `frm` not after `emitted_at`, emission times not
-  going backwards), causality, determinism, and that `command()` returns a
+  going backwards), frames (rate, fields, valid numbers), causality, determinism, and that `command()` returns a
   list.
 * `python breath/evaluation/replay.py --audio rec.wav --detector mine` saves a
   run log you can inspect (one JSON object per line).
@@ -181,7 +192,7 @@ in the run log. Threshold sweeps become one command per value.
   a file. Events and the CSV work for any detector. If you don't supply
   `segment` stats on your `end` assertions, event durations and amplitudes are
   worked out from your assertion times and your frames' `amplitude`. The browser
-  pages work best when you also emit frames.
+  pages need your frames for the level stream.
 * **Not covered by tests:** live microphone mode (keyboard, WebSocket,
   console meter) can only be checked by running it.
 * **Labelling.** The energy detector names phases with a separate labeller

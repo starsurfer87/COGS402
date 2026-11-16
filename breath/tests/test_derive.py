@@ -22,7 +22,7 @@ def A(emitted, frm, state, kind, **kw):
 
 
 def F(t, amp, active=True):
-    return Frame(t=t, level=0.5, raw=amp, amplitude=amp, active=active, speech=False)
+    return Frame(t=t, level=0.5, amplitude=amp, active=active, speech=False)
 
 
 def names(events):
@@ -47,11 +47,12 @@ class TestDerive(unittest.TestCase):
         self.assertEqual((end["duration_s"], end["amplitude"]), (2.0, 0.004))
         self.assertEqual(start["id"], end["id"])
 
-    def test_detector_supplied_stats_win_over_the_fallback(self):
-        outs = [A(1.0, 1.0, "inhale", "start"),
+    def test_detector_peak_wins_but_duration_is_never_overridden(self):
+        outs = [A(1.0, 1.0, "inhale", "start"), F(2.0, 0.003),
                 A(4.0, 3.5, "none", "end", segment={"duration_s": 9.0, "peak": 0.5})]
         end = self.events(outs)[1]
-        self.assertEqual((end["duration_s"], end["amplitude"]), (9.0, 0.5))
+        self.assertEqual(end["amplitude"], 0.5)        # the detector's peak beats the frames'
+        self.assertEqual(end["duration_s"], 2.5)       # 3.5 - 1.0, not the 9.0 it sent
 
     def test_hold_has_its_own_start_and_end(self):
         outs = [A(1.0, 1.0, "inhale", "start"), A(3.0, 2.8, "none", "end"),
@@ -89,9 +90,9 @@ class TestDerive(unittest.TestCase):
 
     def test_cycle_end_has_cycle_duration_peak_amplitude_and_the_cycle_start_id(self):
         outs = [A(1.0, 1.0, "inhale", "start"),
-                A(2.0, 2.0, "none", "end", segment={"duration_s": 1.0, "peak": 0.001}),
+                A(2.0, 2.0, "none", "end", segment={"peak": 0.001}),
                 A(3.0, 3.0, "exhale", "start"),
-                A(5.0, 5.0, "none", "end", segment={"duration_s": 2.0, "peak": 0.004}),
+                A(5.0, 5.0, "none", "end", segment={"peak": 0.004}),
                 A(7.0, 7.0, "inhale", "start")]
         ev = self.events(outs, t0=100.0)
         self.assertEqual(names(ev), ["inhale", "inhale_end", "exhale", "exhale_end",
@@ -106,7 +107,7 @@ class TestDerive(unittest.TestCase):
     def test_correction_keeps_the_phase_id_and_relabels_the_end(self):
         outs = [A(1.0, 1.0, "inhale", "start"),
                 A(2.0, 2.0, "exhale", "flip", corrected="auto"),     # announced before the end
-                A(2.0, 2.0, "none", "end", segment={"duration_s": 1.0, "peak": 0.002})]
+                A(2.0, 2.0, "none", "end", segment={"peak": 0.002})]
         ev = self.events(outs)
         self.assertEqual(names(ev), ["inhale", "exhale", "exhale_end"])
         self.assertEqual(ev[1]["corrected"], "auto")

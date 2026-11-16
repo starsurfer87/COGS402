@@ -41,8 +41,9 @@ class Assertion:
     to: Optional[float] = None   # None = until a later assertion overwrites it
     corrected: Optional[str] = None   # "auto" | "manual" | "sync" for flips
     # Only on kind "end": measurements of the segment this assertion ENDS,
-    # {"duration_s": sound length, "peak": loudest level}. Both optional; the
-    # derive layer works them out from assertion times and frames if absent.
+    # {"peak": loudest level}, optional (derive falls back to the loudest frame
+    # amplitude). The duration is not a detector input: derive always computes
+    # it as end.frm - start.frm, so any "duration_s" given here is ignored.
     segment: Optional[dict] = None
 
     def to_dict(self) -> dict:
@@ -64,17 +65,25 @@ class PhaseHint:
 
 @dataclass
 class Frame:
+    """About 20 Hz diagnostic sample. Every detector must emit these.
+
+    t          audio time of the sample, seconds
+    amplitude  the signal the detector bases its decisions on (its own
+               envelope, in its own units)
+    level      0 = silence, ~1 = a typical peak for the current phase
+    active     breath sound is present right now
+    speech, on_thr, off_thr are optional extras.
+    """
     t: float
     level: float
-    raw: float
     amplitude: float
     active: bool
-    speech: bool
+    speech: bool = False
     on_thr: Optional[float] = None
     off_thr: Optional[float] = None
 
     def to_dict(self) -> dict:
         return {"type": "frame", "t": self.t, "level": self.level,
-                "raw": self.raw, "amplitude": self.amplitude,
+                "amplitude": self.amplitude,
                 "active": self.active, "speech": self.speech,
                 "on_thr": self.on_thr, "off_thr": self.off_thr}

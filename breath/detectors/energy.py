@@ -447,14 +447,13 @@ class EnergyDetector:
             S.level_n = 0
             off_thr = S.floor * p.off_ratio
             # Each phase is scaled to its own typical peak, so quiet inhales
-            # still reach ~1; "raw" keeps the absolute loudness.
+            # still reach ~1; "amplitude" keeps the absolute loudness.
             ref = (S.ref_peak.get(S.phase)
                    or next(iter(S.ref_peak.values()), S.floor * p.on_ratio * 4))
             level = (smoothed - off_thr) / max(ref - off_thr, 1e-12)
             self._out.append(Frame(
                 t=now,
                 level=round(min(max(level, 0.0), 2.0), 3),
-                raw=round(smoothed, 7),
                 amplitude=round(smoothed, 6),
                 active=bool(S.active and not speech),
                 speech=bool(speech),

@@ -135,7 +135,7 @@ class Sinks:
         if self.osc:
             self.osc.send_message(
                 "/breath/level",
-                [msg["level"], msg["raw"], int(msg["active"]),
+                [msg["level"], msg["amplitude"], int(msg["active"]),
                  msg["phase"] or "", int(msg["held"])],
             )
 

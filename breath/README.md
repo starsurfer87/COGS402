@@ -277,7 +277,7 @@ sending `{"subscribe": "level"}` (both `mandala.html` and `breathcurve.html` do
 this on connect). Clients that don't subscribe get the discrete events only.
 
 ```json
-{"event": "level", "timestamp": 1774316602.25, "level": 0.82, "raw": 0.0031,
+{"event": "level", "timestamp": 1774316602.25, "level": 0.82,
  "amplitude": 0.0031, "on_thr": 0.0009, "off_thr": 0.00058,
  "active": true, "phase": "inhale", "held": false, "speech": false}
 ```
@@ -285,15 +285,14 @@ this on connect). Clients that don't subscribe get the discrete events only.
 | Field | Description |
 |---|---|
 | `level` | 0 = silence, ~1 = a typical peak *for the current phase* (inhales and exhales are each scaled to their own typical loudness, so quiet inhales still reach ~1). Clamped to 0–2 |
-| `raw` | Absolute smoothed envelope (un-normalised loudness) |
-| `amplitude` | Same envelope as `raw`, rounded to 6 decimals (the field `breathcurve.html` plots) |
+| `amplitude` | The detector's own envelope value, un-normalised, in the detector's units (the field `breathcurve.html` plots) |
 | `on_thr` / `off_thr` | Current detector thresholds (noise floor × `ON_RATIO` / `OFF_RATIO`): envelope above `on_thr` starts breath sound, below `off_thr` ends it |
 | `active` | Breath sound present right now |
 | `phase` | Current phase: `inhale`, `exhale`, or `null` before the first breath |
 | `held` | A hold has been detected |
 | `speech` | Speech gate active |
 
-OSC address `/breath/level` with `[level, raw, active, phase, held]`.
+OSC address `/breath/level` with `[level, amplitude, active, phase, held]` (the second value was `raw` in earlier versions; it is the same number for the energy detector).
 
 This is the signal to use for continuous mappings, e.g. StreamDiffusion
 IPAdapter scale or guidance following the breath in real time.

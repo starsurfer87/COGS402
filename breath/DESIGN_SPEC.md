@@ -59,11 +59,12 @@ A detector is fed audio in chunks and returns **outputs**. Two kinds:
 - `corrected` (optional): `"auto"`, `"manual"` or `"sync"` when this
   assertion relabels something already announced (a flip). Absent for a new
   phase or hold. Used only for the legacy `corrected` field.
-- `segment` (optional, only on `kind: "end"`): `{"duration_s": x, "peak": y}`,
-  the detector's own measurements of the segment this assertion **ends**
-  (sound length and loudest level). Like every other field, it is about one
-  segment. If omitted, the shared layer works out the duration from assertion
-  times and the peak from the frame stream.
+- `segment` (optional, only on `kind: "end"`): `{"peak": y}`, the detector's
+  own measurement of the segment this assertion **ends** (its loudest level).
+  If omitted, the shared layer takes the peak from the frame stream. The
+  duration is never supplied by the detector: the shared layer always computes
+  it as `end.frm - start.frm`, so the event's `duration_s` always agrees with
+  the timeline that is scored. A `duration_s` key in `segment` is ignored.
   A phase that flows straight into the next one (no silence) still gets an
   `end` assertion, immediately before the next `start`; the later assertion
   overwrites it on the timeline.
@@ -85,14 +86,18 @@ messages) without putting a false state on the timeline.
 ### 2.2 Frame (diagnostic, never scored)
 
 ```json
-{"type": "frame", "t": 12.45, "level": 0.82, "raw": 0.0031,
+{"type": "frame", "t": 12.45, "level": 0.82, "amplitude": 0.0031,
  "active": true, "speech": false, "on_thr": 0.0009, "off_thr": 0.00058}
 ```
 
-About 20 Hz. `level`, `raw`, `active` and `speech` feed the browser pages and
-plots. `on_thr` / `off_thr` are optional (energy detector only). `phase` and
-`held` in the legacy level message are derived from the assertions, not
-supplied here.
+About 20 Hz. Every detector must emit frames (a contract test checks it).
+`t`, `amplitude`, `level` and `active` are required; `speech`, `on_thr` and
+`off_thr` are optional. `amplitude` is the signal the detector bases its
+decisions on, in its own units, so each detector can build its envelope its own
+way. `level` is that activity normalised to 0 = silence, about 1 = a typical
+peak for the current phase. They feed the browser pages and the evaluation
+plots. There is no separate "raw" field. `phase` and `held` in the level
+message are derived from the assertions, not supplied here.
 
 ---
 
@@ -217,8 +222,9 @@ event is about.**
 - `inhale` / `exhale` (`kind: start`): a phase began. No `duration_s` /
   `amplitude`. If a hold was in progress, `hold_*_end` is sent first.
 - `inhale_end` / `exhale_end` (`kind: end`, or implied by the next `start`):
-  the phase's `duration_s` and peak `amplitude`, from the assertion's
-  `segment` if given, else from assertion times and the frame stream. A
+  the phase's `duration_s` (always `end.frm - start.frm`) and peak
+  `amplitude`, from the assertion's `segment` if given, else from the frame
+  stream. A
   second `end` for the same segment (after a `resume`) re-sends it.
 - `hold_in` / `hold_out` (`kind: hold`): a hold began. `hold_*_end` follows
   when the next phase starts: its `duration_s`, no `amplitude`.
