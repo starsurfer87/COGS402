@@ -144,7 +144,11 @@ the phase for you. See [../EVENT_CHANGES.md](../EVENT_CHANGES.md).
 
 ### Frames
 
-Optional, but needed to see anything in the browser pages or plots:
+Optional, but recommended. They are needed to see anything in the browser pages,
+and they add an envelope row (the signal your detector bases its decisions on,
+plus any thresholds) to the evaluation plots. Without frames the plots still
+work and show the audio waveform and the labels. Set `amplitude` to whatever
+loudness or score your detector actually decides on:
 
 ```python
 Frame(t=now, level=0..~1, raw=loudness, amplitude=loudness,

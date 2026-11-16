@@ -12,6 +12,10 @@ Usage (from the breath/ folder):
 
 Run logs are written to data/logs/ (git-ignored) so they can be re-scored
 later with score.py, for example with a different --exclude-start.
+
+A plot of detected vs true labels over the audio (and the detector's envelope,
+if it emits frames) is saved for each detector to data/plots/ (see plot.py);
+pass --no-plot to skip it.
 """
 
 from __future__ import annotations
@@ -24,6 +28,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from detectors import accepts                                             # noqa: E402
+from evaluation.plot import (DEFAULT_PLOT_DIR, DEFAULT_WINDOW,            # noqa: E402
+                             load_plot_audio, plot_run)
 from evaluation.replay import parse_commands, parse_overrides, replay_file  # noqa: E402
 from evaluation.score import (_jsonable, format_comparison,                # noqa: E402
                               format_report, score_log)
@@ -46,6 +52,14 @@ def main():
     ap.add_argument("--log-dir", default=DEFAULT_LOG_DIR)
     ap.add_argument("--json", help="write all scores to this JSON file")
     ap.add_argument("--no-confusion", action="store_true")
+    ap.add_argument("--no-plot", action="store_true",
+                    help="do not save the detected-vs-true plots")
+    ap.add_argument("--plot-dir", default=DEFAULT_PLOT_DIR,
+                    help="where to save plots (default data/plots/)")
+    ap.add_argument("--plot-window", type=float, default=DEFAULT_WINDOW, metavar="SECONDS",
+                    help="seconds per plot page (0 = whole recording on one page)")
+    ap.add_argument("--plot-gain", type=float, default=1.0,
+                    help="zoom the plotted waveform vertically (default 1)")
     args = ap.parse_args()
 
     detectors = args.detector or ["energy"]
@@ -56,6 +70,7 @@ def main():
 
     base = os.path.splitext(os.path.basename(args.audio))[0]
     results = []
+    plot_audio = None
     for name in detectors:
         mine = {k: v for k, v in overrides.items() if accepts(name, k)}
         skipped = sorted(set(overrides) - set(mine))
@@ -66,6 +81,13 @@ def main():
         print(f"[evaluate] replaying {args.audio} through {name} ...", file=sys.stderr)
         replay_file(args.audio, name, mine, commands, log_path)
         results.append(score_log(log_path, args.labels, args.exclude_start))
+        if not args.no_plot:
+            if plot_audio is None:             # decode once, shared by every detector's plot
+                plot_audio = load_plot_audio(log_path, args.audio)
+            out = os.path.join(args.plot_dir, f"{base}.{name}.png")
+            for p in plot_run(log_path, args.labels, out, args.exclude_start,
+                              args.plot_window, audio=plot_audio, gain=args.plot_gain):
+                print(f"[evaluate] wrote {p}", file=sys.stderr)
 
     for r in results:
         print(format_report(r, show_confusion=not args.no_confusion))

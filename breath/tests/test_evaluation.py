@@ -255,6 +255,32 @@ class TestEnergyReplay(unittest.TestCase):
         # its confirmation wait before it dares call it a hold
         self.assertTrue(1.0 < lat["latency_s"]["median"] < 3.0, lat)
 
+    def test_plot_is_written_and_paged(self):
+        from evaluation.plot import plot_run
+        from evaluation.replay import replay_file
+        wav = os.path.join(HERE, "data", "synthetic.wav")
+        labels = os.path.join(HERE, "data", "synthetic.labels.txt")
+        if not (os.path.exists(wav) and os.path.exists(labels)):
+            self.skipTest("run make_synthetic.py first")
+        with tempfile.TemporaryDirectory() as tmp:
+            log = os.path.join(tmp, "run.jsonl")
+            replay_file(wav, "energy", out_path=log)
+            one = plot_run(log, labels, os.path.join(tmp, "a.png"), 0.0, window=0)
+            self.assertEqual(len(one), 1)
+            self.assertGreater(os.path.getsize(one[0]), 1000)
+            paged = plot_run(log, labels, os.path.join(tmp, "b.png"), 0.0, window=10)
+            self.assertGreater(len(paged), 1)
+            bare = os.path.join(tmp, "bare.jsonl")
+            replay_file(wav, "energy", out_path=bare, frames=False)
+            # no frames in the log: the plot is still made (waveform, no envelope row)
+            no_env = plot_run(bare, labels, os.path.join(tmp, "c.png"), 0.0, window=0)
+            self.assertEqual(len(no_env), 1)
+            self.assertTrue(os.path.exists(no_env[0]))
+            # audio not found: still plots, without the waveform
+            gone = plot_run(bare, labels, os.path.join(tmp, "d.png"), 0.0, window=0,
+                            audio_path=os.path.join(tmp, "missing.wav"))
+            self.assertTrue(os.path.exists(gone[0]))
+
 
 if __name__ == "__main__":
     unittest.main()
