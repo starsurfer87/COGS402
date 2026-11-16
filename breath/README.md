@@ -133,6 +133,33 @@ Both pages can be open at the same time. Until breath.py connects, the page
 shows a simulated breath and the status indicator reads `SIMULATING`; the
 other status values are the same as for the mandala.
 
+---
+
+## Breath Simulator (simulate.py)
+
+Plays a simulated breath cycle (inhale → hold in → exhale → hold out) so you can
+test the browser visualizations without depending on the detector. It produces
+the same detector outputs as a real detector and runs them through the real
+`derive.py` and `sinks.py`, so the stdout JSON, CSV, WebSocket and OSC output
+has the same events, ids, durations, amplitudes, `bpm_rolling`, `cycle_end` and
+20 Hz `level` messages as `breath.py`.
+
+```
+python simulate.py                        # default breath, ~13 s per cycle
+python simulate.py --peak 1.5 --speed 2   # louder and twice as fast
+python simulate.py --hold-in-s 0 --cycles 5
+```
+
+Open the pages exactly as for `breath.py` (HTTP server + `http://localhost:3000/wave.html`).
+Don't run it at the same time as `breath.py` — both use WebSocket port 8765.
+
+Options: `--peak` (peak `level`; 1.0 = a typical breath), `--speed` (2.0 = twice
+as fast), `--inhale-s / --hold-in-s / --exhale-s / --hold-out-s` (durations at
+speed 1; 0 for a hold removes it), `--jitter` (random variation, e.g. 0.15),
+`--cycles N`, `--osc`, `--csv` (default `sim_log.csv`).
+
+Live keys in its terminal: ↑/↓ peak ±0.1, ←/→ speed ±0.1×, Space restarts at an inhale.
+
 **What's on the plot:**
 - Dashed lines: the detector's `on` and `off` thresholds (breath sound starts
   above `on` and ends below `off`).
@@ -589,6 +616,7 @@ derive.py          — turns detector output into events, BPM, cycle_end, level 
 sources.py         — audio file loading (WAV and ffmpeg formats), console helpers
 annotations.py     — label file format: parser and validator (shared by evaluation and labeling)
 sinks.py           — stdout / CSV / WebSocket / OSC outputs and the console meter
+simulate.py        — simulated breath source (same outputs as breath.py, for testing visualizations)
 evaluation/        — replay a recording through detectors and score them
 labeling/          — browser tool to record with key marks and edit label files
 tests/             — unit tests, golden-file check, synthetic test recording
