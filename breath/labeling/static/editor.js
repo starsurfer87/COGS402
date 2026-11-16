@@ -8,7 +8,8 @@ const NAMES = { inhale: "Inhale", exhale: "Exhale", hold_in: "Hold in", hold_out
 const MIN_LEN = 0.05;                       // shortest segment, seconds
 const EDGE_PX = 6, SNAP_PX = 8, DRAG_PX = 3;
 const RULER = 24, LANE_IGN = 22, LANE_MAIN = 52;
-const LIVE_WINDOW = 12;                     // seconds of waveform shown while recording
+const WHEEL_ZOOM = 0.002;                   // zoom per wheel pixel: a 100px notch changes the view by ~10%
+const LIVE_WINDOW = 12;                    // seconds of waveform shown while recording
 const MIN_PEAK = 0.01;                      // never amplify silence more than 100x
 const HEADROOM = 0.8;                       // editor: the loud peak reaches 80% of the height, so louder bits don't clip
 const DEFAULT_LIVE_GAIN = 8;                // live view: fixed gain (full height at 1/8 of full scale)
@@ -179,8 +180,13 @@ async function save() {
     setStatus(`Saved ${S.info.labels_file} (${S.segs.length} segments + ${S.holds.length} inferred holds` +
               ` + ${S.outer.length} ignored head/tail)`);
     updateButtons(); draw();
+    const b = $("saveBtn");                              // brief confirmation on the button itself
+    b.textContent = "Saved ✓"; b.classList.add("saved"); b.blur();
+    clearTimeout(saveFlash);
+    saveFlash = setTimeout(() => { b.textContent = "Save"; b.classList.remove("saved"); }, 1500);
   } catch (e) { showProblems([e.message, ...e.problems]); }
 }
+let saveFlash = null;
 
 /* ---------- view ---------- */
 function setView(t0, t1) {
@@ -454,6 +460,7 @@ window.addEventListener("mousemove", e => {
     let t = clamp(xt(x + d.dx), Math.max(0, S.view.t0), Math.min(dur(), S.view.t1));   // stays in view
     if (!d.noSnap) t = snapToEdges(t, snapT);
     S.playhead = t; draw(); renderStatus();
+    scrubTo(t);
   } else if (d.type === "pan") {
     const dt = -(x - d.x0) / W * (d.v0.t1 - d.v0.t0);
     setView(d.v0.t0 + dt, d.v0.t1 + dt);
@@ -492,6 +499,7 @@ window.addEventListener("mouseup", () => {
   const d = S.drag; if (!d) return;
   S.drag = null;
   if (d.type === "playhead") {
+    stopScrub();
     if (d.wasPlaying) play(S.playhead);                  // carry on playing from where it was dropped
   } else if (d.type === "pre-create") {                  // a click, not a drag
     S.sel = null; refreshPalette(); updateButtons();
@@ -510,20 +518,25 @@ cv.addEventListener("wheel", e => {
   e.preventDefault();
   const { x } = pos(e);
   if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) panBy((e.deltaX || e.deltaY) / W);
-  else zoomBy(e.deltaY > 0 ? 1.25 : 0.8, xt(x));
+  else {                                       // proportional to the scroll amount, so trackpads aren't over-sensitive
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+    zoomBy(Math.exp(clamp(dy, -150, 150) * WHEEL_ZOOM), xt(x));
+  }
 }, { passive: false });
 
 /* ---------- playback ---------- */
-function playPos() { return S.range.from + (S.audioCtx.currentTime - S.ctxStart); }
+const speed = () => clamp(parseFloat($("speed").value) || 1, 0.1, 4);
+function playPos() { return S.range.from + (S.audioCtx.currentTime - S.ctxStart) * S.range.rate; }
 
 function play(from, to) {
   if (!S.buffer) return;
   stopPlayback();
   S.audioCtx.resume();
   const src = S.audioCtx.createBufferSource();
-  src.buffer = S.buffer; src.connect(S.audioCtx.destination);
+  const rate = speed();
+  src.buffer = S.buffer; src.playbackRate.value = rate; src.connect(S.audioCtx.destination);
   S.src = src; S.playing = true; S.ctxStart = S.audioCtx.currentTime;
-  S.range = { from, to: to ?? dur(), sel: to != null ? S.sel : null };
+  S.range = { from, to: to ?? dur(), sel: to != null ? S.sel : null, rate };
   src.onended = () => {
     if (S.src !== src) return;
     const r = S.range;
@@ -543,6 +556,41 @@ function stopPlayback() {
   try { src.stop(); } catch (e) { /* already stopped */ }
   updateButtons(); draw();
 }
+/* Scrubbing: while the playhead is dragged, play a short grain of audio at its
+   position (restarted as it moves) so you can hear where you are. */
+const SCRUB_GRAIN = 0.15, SCRUB_EVERY_MS = 35;
+let scrubSrc = null, scrubLast = 0, scrubT = null;
+function scrubTo(t) {
+  if (!S.buffer || !S.audioCtx) return;
+  scrubT = t;
+  const now = performance.now();
+  if (now - scrubLast < SCRUB_EVERY_MS) return;
+  scrubLast = now;
+  stopScrub(0.01);
+  const ctx = S.audioCtx, at = ctx.currentTime;
+  ctx.resume();
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = S.buffer; src.connect(gain); gain.connect(ctx.destination);
+  const len = Math.min(SCRUB_GRAIN, dur() - t);
+  if (len <= 0.005) return;
+  gain.gain.setValueAtTime(0, at);                       // short fades avoid clicks
+  gain.gain.linearRampToValueAtTime(1, at + 0.01);
+  gain.gain.setValueAtTime(1, at + Math.max(0.01, len - 0.02));
+  gain.gain.linearRampToValueAtTime(0, at + len);
+  src.start(at, t, len);
+  scrubSrc = { src, gain };
+  src.onended = () => { if (scrubSrc && scrubSrc.src === src) scrubSrc = null; };
+}
+function stopScrub(fade = 0.02) {
+  if (!scrubSrc) return;
+  const { src, gain } = scrubSrc, at = S.audioCtx.currentTime;
+  scrubSrc = null;
+  try {
+    gain.gain.cancelScheduledValues(at); gain.gain.setValueAtTime(gain.gain.value, at);
+    gain.gain.linearRampToValueAtTime(0, at + fade); src.stop(at + fade);
+  } catch (e) { /* already stopped */ }
+}
+
 function seek(t) {
   S.playhead = t;
   if (S.playing) play(t); else { follow(); draw(); }
@@ -690,7 +738,11 @@ function updateButtons() {
   for (const id of ["zoomIn", "zoomOut", "zoomAll"]) $(id).disabled = !has;
 }
 
-$("playBtn").onclick = () => { togglePlay(); $("playBtn").blur(); };
+$("speed").addEventListener("change", () => {             // apply immediately if playing
+  $("speed").value = speed();
+  if (S.playing) { const r = S.range, t = clamp(playPos(), 0, dur()); play(t, r.sel !== null ? r.to : undefined); }
+});
+$("playBtn").onclick =() => { togglePlay(); $("playBtn").blur(); };
 $("undoBtn").onclick = undo; $("redoBtn").onclick = redo;
 $("delBtn").onclick = deleteSel; $("splitBtn").onclick = splitAtPlayhead; $("mergeBtn").onclick = mergeNext;
 $("saveBtn").onclick = save; $("recBtn").onclick = toggleRecording;

@@ -17,6 +17,7 @@
   </span>
   <span class="group">
     <button id="playBtn" title="Space">&#9654; Play</button>
+    <label title="Playback speed (0.1 to 4). Slower playback also lowers the pitch."><input id="speed" type="number" min="0.1" max="4" step="0.25" value="1">&times; speed</label>
     <label title="Loop the selected segment"><input id="loop" type="checkbox"> loop selection</label>
   </span>
   <span class="group" id="palette"></span>
@@ -48,7 +49,7 @@
     <b>Record:</b> hold <b>I</b> while inhaling and <b>E</b> while exhaling.
     <b>Edit:</b> drag in empty space to add a segment of the chosen label &middot; drag an edge or the body to adjust (Alt = no snapping)
     &middot; <b>I</b> / <b>E</b> / <b>X</b> (inhale / exhale / ignore) relabel the selection, or choose the label to draw &middot; <b>Del</b> delete &middot; <b>S</b> split &middot; <b>M</b> merge
-    &middot; click the waveform to place the red playhead, or drag it (it snaps to segment edges; Alt = no snapping)
+    &middot; click the waveform to place the red playhead, or drag it to scrub through the audio (it snaps to segment edges; Alt = no snapping)
     &middot; <b>Space</b> play &middot; <b>Enter</b> play selection &middot; wheel = zoom, Shift+wheel or &larr;/&rarr; = pan, drag the ruler to pan
     &middot; <b>Striped</b> segments are inferred and update as you edit: holds (long enough gaps between phases), and
     ignore for everything before the first and after the last inhale/exhale.

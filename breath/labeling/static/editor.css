@@ -23,6 +23,8 @@ button { font: inherit; color: var(--ink); background: var(--panel); border: 1px
   border-radius: 6px; padding: 4px 10px; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .45; cursor: default; }
+button:active:not(:disabled) { transform: translateY(1px); filter: brightness(.85); }
+button.primary.saved { background: #2e8b57; border-color: #2e8b57; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; margin-left: auto; }
 button.rec { color: #c4202f; }
 button.rec.on { background: #c4202f; border-color: #c4202f; color: #fff; }
