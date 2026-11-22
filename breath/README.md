@@ -385,6 +385,7 @@ BANDPASS_LOW           = 80      # Hz — filter low cut
 BANDPASS_HIGH          = 800     # Hz — filter high cut
 ENVELOPE_WINDOW_MS     = 200     # ms — rolling RMS window
 SMOOTH_WINDOW_MS       = 500     # ms — Hann smoothing window
+SPEECH_GATE_ENABLED    = False   # speech gate on/off (off by default)
 SPEECH_GATE_THRESHOLD  = 0.12655 # dRMS/dt — raise if breath triggers gate
 SPEECH_GATE_HOLDOFF_MS = 800     # ms — suppress after speech transient
 MIN_BREATH_DURATION_S  = 1.0     # s  — min time between two phase onsets
@@ -426,6 +427,12 @@ WS_PORT                = 8765
 | Labels flip back and forth on their own | Raise `FLIP_MIN_WRONG` / `VOTE_MARGIN`, or set `AUTO_FLIP = False` |
 | ASCII bar always empty | Lower `METER_SCALE` |
 | ASCII bar always full | Raise `METER_SCALE` |
+
+**Speech gate on/off:** The speech gate is optional and **disabled by default**
+(`speech_gate_enabled = False` in `EnergyParams`). While disabled, speech is
+never flagged or suppressed, and the threshold and holdoff settings have no
+effect. Enable it with `--param speech_gate_enabled=true` or by setting the
+field in `EnergyParams`.
 
 **Calibration:** Run `python breath.py --calibrate` to record 10 seconds of
 ambient silence and get a recommended `SPEECH_GATE_THRESHOLD` for your

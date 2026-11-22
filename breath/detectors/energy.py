@@ -37,7 +37,8 @@ class EnergyParams:
     bandpass_high: float = 800          # Hz
     envelope_window_ms: float = 200     # rolling RMS window
     smooth_window_ms: float = 500       # Hann smoothing over RMS chunks
-    speech_gate_threshold: float = 0.12655   # dRMS/dt; raise if breath trips the gate
+    speech_gate_enabled: bool = False     # False = never gate (speech never flagged)
+    speech_gate_threshold: float = 1.0   # dRMS/dt; raise if breath trips the gate
     speech_gate_holdoff_ms: float = 800
     min_breath_duration_s: float = 1.0  # min time between two phase onsets
     startup_mute_s: float = 2.5         # ignore events during mic settling
@@ -232,7 +233,7 @@ class EnergyDetector:
             f"bandpass={p.bandpass_low}-{p.bandpass_high} Hz  "
             f"env_window={p.envelope_window_ms} ms ({self._env_samps} smp)  "
             f"smooth={p.smooth_window_ms} ms ({self._smooth_n} chunks)  "
-            f"gate_thr={p.speech_gate_threshold}",
+            f"gate_thr={p.speech_gate_threshold if p.speech_gate_enabled else 'off'}",
             f"on/off={p.on_ratio}/{p.off_ratio}×floor  "
             f"min_phase={p.min_breath_duration_s}s  "
             f"hold_after={p.hold_min_s}s  startup_mute={p.startup_mute_s}s",
@@ -343,7 +344,9 @@ class EnergyDetector:
         drms    = abs(raw_rms - self._prev_rms)
         self._prev_rms = raw_rms
 
-        if drms > p.speech_gate_threshold:
+        if not p.speech_gate_enabled:
+            self._speech_hold = 0
+        elif drms > p.speech_gate_threshold:
             self._speech_hold = self._holdoff_n
         elif self._speech_hold > 0:
             self._speech_hold -= 1
