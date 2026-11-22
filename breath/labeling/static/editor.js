@@ -558,7 +558,9 @@ function stopPlayback() {
 }
 /* Scrubbing: while the playhead is dragged, play a short grain of audio at its
    position (restarted as it moves) so you can hear where you are. */
-const SCRUB_GRAIN = 0.15, SCRUB_EVERY_MS = 35;
+const SCRUB_GRAIN = 0.15, SCRUB_GRAIN_MIN = 0.05, SCRUB_GRAIN_ZOOM = 0.25, SCRUB_EVERY_MS = 35;
+// Grain length scales with the visible span (a fraction of it), so zooming in makes scrubbing more precise.
+const scrubGrain = () => clamp(span() * SCRUB_GRAIN_ZOOM, SCRUB_GRAIN_MIN, SCRUB_GRAIN);
 let scrubSrc = null, scrubLast = 0, scrubT = null;
 function scrubTo(t) {
   if (!S.buffer || !S.audioCtx) return;
@@ -571,13 +573,14 @@ function scrubTo(t) {
   ctx.resume();
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = S.buffer; src.connect(gain); gain.connect(ctx.destination);
-  const len = Math.min(SCRUB_GRAIN, dur() - t);
+  const len = Math.min(scrubGrain(), dur());
   if (len <= 0.005) return;
+  const from = clamp(t - len / 2, 0, dur() - len);       // centred on the playhead (shifted at the ends)
   gain.gain.setValueAtTime(0, at);                       // short fades avoid clicks
   gain.gain.linearRampToValueAtTime(1, at + 0.01);
   gain.gain.setValueAtTime(1, at + Math.max(0.01, len - 0.02));
   gain.gain.linearRampToValueAtTime(0, at + len);
-  src.start(at, t, len);
+  src.start(at, from, len);
   scrubSrc = { src, gain };
   src.onended = () => { if (scrubSrc && scrubSrc.src === src) scrubSrc = null; };
 }
