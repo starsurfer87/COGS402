@@ -532,9 +532,14 @@ function play(from, to) {
   if (!S.buffer) return;
   stopPlayback();
   S.audioCtx.resume();
-  const src = S.audioCtx.createBufferSource();
-  const rate = speed();
-  src.buffer = S.buffer; src.playbackRate.value = rate; src.connect(S.audioCtx.destination);
+  const rate = speed(), stretch = rate !== 1 && S.stretch;   // 1x plays the buffer directly; other speeds keep pitch
+  let src;
+  if (stretch) {
+    src = { id: ++S.playId, stop() { S.stretch.port.postMessage({ cmd: "stop" }); }, onended: null };
+  } else {
+    src = S.audioCtx.createBufferSource();
+    src.buffer = S.buffer; src.playbackRate.value = rate; src.connect(S.audioCtx.destination);
+  }
   S.src = src; S.playing = true; S.ctxStart = S.audioCtx.currentTime;
   S.range = { from, to: to ?? dur(), sel: to != null ? S.sel : null, rate };
   src.onended = () => {
@@ -545,8 +550,28 @@ function play(from, to) {
     if ($("loop").checked && s) { play(s.start, s.end); return; }
     S.playhead = r.to; updateButtons(); draw();
   };
-  if (to != null) src.start(0, from, Math.max(0.01, to - from)); else src.start(0, from);
+  if (stretch) S.stretch.port.postMessage({ cmd: "start", id: src.id, from, to: to ?? dur(), rate });
+  else if (to != null) src.start(0, from, Math.max(0.01, to - from)); else src.start(0, from);
   updateButtons(); requestAnimationFrame(tick);
+}
+/* Pitch-preserving speed change: a long-lived AudioWorklet (stretch-worklet.js) holds a copy of the audio. */
+S.playId = 0;
+async function setupStretch() {
+  S.stretch = null;
+  try {
+    const ctx = S.audioCtx;
+    if (!S.stretchNode) {
+      await ctx.audioWorklet.addModule("/static/stretch-worklet.js");
+      const node = new AudioWorkletNode(ctx, "stretch", { numberOfInputs: 0, outputChannelCount: [S.buffer.numberOfChannels] });
+      node.connect(ctx.destination);
+      node.port.onmessage = ({ data: m }) => { if (m.ended && S.src && S.src.id === m.id && S.src.onended) S.src.onended(); };
+      S.stretchNode = node;
+    }
+    const channels = [];
+    for (let c = 0; c < S.buffer.numberOfChannels; c++) channels.push(S.buffer.getChannelData(c).slice());
+    S.stretchNode.port.postMessage({ cmd: "load", channels }, channels.map(a => a.buffer));
+    S.stretch = S.stretchNode;
+  } catch (e) { console.warn("pitch-preserving playback unavailable; speed will change pitch", e); }
 }
 function stopPlayback() {
   if (!S.src) return;
@@ -767,6 +792,7 @@ async function loadRecording() {
   const buf = await (await fetch("/api/audio")).arrayBuffer();
   S.audioCtx = S.audioCtx || new AudioContext();
   S.buffer = await S.audioCtx.decodeAudioData(buf);
+  await setupStretch();
   const l = await api("/api/labels");
   S.segs = l.segments.map(s => ({ id: S.nextId++, start: s.start, end: s.end, label: s.label }));
   S.holds = l.holds; S.outer = l.outer;
