@@ -230,11 +230,17 @@ event is about.**
   when the next phase starts: its `duration_s`, no `amplitude`.
 - `flip` / `revise`: a label correction re-sends the segment's start event
   with the same `id` and `corrected`; `revise` relabels without an event.
-- `cycle_end`: just before an `inhale` that follows an `exhale`: `duration_s` =
-  time since the previous `inhale` event, `amplitude` = loudest phase peak in
-  the cycle, `id` of the inhale that began it.
-- `bpm_rolling`: from the last 10 `inhale` event times. Session-wide, on every
-  event.
+- `cycle_end`: just before an `inhale` that follows an `exhale` (a hold between
+  them does not matter): `duration_s` = time since the cycle's first `inhale`,
+  `amplitude` = loudest phase peak in the cycle, `id` of that first inhale. A
+  cycle starts at the first inhale after an exhale; an inhale that follows an
+  inhale (with or without a hold) continues the cycle, so patterns with two
+  inhales per cycle give one `cycle_end`.
+- `bpm_rolling`: cycles per minute, from the start times of the last 10 cycles.
+  Session-wide, on every event. Equal to the old inhale-based value whenever
+  inhales and exhales alternate and no label is corrected. Cycles are worked
+  out from a record of recent phases, so a label correction fixes the BPM and
+  every later `cycle_end`; a `cycle_end` already sent is not retracted.
 - Level message: frame fields plus derived `phase` (last inhale/exhale state)
   and `held` (current state is a hold). Sent only to subscribed clients.
 - CSV columns: `timestamp, event, duration_s, amplitude, bpm_rolling, id,

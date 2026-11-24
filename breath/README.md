@@ -264,15 +264,15 @@ event when the phase ends.
 | `inhale_end` / `exhale_end` | the breath sound ends, or the next phase begins without a pause | that phase: `duration_s` = sound length (from the estimated onset to the estimated end), `amplitude` = peak smoothed envelope |
 | `hold_in` / `hold_out` | silence after an inhale / exhale lasts longer than `HOLD_MIN_S` | the hold; no `duration_s` yet |
 | `hold_in_end` / `hold_out_end` | the next phase begins | that hold: `duration_s` (no `amplitude`) |
-| `cycle_end` | just before each `inhale` that completes an inhale→exhale cycle | the cycle: `duration_s` = inhale start to next inhale start (holds included), `amplitude` = loudest peak in it |
+| `cycle_end` | just before each `inhale` that follows an `exhale` (a hold in between does not matter) | the cycle: `duration_s` = first inhale of the cycle to the next cycle's first inhale (holds included), `amplitude` = loudest peak in it. Two inhales in a row, with or without a hold between, belong to one cycle |
 
 | Field | Description |
 |---|---|
 | `event` | one of the events above (plus `level`, see below — WebSocket/OSC only) |
 | `timestamp` | Unix timestamp (seconds; seconds-from-file-start with `--wav`) |
 | `duration_s`, `amplitude` | Only on `_end` and `cycle_end` events; absent (JSON) / blank (CSV) / 0.0 (OSC) on start events |
-| `bpm_rolling` | Rolling average breaths per minute (last 10 inhales). Session-wide, not about the event's phase |
-| `id` | Number identifying the phase or hold: its start event, its `_end` event(s) and any correction share it. `cycle_end` carries the `id` of the inhale that began the cycle |
+| `bpm_rolling` | Rolling average breath cycles per minute (from the start times of the last 10 cycles; a cycle starts at the first inhale after an exhale). Session-wide, not about the event's phase |
+| `id` | Number identifying the phase or hold: its start event, its `_end` event(s) and any correction share it. `cycle_end` carries the `id` of the first inhale of the cycle |
 | `corrected` | Only on label corrections: `"auto"`, `"manual"` or `"sync"` |
 
 When the labels are flipped (auto-correct, `F`, or a SPACE sync that changes the
@@ -283,6 +283,16 @@ too; OSC does not carry it. An automatic correction is announced just before
 the phase's `_end`, so that `_end` already has the corrected name; a manual or
 sync correction can come after the `_end` was sent, and the shared `id` shows
 which phase it relabels.
+
+A correction never delays a `cycle_end`, but it can leave one behind. An inhale
+that follows an exhale sends its `cycle_end` immediately, using the label it has
+at that moment. If that label is then corrected to an exhale, the `cycle_end`
+already sent cannot be taken back, but `bpm_rolling` is corrected from that
+event on, and the next real `cycle_end` is measured from the true cycle start
+with the same `id` (so a consumer that sees one `id` twice should keep the
+later one). If instead a correction turns a phase into an inhale that follows
+an exhale, its `cycle_end` is sent at the correction, just before the corrected
+`inhale` event.
 
 If the sound of a phase stops and restarts within the minimum breath length
 (`MIN_BREATH_DURATION_S`), it is still the same phase: a second `_end` with the

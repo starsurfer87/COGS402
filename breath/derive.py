@@ -36,13 +36,18 @@ class Derive:
         self.t0 = t0
         self.phase = None                       # last inhale/exhale seen
         self.held = False
-        self._inhale_ts = collections.deque(maxlen=10)   # for rolling BPM
         self._next_id = 1
-        self._phase = None      # {"id", "state", "frm", "open"}: latest phase
+        self._phase = None      # latest phase record (also the last item of _recs)
         self._hold = None       # {"id", "state", "frm"}: hold in progress
         self._peak = 0.0        # loudest frame amplitude in the phase (fallback)
-        self._cycle_peak = 0.0  # loudest phase peak since the cycle began
-        self._cycle_id = None   # id of the inhale that began the cycle
+        # Recent phases, oldest first. Cycles, BPM and cycle_end are worked out
+        # from these on demand, never kept as running counters, so a label
+        # correction (flip) fixes everything computed afterwards. Each record:
+        #   id, state (names the phase's events), label (what the cycle logic
+        #   sees: inhale/exhale, kept in step with corrections), frm, t (when
+        #   its start was announced), peak, open, cycle_end_sent
+        self._recs = collections.deque(maxlen=200)
+        self._base_prev = None  # label of the last record dropped off the front
 
     def feed(self, outputs: list) -> list[dict]:
         """Consume detector outputs in order; return the messages to send.
@@ -55,19 +60,63 @@ class Derive:
             if isinstance(o, Assertion):
                 self._assertion(o, msgs)
             elif isinstance(o, PhaseHint):
-                self.phase = o.phase
+                self._hint(o.phase)
             elif isinstance(o, Frame):
                 msgs.append(self._level(o))
         return msgs
 
     # ── helpers ───────────────────────────────────────────────────────────────
 
+    def _hint(self, phase: str) -> None:
+        """The detector says the last phase was `phase`, whatever it was called."""
+        self.phase = phase
+        if self._recs:
+            self._recs[-1]["label"] = phase
+        else:                       # nothing announced yet: remember the hint
+            self._recs.append({"id": None, "state": phase, "label": phase, "frm": None,
+                               "t": None, "peak": 0.0, "open": False, "cycle_end_sent": True})
+
+    def _cycles(self):
+        """(records, indices of the records that start a cycle).
+
+        A cycle starts at the first inhale after an exhale, or at the very
+        first inhale. An inhale that follows an inhale, with or without a hold
+        between them, continues the cycle.
+        """
+        recs = list(self._recs)
+        prev = self._base_prev
+        starts = []
+        for i, r in enumerate(recs):
+            if r["label"] == INHALE and prev != INHALE:
+                starts.append(i)
+            prev = r["label"]
+        return recs, starts
+
+    @staticmethod
+    def _peak_between(recs, i: int, j: int) -> float:
+        """Loudest phase peak among recs[i:j]."""
+        return max((r["peak"] for r in recs[i:j]), default=0.0)
+
     def _rolling_bpm(self) -> float:
-        ts = self._inhale_ts
+        """Cycles per minute over the last 10 cycle starts."""
+        recs, starts = self._cycles()
+        ts = [recs[i]["t"] for i in starts[-10:]]
         if len(ts) < 2:
             return 0.0
         diffs = [ts[i + 1] - ts[i] for i in range(len(ts) - 1)]
         return 60.0 / (sum(diffs) / len(diffs))
+
+    def _cycle_end_before(self, recs, starts, i: int, now: float):
+        """The cycle_end message for the inhale at recs[i] (or the one about to
+        be appended, if i == len(recs)), or None if it closes no cycle."""
+        prev_start = [s for s in starts if s < i]
+        prev = recs[i - 1] if i > 0 else None
+        if not prev_start or prev is None or prev["label"] != EXHALE:
+            return None
+        p = recs[prev_start[-1]]
+        t = recs[i]["t"] if i < len(recs) else now
+        return self._event("cycle_end", now, p["id"], t - p["t"],
+                           self._peak_between(recs, prev_start[-1], i))
 
     def _new_id(self) -> int:
         i = self._next_id
@@ -94,7 +143,7 @@ class Derive:
         dur = end_frm - seg["frm"]
         amp = stats["peak"] if "peak" in stats else self._peak
         seg["open"] = False
-        self._cycle_peak = max(self._cycle_peak, amp)
+        seg["peak"] = max(seg["peak"], amp)
         msgs.append(self._event(seg["state"] + "_end", now, seg["id"], dur, amp))
 
     def _end_hold(self, end_frm: float, now: float, msgs: list) -> None:
@@ -112,16 +161,22 @@ class Derive:
                 self._end_hold(a.frm, now, msgs)
             if self._phase is not None and self._phase["open"]:
                 self._end_phase(a.frm, now, None, msgs)   # detector sent no end
-            if a.state == INHALE:
-                if self.phase == EXHALE and self._inhale_ts:
-                    msgs.append(self._event("cycle_end", now, self._cycle_id,
-                                            now - self._inhale_ts[-1], self._cycle_peak))
-                self._inhale_ts.append(now)
-                self._cycle_peak = 0.0
+            # An inhale after an exhale closes the previous cycle right away
+            # (cycle_end), based on the label it has now. If that label is later
+            # corrected, the records are fixed, so BPM and later cycles stay right.
+            recs, starts = self._cycles()
+            prev = recs[-1]["label"] if recs else self._base_prev
+            cycle_end = (self._cycle_end_before(recs, starts, len(recs), now)
+                         if a.state == INHALE and prev != INHALE else None)
+            if cycle_end is not None:
+                msgs.append(cycle_end)
             seg_id = self._new_id()
-            self._phase = {"id": seg_id, "state": a.state, "frm": a.frm, "open": True}
-            if a.state == INHALE:
-                self._cycle_id = seg_id
+            self._phase = {"id": seg_id, "state": a.state, "label": a.state, "frm": a.frm,
+                           "t": now, "peak": 0.0, "open": True,
+                           "cycle_end_sent": cycle_end is not None}
+            if len(self._recs) == self._recs.maxlen:
+                self._base_prev = self._recs[0]["label"]
+            self._recs.append(self._phase)
             self._peak = 0.0
             msgs.append(self._event(a.state, now, seg_id))
             self.phase, self.held = a.state, False
@@ -143,6 +198,7 @@ class Derive:
         elif a.kind == "revise":
             if self._phase is not None:         # relabel the sound; no event
                 self._phase["state"] = a.state
+                self._phase["label"] = a.state
 
         elif a.kind == "flip":
             if a.state in (HOLD_IN, HOLD_OUT):
@@ -154,8 +210,27 @@ class Derive:
                 self.phase, self.held = a.state, False
             if seg is not None:
                 seg["state"] = a.state
+            if self._phase is not None:         # a held phase is the latest phase too
+                self._phase["label"] = self.phase
+                self._late_cycle_end(now, msgs)
             msgs.append({**self._event(a.state, now, seg["id"] if seg else None),
                          "corrected": a.corrected})
+
+    def _late_cycle_end(self, now: float, msgs: list) -> None:
+        """A correction turned the latest phase into an inhale that follows an
+        exhale, so it begins a cycle: send the cycle_end it missed at its start
+        (measured to when that inhale really started, not to now)."""
+        rec = self._phase
+        if rec["label"] != INHALE or rec["cycle_end_sent"]:
+            return
+        recs, starts = self._cycles()
+        i = len(recs) - 1
+        if recs[i] is not rec or i not in starts:
+            return
+        cycle_end = self._cycle_end_before(recs, starts, i, now)
+        if cycle_end is not None:
+            rec["cycle_end_sent"] = True
+            msgs.append(cycle_end)
 
     def _level(self, f: Frame) -> dict:
         if f.active and f.amplitude > self._peak:

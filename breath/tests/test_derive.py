@@ -104,6 +104,140 @@ class TestDerive(unittest.TestCase):
         self.assertEqual(ev[0]["timestamp"], 101.0)
         self.assertAlmostEqual(ev[5]["bpm_rolling"], 10.0)   # 60 s / 6 s
 
+    def test_cycle_end_fires_when_a_hold_out_gives_way_to_an_inhale(self):
+        # inhale -> exhale -> hold_out -> inhale: the hold is inside the cycle
+        outs = [A(1.0, 1.0, "inhale", "start"),
+                A(2.0, 2.0, "none", "end", segment={"peak": 0.001}),
+                A(3.0, 3.0, "exhale", "start"),
+                A(5.0, 5.0, "none", "end", segment={"peak": 0.004}),
+                A(6.5, 5.0, "hold_out", "hold"),
+                A(9.0, 9.0, "inhale", "start")]
+        ev = self.events(outs)
+        self.assertEqual(names(ev), ["inhale", "inhale_end", "exhale", "exhale_end",
+                                     "hold_out", "hold_out_end", "cycle_end", "inhale"])
+        cyc = ev[6]
+        self.assertEqual(cyc["duration_s"], 8.0)           # 1.0 -> 9.0, the hold included
+        self.assertEqual(cyc["amplitude"], 0.004)
+        self.assertEqual(cyc["id"], ev[0]["id"])
+        self.assertEqual(ev[5]["duration_s"], 4.0)          # the hold: 5.0 -> 9.0
+        self.assertNotIn("cycle_end", names(ev[:6]))        # not before the inhale arrives
+
+    def test_two_inhales_in_a_row_are_one_cycle(self):
+        # in in out in in out in: two cycles of 6 s, each with two inhales
+        outs = [A(0.0, 0.0, "inhale", "start"),
+                A(1.0, 1.0, "none", "end", segment={"peak": 0.009}),   # loudest, in the first inhale
+                A(1.5, 1.5, "inhale", "start"),
+                A(2.5, 2.5, "none", "end", segment={"peak": 0.002}),
+                A(3.0, 3.0, "exhale", "start"),
+                A(5.0, 5.0, "none", "end", segment={"peak": 0.004}),
+                A(6.0, 6.0, "inhale", "start"),
+                A(7.0, 7.0, "none", "end", segment={"peak": 0.003}),
+                A(7.5, 7.5, "inhale", "start"),
+                A(8.5, 8.5, "none", "end", segment={"peak": 0.002}),
+                A(9.0, 9.0, "exhale", "start"),
+                A(11.0, 11.0, "none", "end", segment={"peak": 0.004}),
+                A(12.0, 12.0, "inhale", "start")]
+        ev = self.events(outs)
+        cycles = [e for e in ev if e["event"] == "cycle_end"]
+        inhales = [e for e in ev if e["event"] == "inhale"]
+        self.assertEqual(len(cycles), 2)                    # one per exhale -> inhale, not per inhale
+        self.assertEqual([c["duration_s"] for c in cycles], [6.0, 6.0])   # from the cycle's FIRST inhale
+        self.assertEqual(cycles[0]["id"], inhales[0]["id"])
+        self.assertEqual(cycles[1]["id"], inhales[2]["id"])
+        self.assertEqual(cycles[0]["amplitude"], 0.009)     # the first inhale's peak is not lost
+        self.assertEqual(cycles[1]["amplitude"], 0.004)
+        # bpm counts cycles, not inhales: 6 s per cycle = 10 per minute
+        self.assertEqual(cycles[0]["bpm_rolling"], 0.0)     # only one cycle start so far
+        self.assertEqual([i["bpm_rolling"] for i in inhales], [0.0, 0.0, 10.0, 10.0, 10.0])
+
+    def test_hold_between_two_inhales_does_not_end_the_cycle(self):
+        # inhale -> hold_in -> inhale -> exhale -> hold_out -> inhale
+        outs = [A(1.0, 1.0, "inhale", "start"),
+                A(2.0, 2.0, "none", "end", segment={"peak": 0.005}),
+                A(3.0, 2.0, "hold_in", "hold"),
+                A(4.0, 4.0, "inhale", "start"),
+                A(5.0, 5.0, "none", "end", segment={"peak": 0.002}),
+                A(6.0, 6.0, "exhale", "start"),
+                A(8.0, 8.0, "none", "end", segment={"peak": 0.003}),
+                A(9.0, 8.0, "hold_out", "hold"),
+                A(11.0, 11.0, "inhale", "start")]
+        ev = self.events(outs)
+        self.assertEqual(names(ev), ["inhale", "inhale_end", "hold_in", "hold_in_end", "inhale",
+                                     "inhale_end", "exhale", "exhale_end", "hold_out",
+                                     "hold_out_end", "cycle_end", "inhale"])
+        cyc = ev[10]
+        self.assertEqual(cyc["duration_s"], 10.0)           # 1.0 -> 11.0
+        self.assertEqual(cyc["id"], ev[0]["id"])
+        self.assertEqual(cyc["amplitude"], 0.005)
+
+    def test_bpm_and_later_cycles_stay_right_after_a_flip_undoes_a_cycle_start(self):
+        # inhale, exhale, then an onset guessed as an inhale at 6 s that a flip
+        # at 6.2 s turns into a second exhale; the real next inhale is at 12 s
+        outs = [A(0.0, 0.0, "inhale", "start"), A(1.0, 1.0, "none", "end", segment={"peak": 0.001}),
+                A(3.0, 3.0, "exhale", "start"), A(5.0, 5.0, "none", "end", segment={"peak": 0.002}),
+                A(6.0, 6.0, "inhale", "start"),
+                A(6.2, 6.0, "exhale", "flip", corrected="auto"),
+                A(8.0, 8.0, "none", "end", segment={"peak": 0.003}),
+                A(12.0, 12.0, "inhale", "start")]
+        ev = self.events(outs)
+        cycles = [e for e in ev if e["event"] == "cycle_end"]
+        first_inhale_id = ev[0]["id"]
+        # the guess already sent a cycle_end at 6 s (events can't be taken back) ...
+        self.assertEqual([(c["timestamp"], c["duration_s"]) for c in cycles], [(6.0, 6.0), (12.0, 12.0)])
+        # ... but the later one is measured from the real cycle start and has the same id
+        self.assertEqual([c["id"] for c in cycles], [first_inhale_id, first_inhale_id])
+        self.assertEqual(cycles[1]["amplitude"], 0.003)
+        # the corrected phase is not a cycle start: 2 starts (0 s and 12 s) = 5 per minute, not 10
+        self.assertEqual(ev[-1]["event"], "inhale")
+        self.assertAlmostEqual(ev[-1]["bpm_rolling"], 5.0)
+        flip = [e for e in ev if e.get("corrected")][0]
+        self.assertEqual(flip["bpm_rolling"], 0.0)          # already corrected on the flip event
+
+    def test_a_flip_into_a_cycle_starting_inhale_sends_the_missed_cycle_end(self):
+        # inhale, exhale, then an onset guessed as an exhale at 6 s; a flip at
+        # 6.2 s says it was the next inhale
+        outs = [A(0.0, 0.0, "inhale", "start"), A(1.0, 1.0, "none", "end", segment={"peak": 0.004}),
+                A(3.0, 3.0, "exhale", "start"), A(5.0, 5.0, "none", "end", segment={"peak": 0.002}),
+                A(6.0, 6.0, "exhale", "start"),
+                A(6.2, 6.0, "inhale", "flip", corrected="auto")]
+        ev = self.events(outs)
+        self.assertEqual(names(ev)[-3:], ["exhale", "cycle_end", "inhale"])   # cycle_end just before the flip
+        cyc, flip = ev[-2], ev[-1]
+        self.assertEqual(cyc["duration_s"], 6.0)            # to when that inhale started (6.0), not the flip time
+        self.assertEqual(cyc["id"], ev[0]["id"])
+        self.assertEqual(cyc["amplitude"], 0.004)
+        self.assertEqual(flip["corrected"], "auto")
+        self.assertEqual(flip["id"], ev[-3]["id"])
+        self.assertAlmostEqual(flip["bpm_rolling"], 10.0)   # cycle starts at 0 s and 6 s
+
+    def test_a_second_flip_does_not_repeat_the_cycle_end(self):
+        outs = [A(0.0, 0.0, "inhale", "start"), A(3.0, 3.0, "exhale", "start"),
+                A(6.0, 6.0, "inhale", "start"),                         # cycle_end sent here
+                A(6.2, 6.0, "exhale", "flip", corrected="auto"),
+                A(6.5, 6.0, "inhale", "flip", corrected="manual")]      # back again
+        self.assertEqual(names(self.events(outs)).count("cycle_end"), 1)
+
+    def test_first_phase_flipped_to_exhale_is_not_a_cycle_start(self):
+        outs = [A(0.0, 0.0, "inhale", "start"), A(0.2, 0.0, "exhale", "flip", corrected="auto"),
+                A(1.0, 1.0, "none", "end"),
+                A(3.0, 3.0, "inhale", "start"), A(4.0, 4.0, "none", "end"),
+                A(6.0, 6.0, "exhale", "start"), A(7.0, 7.0, "none", "end"),
+                A(9.0, 9.0, "inhale", "start")]
+        ev = self.events(outs)
+        cycles = [e for e in ev if e["event"] == "cycle_end"]
+        self.assertEqual(len(cycles), 1)                    # none at 3 s: no earlier cycle to close
+        self.assertEqual((cycles[0]["timestamp"], cycles[0]["duration_s"]), (9.0, 6.0))
+        self.assertAlmostEqual(ev[-1]["bpm_rolling"], 10.0)
+
+    def test_a_phase_hint_relabels_the_last_phase_for_cycle_purposes(self):
+        # SPACE sync while silent: the phase called "inhale" was really an exhale
+        outs = [A(0.0, 0.0, "inhale", "start"), A(1.0, 1.0, "none", "end"),
+                PhaseHint(2.0, "exhale"),
+                A(3.0, 3.0, "inhale", "start")]
+        ev = self.events(outs)
+        self.assertEqual(names(ev), ["inhale", "inhale_end", "inhale"])   # no cycle_end: it began the first cycle
+        self.assertEqual(ev[1]["event"], "inhale_end")                    # event names are not rewritten
+
     def test_correction_keeps_the_phase_id_and_relabels_the_end(self):
         outs = [A(1.0, 1.0, "inhale", "start"),
                 A(2.0, 2.0, "exhale", "flip", corrected="auto"),     # announced before the end
@@ -128,11 +262,30 @@ class TestDerive(unittest.TestCase):
                 A(5.0, 2.0, "hold_out", "flip", corrected="manual"),
                 A(9.0, 8.9, "inhale", "start")]
         ev = self.events(outs)
-        # The held phase is now an exhale, so the next inhale completes a cycle.
+        # The held phase is now an exhale, and it was the only phase so far, so
+        # no cycle has started yet: the next inhale begins the first one.
         self.assertEqual(names(ev), ["inhale", "inhale_end", "hold_in", "hold_out",
-                                     "hold_out_end", "cycle_end", "inhale"])
+                                     "hold_out_end", "inhale"])
         self.assertEqual(ev[3]["id"], ev[2]["id"])
         self.assertEqual(ev[3]["corrected"], "manual")
+
+    def test_flip_of_a_held_phase_still_completes_the_cycle_it_belongs_to(self):
+        # a real cycle start at 0 s, then a phase that was called an inhale and held,
+        # and is corrected (hold and phase) to an exhale; the next inhale closes the cycle
+        outs = [A(0.0, 0.0, "inhale", "start"), A(1.0, 1.0, "none", "end", segment={"peak": 0.005}),
+                A(3.0, 3.0, "exhale", "start"),
+                A(4.0, 4.0, "inhale", "flip", corrected="auto"),     # a wrong correction ...
+                A(5.0, 5.0, "none", "end", segment={"peak": 0.002}),
+                A(6.6, 5.0, "hold_in", "hold"),
+                A(7.0, 3.0, "exhale", "revise", to=5.0),             # ... undone, with the hold
+                A(7.0, 5.0, "hold_out", "flip", corrected="manual"),
+                A(9.0, 8.9, "inhale", "start")]
+        ev = self.events(outs)
+        cycles = [e for e in ev if e["event"] == "cycle_end"]
+        self.assertEqual(len(cycles), 1)
+        self.assertEqual((cycles[0]["timestamp"], cycles[0]["duration_s"]), (9.0, 9.0))
+        self.assertEqual(cycles[0]["id"], ev[0]["id"])
+        self.assertEqual(names(ev)[-3:], ["hold_out_end", "cycle_end", "inhale"])
 
     def test_level_messages_track_phase_and_held(self):
         d = Derive()
