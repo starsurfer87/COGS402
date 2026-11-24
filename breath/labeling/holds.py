@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from annotations import IGNORE, Segment
 
-DEFAULT_HOLD_MIN = 0.3     # seconds of silence that make a hold
+DEFAULT_HOLD_MIN = 0.5     # seconds of silence that make a hold
 MIN_OUTSIDE = 0.05         # shorter stretches before/after the breathing are not worth an ignore
 HOLD_AFTER = {"inhale": "hold_in", "exhale": "hold_out"}
 HOLD_LABELS = tuple(HOLD_AFTER.values())

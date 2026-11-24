@@ -86,7 +86,7 @@ Only `inhale`, `exhale` and `ignore` are placed by hand. `hold_in` and
 for the draft made while recording and live while editing (the page asks the
 server, so the rule lives in one place):
 
-- A hold is a silence of at least `hold_min` seconds (default 0.3, editable
+- A hold is a silence of at least `hold_min` seconds (default 0.5, editable
   in the toolbar; `--hold-min` on the command line) between two phases. It
   starts when the preceding sound stops and ends when the next phase starts,
   so it touches both, as the spec requires.

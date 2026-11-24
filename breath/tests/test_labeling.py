@@ -158,10 +158,10 @@ class TestHolds(unittest.TestCase):
 
 
 class TestOutsideIgnores(unittest.TestCase):
-    def test_default_hold_minimum_is_0_3_seconds(self):
-        self.assertEqual(DEFAULT_HOLD_MIN, 0.3)
-        segs = [seg(1, 2, "inhale"), seg(2.35, 3, "exhale"), seg(3.2, 4, "inhale")]
-        self.assertEqual(tuples(derive_holds(segs)), [(2, 2.35, "hold_in")])   # 0.35 s counts, 0.2 s doesn't
+    def test_default_hold_minimum_is_0_5_seconds(self):
+        self.assertEqual(DEFAULT_HOLD_MIN, 0.5)
+        segs = [seg(1, 2, "inhale"), seg(2.6, 3, "exhale"), seg(3.4, 4, "inhale")]
+        self.assertEqual(tuples(derive_holds(segs)), [(2, 2.6, "hold_in")])    # 0.6 s counts, 0.4 s doesn't
 
     def test_everything_before_the_first_and_after_the_last_phase(self):
         segs = [seg(4, 6, "inhale"), seg(7, 9, "exhale"), seg(12, 14, "inhale")]
@@ -359,7 +359,7 @@ class TestSession(SessionCase):
 
     def test_hold_min_is_remembered_and_changes_the_result(self):
         s = Session(audio_path=self.wav)
-        self.assertEqual(s.hold_min, 0.3)                              # the default
+        self.assertEqual(s.hold_min, 0.5)                              # the default
         items = [{"start": 1, "end": 2, "label": "inhale"}, {"start": 3, "end": 4, "label": "exhale"}]
         self.assertEqual(s.set_labels(items, hold_min=0.5)["holds"][0]["label"], "hold_in")
         self.assertEqual(s.hold_min, 0.5)
@@ -518,7 +518,7 @@ class TestRecordingPipeline(unittest.TestCase):
         self.assertAlmostEqual(s.duration, 4.0, places=2)
         self.assertEqual(tuples(s.segs), [(0.8, 1.3, "inhale"), (1.8, 2.3, "exhale")])
         # everything before the first and after the last phase is ignored automatically,
-        # and the 0.5 s gap between the phases is a hold (default minimum 0.3 s)
+        # and the 0.5 s gap between the phases is a hold (default minimum 0.5 s)
         self.assertEqual(tuples(s.outer), [(0.0, 0.8, "ignore"), (2.3, 4.0, "ignore")])
         self.assertEqual(tuples(s.holds), [(1.3, 1.8, "hold_in")])
         self.assertEqual(s.notice, "")
@@ -576,7 +576,7 @@ class TestRecordingPipeline(unittest.TestCase):
         self.assertEqual(s.notice, "")
 
     def test_stop_uses_the_pages_hold_length(self):
-        s = Session(record_name="take3", recordings_dir=self.tmp)           # default 0.3 s: a 0.5 s gap is a hold
+        s = Session(record_name="take3", recordings_dir=self.tmp)           # default 0.5 s: a 0.5 s gap is a hold
         s.start_recording()
         for label, down_ in (("inhale", True), ("inhale", False), ("exhale", True), ("exhale", False)):
             s.mark(label, down_)

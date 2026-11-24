@@ -551,7 +551,7 @@ fill most of its height, with some headroom, so quiet breathing is still easy
 to see.
 
 You only mark inhales and exhales. **Holds are inferred**: a silence of at
-least the "hold ≥" length (default 0.3 s, editable in the toolbar) between two
+least the "hold ≥" length (default 0.5 s, editable in the toolbar) between two
 phases becomes `hold_in` after an inhale or `hold_out` after an exhale, drawn
 striped, and it follows your edits. A gap that overlaps an `ignore` region is
 not a hold. **Everything before the first and after the last inhale/exhale is
