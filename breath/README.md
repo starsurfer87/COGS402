@@ -505,7 +505,11 @@ Registered detectors (`--detector NAME`):
 | Name | What it is |
 |---|---|
 | `energy` | The default: adaptive-threshold energy detector (the pipeline above) |
+| `band` | Low-latency two-band detector: 10 ms frames, low/high band energy in dB above a noise floor, inhale vs exhale named from the spectrum (alternation is only a soft prior), so double inhales, double exhales and fast breathing work. Onsets are announced after about 30 ms. Every latency / false-start setting is a parameter; see [BAND_DETECTOR_DESIGN.md](BAND_DETECTOR_DESIGN.md) |
 | `threshold` | A trivial fixed-level baseline and template; exhales only |
+
+`band` does not support the SPACE / `F` keys yet (it names phases from the
+spectrum). Try it with `python breath.py --detector band`.
 
 To write your own, see [detectors/README.md](detectors/README.md). The design
 and the definitions behind it are in [DESIGN_SPEC.md](DESIGN_SPEC.md).
@@ -535,6 +539,26 @@ Hold recognition latency is reported separately. `--exclude-start SECONDS`
 (default 10) drops the start of every recording for every detector. Run logs
 are saved in `data/logs/` (git-ignored) and can be rescored with
 `evaluation/score.py`.
+
+### Sweeping parameters (latency vs. false starts)
+
+`evaluation/sweep.py` runs a detector over a grid of parameter values on all the
+labelled recordings in `data/recordings/` and prints one table per group of
+recordings, so you can choose the compromise yourself (it does not pick a winner):
+
+```bash
+python evaluation/sweep.py --detector band \
+    --grid onset_confirm_frames=1,3,8 --grid on_db=6,8,10
+```
+
+Columns are segment F1 (strict and corrected timelines), false starts (`FP`,
+`spur`, `spur/min`), recognition latency per phase (`lat in` / `lat ex`),
+label corrections per 100 phases (`flip/100`) and hold scores. The headline
+table pools `--primary` recordings (default `set1_fm,set1_mm,set1_sm`); every
+other recording gets its own table. `--exclude-start` defaults to 3 s here
+(evaluate.py uses 10 s, which is most of a short fast-breathing file).
+`--per-recording` also prints each primary recording, `--json FILE` saves
+everything. Run logs go to `data/logs/sweep/`.
 
 ### Making labels (labeling tool)
 
@@ -627,17 +651,18 @@ speech. A natural extension of this system is:
 
 ```
 breath.py          — entry point: audio in -> detector -> events/level out
-detectors/         — swappable detectors (energy.py, example_threshold.py) + how-to README
+detectors/         — swappable detectors (energy.py, band.py, example_threshold.py) + how-to README
 core/model.py      — the data types detectors emit (assertions, frames)
 derive.py          — turns detector output into events, BPM, cycle_end, level messages
 sources.py         — audio file loading (WAV and ffmpeg formats), console helpers
 annotations.py     — label file format: parser and validator (shared by evaluation and labeling)
 sinks.py           — stdout / CSV / WebSocket / OSC outputs and the console meter
 simulate.py        — simulated breath source (same outputs as breath.py, for testing visualizations)
-evaluation/        — replay a recording through detectors and score them
+evaluation/        — replay a recording through detectors and score them; sweep.py compares parameter values
 labeling/          — browser tool to record with key marks and edit label files
 tests/             — unit tests, golden-file check, synthetic test recording
 DESIGN_SPEC.md     — design and metric definitions for the above
+BAND_DETECTOR_DESIGN.md — design and plan for the low-latency two-band "band" detector and the sweep tool
 mandala.html       — WebSocket-driven browser visualizer
 breathcurve.html   — live scrolling plot of breath loudness and detected phases
 environment.yml    — conda dependencies (choose the env name yourself)

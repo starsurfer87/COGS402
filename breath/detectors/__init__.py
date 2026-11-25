@@ -20,8 +20,14 @@ def _threshold(overrides: dict):
     return ThresholdDetector(_apply(ThresholdParams(), overrides))
 
 
+def _band(overrides: dict):
+    from detectors.band import BandDetector, BandParams
+    return BandDetector(_apply(BandParams(), overrides))
+
+
 DETECTORS = {
     "energy": _energy,
+    "band": _band,                 # low-latency two-band detector (BAND_DETECTOR_DESIGN.md)
     "threshold": _threshold,       # toy baseline / template
 }
 

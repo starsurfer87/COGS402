@@ -12,6 +12,7 @@ Reference implementations:
 |---|---|---|
 | [example_threshold.py](example_threshold.py) | about 60 lines | Start here. Shows the whole shape. Only finds exhales |
 | [energy.py](energy.py) | about 400 lines | The full detector: inhale/exhale labelling, holds, corrections |
+| [band.py](band.py) | about 400 lines | A low-latency detector that names phases from the spectrum and uses every assertion kind (`start`, `end`, `hold`, `resume`, `flip`); see [../BAND_DETECTOR_DESIGN.md](../BAND_DETECTOR_DESIGN.md) |
 
 ## Quick start
 
