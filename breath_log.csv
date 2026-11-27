@@ -1,6 +1,0 @@
-timestamp,event,duration_s,amplitude,bpm_rolling,id,corrected
-4.432,exhale,,,0.0,1,
-5.712,exhale_end,1.28,0.001434,0.0,1,
-6.816,exhale,,,0.0,2,
-9.136,exhale_end,2.32,0.003438,0.0,2,
-10.576,exhale,,,0.0,3,
