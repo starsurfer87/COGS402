@@ -57,3 +57,6 @@ desktop.ini
 
 # Breath detector evaluation run logs (regenerable from the audio)
 breath/data/logs/
+
+# Breath event log written by breath.py
+breath/breath_log.csv
