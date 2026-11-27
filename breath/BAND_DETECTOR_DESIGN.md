@@ -242,7 +242,11 @@ A few rows from `python evaluation/sweep.py --detector band --grid onset_confirm
 
 The latency changes little because confirmation is counted in 10 ms frames; most of the remaining latency is
 the time the envelope takes to cross the threshold. A higher `on_db` costs strict F1 (quiet inhales are found
-later or missed). Choosing the compromise is left to the user.
+later or missed).
+
+**Chosen by the user:** the bottom row, `onset_confirm_frames=8` and `on_db=12`, are now the defaults
+(`level_weight_db` stays 0). The "Results at the default settings" table above and the first four grid rows
+were measured with the earlier defaults (3 frames, 8 dB) and have not been re-run.
 
 ## Loudness as a second cue (`level_weight_db`, off by default)
 

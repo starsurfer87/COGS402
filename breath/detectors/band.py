@@ -13,7 +13,7 @@ that the spectral evidence can overrule (double inhales, double exhales).
           -> spectral label (+ soft order prior), flip if the guess was wrong
 
 Latency is the point of the design: an onset is announced after
-`onset_confirm_frames` frames (30 ms by default) and backdated by that long.
+`onset_confirm_frames` frames (80 ms by default) and backdated by that long.
 Every setting that trades latency against false starts is a field of
 BandParams, so `evaluation/sweep.py` can compare them on labelled recordings.
 
@@ -52,9 +52,9 @@ class BandParams:
     warmup_s: float = 0.2               # no events while the floor is set (median of this much signal)
     digital_silence_db: float = -85     # frames quieter than this are treated as digital zero
     floor_rise_db_per_s: float = 0.5    # how fast the floor may creep up
-    on_db: float = 8.0                  # envelope this far above the floor = sound
+    on_db: float = 12.0                 # envelope this far above the floor = sound
     off_db: float = 4.0                 # ... and below this = silence
-    onset_confirm_frames: int = 3       # frames above `on` before a phase starts
+    onset_confirm_frames: int = 8       # frames above `on` before a phase starts
     offset_confirm_frames: int = 5      # frames below `off` before it ends
     onset_lead_ms: float = 0.0          # extra backdating of an onset
     offset_lead_ms: float = 0.0         # extra backdating of an offset

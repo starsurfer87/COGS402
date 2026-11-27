@@ -98,8 +98,10 @@ class TestLabelling(unittest.TestCase):
 
     def test_a_wrong_first_guess_is_flipped_once_more_audio_arrives(self):
         # 40 ms of flat noise (looks like an inhale), then a low-heavy exhale
+        # (a short confirmation, so the guess is made before the exhale's character is audible;
+        # with the default 80 ms the detector hears the exhale first and guesses right)
         parts = [("in", 1.0, 0.04), ("ex", 1.04, 0.7)]
-        outs = run(scene(parts, 3.0))
+        outs = run(scene(parts, 3.0), onset_confirm_frames=3)
         start = of(outs, "start")[0]
         flips = of(outs, "flip")
         self.assertEqual(start.state, "inhale")
