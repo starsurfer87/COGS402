@@ -6,7 +6,8 @@
 <title>Breath shoreline</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg:#0a0a0b; --text:rgba(255,255,255,0.55); --live:#1D9E75; }
+  /* Same page background as shoreline_reeds.html: the scene's fills are translucent, so this sets their tone */
+  :root { --bg:#faf9f5; --text:rgba(31,30,29,0.55); --live:#1D9E75; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); cursor: none;
     font-family: system-ui, sans-serif; }
   canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
@@ -56,30 +57,40 @@
 
 <script>
 // ── Canvas setup ──────────────────────────────────────────────────────────────
+// Everything is drawn in design units: the canvas is scaled so the scene is always
+// DESIGN_H tall, and the design width Wd stretches to fit the screen's aspect ratio.
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-let W = 0, H = 0, sc = 1, RANGE = 0, NP = 160, dpr = 1;
-const DESIGN_W = 680, DESIGN_H = 240;   // original demo size: wave shape is defined in these units
+let W = 0, H = 0, sc = 1, Wd = 680, LW = 1, NP = 160, dpr = 1;
+const DESIGN_W = 680, DESIGN_H = 300;          // shoreline demo size
+const HY = 80, K = 110, Z0 = 1, KD = 0.004;    // horizon y, projection scale, depth model
 
 const P = [];
 function resize() {
   dpr = window.devicePixelRatio || 1;
   W = window.innerWidth; H = window.innerHeight;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  sc = H / DESIGN_H;                    // vertical scale of amplitude, foam, speckles
-  RANGE = H * 0.22;                     // max advance / retreat from the mid line
-  NP = Math.min(500, Math.round(160 * W / DESIGN_W));
+  sc = H / DESIGN_H;                    // px per design unit
+  Wd = W / sc;                          // design width that fills the screen
+  LW = Math.max(1, sc * 0.6) / sc;      // keeps strokes / speckles from getting fat on big screens
+  NP = Math.min(500, Math.round(160 * Wd / DESIGN_W));
   while (P.length < NP) { const q = {}; spawn(q, true); P.push(q); }
   P.length = NP;
+  buildReeds();
 }
 
 // ── Wave constants (former slider defaults) ────────────────────────────────────
 const N = 5, SEED = 3, FOAM_W = 14;
 // Tunables, adjustable from the debug overlay (D)
-const T = { rb: 1.5,    // ripple speed during a breath phase (rad/s)
-            rh: 0.35,   // ripple speed during a hold (rad/s)
-            amp: 20,    // wave amplitude (design units)
-            foam: 1 };  // foam width scale factor
+const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
+            rh: 0.35,     // ripple speed during a hold (rad/s)
+            amp: 20,      // wave amplitude A (design units)
+            foam: 1,      // foam width scale factor
+            range: 38,    // tide range: S swings +/-range (depth units; the demo animates +/-38)
+            sway: 1,      // reed sway
+            nz: 0.3,      // reed sway noise
+            ws: 1.1,      // reed sway speed omega (rad/s)
+            showFoam: true,
+            showReeds: true };
 
 // ── Breath state ───────────────────────────────────────────────────────────────
 let tide = 0.5;               // 0 = fully retreated, 1 = fully advanced
@@ -180,7 +191,7 @@ function handleEvent(evt) {
 
 // ── Wave ───────────────────────────────────────────────────────────────────────
 function hash(i, seed) { const v = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v); }
-// x is in design units (0..680) so the wavelength is the same at any screen width
+// x is in design units so the wavelength is the same at any screen width
 function wave(x) {
   let y = 0;
   for (let n = 0; n < N; n++) {
@@ -190,17 +201,22 @@ function wave(x) {
     const w = 0.6 + hash(n + 9, SEED) * 0.9;
     y += amp * Math.sin(k * x + phi + r * w * (n % 2 ? 1 : -1));
   }
-  return y * sc;
+  return y;
 }
 function foamNoise(x) {
   return 0.5 + 0.5 * (0.5 * Math.sin(0.09 * x + hash(20, SEED) * 6.28 + r * 0.7)
     + 0.3 * Math.sin(0.23 * x + hash(21, SEED) * 6.28 - r * 1.1)
     + 0.2 * Math.sin(0.51 * x + hash(22, SEED) * 6.28 + r * 1.7));
 }
+// ground point (u across, d = depth toward viewer) -> [screen x, screen y, scale]
+function proj(u, d) {
+  const z = Math.max(0.45, Z0 - d * KD), s = 1 / z;
+  return [Wd / 2 + (u - Wd / 2) * s, HY + K * s, s];
+}
 
 // ── Speckles ───────────────────────────────────────────────────────────────────
 function spawn(q, fresh) {
-  q.x = Math.random() * (W || DESIGN_W);
+  q.x = -Wd / 2 + Math.random() * 2 * Wd;
   q.life = fresh ? Math.random() : 0;
   q.rate = 0.15 + Math.random() * 0.35;
   q.f = Math.random() * 0.35;
@@ -211,54 +227,120 @@ function spawn(q, fresh) {
   q.rad = 0.8 + Math.random() * 2.2;
 }
 function step(dt, m) {
-  const xs = W / DESIGN_W;
   for (const q of P) {
     q.life += dt * q.rate * m;
     if (q.life >= 1) { spawn(q, false); continue; }
     q.f += dt * q.vf * m;
-    q.x += (q.vx + Math.sin(q.ph + q.life * q.wf * 6) * 18) * xs * dt * m;
-    q.x = (q.x + W) % W;
+    q.x += (q.vx + Math.sin(q.ph + q.life * q.wf * 6) * 18) * dt * m;
+    if (q.x < -Wd / 2) q.x += 2 * Wd;
+    if (q.x > 1.5 * Wd) q.x -= 2 * Wd;
+  }
+}
+
+// ── Reeds ──────────────────────────────────────────────────────────────────────
+// Clusters cover the same fraction of the width as the demo (150..530 of 680), with
+// more clusters on wider screens. Deterministic (hash), so a resize rebuilds the same scene.
+const CL = [];
+let reedClock = 0, wph = 0;
+function buildReeds() {
+  CL.length = 0;
+  const nc = Math.max(4, Math.round(12 * Wd / DESIGN_W));
+  for (let c = 0; c < nc; c++) {
+    const cl = { u: Wd * (150 + hash(c, 41) * 380) / DESIGN_W, d: 62 + hash(c, 42) * 50, blades: [] };
+    const nb = 6 + Math.floor(hash(c, 43) * 4);
+    for (let b = 0; b < nb; b++) {
+      const id = c * 20 + b;
+      cl.blades.push({ du: (hash(id, 51) - 0.5) * 20, dd: (hash(id, 52) - 0.5) * 8, L: 18 + hash(id, 53) * 20,
+        ph: hash(id, 54) * 6.283, wf: 0.9 + hash(id, 55) * 0.6, k: 25 + hash(id, 56) * 20, cd: 3 + hash(id, 57) * 2,
+        side: (hash(id, 58) - 0.5) * 0.3, tuft: hash(id, 59) < 0.55, col: hash(id, 60) < 0.5 ? '#639922' : '#3B6D11',
+        l: 0, v: 0, eps: hash(id, 61) * 2 - 1, amp: hash(id, 62) * 2 - 1 });
+    }
+    CL.push(cl);
+  }
+  CL.sort((a, b) => a.d - b.d);
+}
+function stepReeds(dt) {
+  reedClock += dt;
+  wph += dt * T.ws;
+  const sub = 3, h = dt / sub;
+  for (let s = 0; s < sub; s++) {
+    for (const cl of CL) for (const b of cl.blades) {
+      const common = Math.sin(wph + T.nz * 0.9 * b.eps);
+      const jitter = T.nz * 0.35 * Math.sin(reedClock * b.wf * 2.1 + b.ph);
+      const tgt = Math.max(-1, Math.min(1, T.sway * 0.6 * (1 + T.nz * 0.25 * b.amp) * (common + jitter)));
+      const acc = -b.k * (b.l - tgt) - b.cd * b.v;
+      b.v += acc * h; b.l += b.v * h;
+    }
+  }
+}
+function drawReeds() {
+  ctx.lineCap = 'round';
+  for (const cl of CL) {
+    for (const b of cl.blades) {
+      const u0 = cl.u + b.du, d0 = cl.d + b.dd;
+      const al = b.l * 0.6;
+      const sa = Math.sin(al), ca = Math.cos(al);
+      const base = proj(u0, d0);
+      const D = b.L * sa * 1.8;
+      const tipG = proj(u0 + b.side * b.L * Math.sin(wph * 0.8 + b.ph * 0.2), d0 + D);
+      const tx = tipG[0], ty = tipG[1] - b.L * ca * tipG[2];
+      const cG = proj(u0, d0 + D * 0.3);
+      const cx = cG[0] + b.side * b.L * 0.4 * cG[2], cy = cG[1] - b.L * 0.6 * Math.cos(al * 0.5) * cG[2];
+      ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty);
+      ctx.strokeStyle = b.col; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]); ctx.stroke();
+      if (b.tuft) {
+        ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 1.7 * tipG[2]), 0, 6.283);
+        ctx.fillStyle = '#854F0B'; ctx.fill();
+      }
+    }
   }
 }
 
 // ── Draw ───────────────────────────────────────────────────────────────────────
+function trace(pts, cont) {
+  pts.forEach((q, i) => (i || cont) ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+}
+function curS() { return (tide - 0.5) * 2 * T.range; }   // + = water advances toward the viewer
 function draw() {
-  const S = (tide - 0.5) * 2 * RANGE;       // + = water advances (down the screen)
-  const y0 = H * 0.5 + S;
-  const u = DESIGN_W / W;                    // pixel → design units
-  const fw = FOAM_W * T.foam * sc;
-  ctx.clearRect(0, 0, W, H);
+  const S = curS();
+  const fw = FOAM_W * T.foam;
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  ctx.clearRect(0, 0, Wd, DESIGN_H);
+  ctx.fillStyle = 'rgba(133,183,235,0.18)'; ctx.fillRect(0, 0, Wd, HY);                    // sky
+  ctx.fillStyle = 'rgba(186,117,23,0.28)'; ctx.fillRect(0, HY, Wd, DESIGN_H - HY);          // sand
 
-  const pts = [];
-  for (let x = 0; x <= W + 3; x += 3) pts.push([x, y0 + wave(x * u)]);
+  const edge = [], uu = [], dd = [];
+  for (let u = -Wd; u <= 2 * Wd; u += 4) {
+    const d = wave(u) + S;
+    edge.push(proj(u, d)); uu.push(u); dd.push(d);
+  }
+  ctx.beginPath(); ctx.moveTo(-3 * Wd, HY); trace(edge, true); ctx.lineTo(4 * Wd, HY); ctx.closePath();
+  ctx.fillStyle = 'rgba(55,138,221,0.35)'; ctx.fill();                                      // water
 
-  ctx.fillStyle = 'rgba(186,117,23,0.28)'; ctx.fillRect(0, 0, W, H);          // sand
-  ctx.beginPath(); ctx.moveTo(0, 0);
-  for (const q of pts) ctx.lineTo(q[0], q[1]);
-  ctx.lineTo(W + 3, 0); ctx.closePath();
-  ctx.fillStyle = 'rgba(55,138,221,0.35)'; ctx.fill();                       // water
+  if (T.showFoam) {
+    const boost = 1 + Math.max(-0.4, Math.min(1.2, vel * 0.35));
+    const inner = edge.map((q, i) => proj(uu[i], dd[i] - fw * boost * (0.35 + 0.9 * foamNoise(uu[i]))));
+    ctx.beginPath(); trace(inner, false);
+    for (let i = edge.length - 1; i >= 0; i--) ctx.lineTo(edge[i][0], edge[i][1]);
+    ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
 
-  // foam edge
-  const boost = 1 + Math.max(-0.4, Math.min(1.2, vel * 0.35));
-  const wid = x => fw * boost * (0.35 + 0.9 * foamNoise(x * u));
-  ctx.beginPath();
-  pts.forEach((q, i) => { const yy = q[1] - wid(q[0]); i ? ctx.lineTo(q[0], yy) : ctx.moveTo(q[0], yy); });
-  for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1]);
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
-
-  const range = fw * boost * 2.4 + 2 * sc;
-  for (const q of P) {
-    const base = y0 + wave(q.x * u);
-    const bob = Math.sin(q.ph + q.life * q.wf * 9) * 1.2 * sc;
-    const yy = base - 2 * sc - q.f * range + bob;
-    const a = Math.sin(Math.PI * q.life) * (0.85 - 0.4 * Math.min(1, q.f));
-    ctx.beginPath(); ctx.arc(q.x, yy, q.rad * Math.max(1, sc * 0.6), 0, 6.283);
-    ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, a).toFixed(2) + ')'; ctx.fill();
+    const range = fw * boost * 2.4 + 2;
+    for (const q of P) {
+      const bob = Math.sin(q.ph + q.life * q.wf * 9) * 1.2;
+      const d = wave(q.x) + S - 2 - q.f * range + bob;
+      const pr = proj(q.x, d);
+      if (pr[0] < -5 || pr[0] > Wd + 5) continue;
+      const a = Math.sin(Math.PI * q.life) * (0.85 - 0.4 * Math.min(1, q.f));
+      ctx.beginPath(); ctx.arc(pr[0], pr[1], Math.max(0.5, q.rad * pr[2]) * LW, 0, 6.283);
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, a).toFixed(2) + ')'; ctx.fill();
+    }
   }
 
-  ctx.beginPath();
-  pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
-  ctx.strokeStyle = '#378ADD'; ctx.lineWidth = 2.5 * Math.max(1, sc * 0.6); ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); trace(edge, false);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * LW; ctx.lineJoin = 'round'; ctx.stroke();
+  if (T.showReeds) drawReeds();
+  ctx.beginPath(); ctx.moveTo(0, HY); ctx.lineTo(Wd, HY);
+  ctx.strokeStyle = 'rgba(136,135,128,0.9)'; ctx.lineWidth = 1.5 * LW; ctx.stroke();       // horizon
 }
 
 // ── Debug overlay: breath readout, envelope plot, tuning sliders ───────────────
@@ -276,10 +358,15 @@ function setDebug(on) {
 setDebug(/[?&]debug\b/.test(location.search));
 
 // [key in T, label, min, max, step, decimals]
+const dbgSliders = document.getElementById('dbg-sliders');
 [['rb', 'Ripple speed, breath', 0, 5, 0.05, 2],
  ['rh', 'Ripple speed, hold', 0, 3, 0.05, 2],
- ['amp', 'Wave amplitude', 2, 60, 1, 0],
- ['foam', 'Foam scale', 0, 3, 0.05, 2]].forEach(([k, label, min, max, stepv, dec]) => {
+ ['amp', 'Wave amplitude A', 2, 60, 1, 0],
+ ['foam', 'Foam scale', 0, 3, 0.05, 2],
+ ['range', 'Tide range \u00b1S', 5, 50, 1, 0],
+ ['sway', 'Reed sway', 0, 2, 0.05, 2],
+ ['nz', 'Sway noise', 0, 1, 0.05, 2],
+ ['ws', 'Sway speed \u03c9', 0.3, 3, 0.1, 1]].forEach(([k, label, min, max, stepv, dec]) => {
   const lab = document.createElement('label');
   const val = document.createElement('b');
   const inp = document.createElement('input');
@@ -288,7 +375,16 @@ setDebug(/[?&]debug\b/.test(location.search));
   inp.addEventListener('input', () => { T[k] = +inp.value; show(); });
   show();
   lab.append(label, val, inp);
-  document.getElementById('dbg-sliders').appendChild(lab);
+  dbgSliders.appendChild(lab);
+});
+[['showFoam', 'Foam edge'], ['showReeds', 'Reeds']].forEach(([k, label]) => {
+  const lab = document.createElement('label');
+  const inp = document.createElement('input');
+  Object.assign(inp, { type: 'checkbox', checked: T[k] });
+  inp.style.marginRight = '6px';
+  inp.addEventListener('change', () => { T[k] = inp.checked; });
+  lab.append(inp, label);
+  dbgSliders.appendChild(lab);
 });
 
 function drawEnvelope(nowS) {
@@ -333,7 +429,7 @@ function updateOverlay(now) {
     pad('bpm', 9) + (lastBpm > 0 ? lastBpm.toFixed(1) : '—') + '\n' +
     pad('last dur', 9) + (lastPhaseDur > 0 ? lastPhaseDur.toFixed(1) + ' s' : '—') + '\n' +
     pad('level', 9) + (levelLive ? liveLevel.toFixed(2) + (liveActive ? '' : ' (idle)') : '—') + '\n' +
-    pad('tide', 9) + tide.toFixed(2) + '  speed ' + speed.toFixed(2) + '\n' +
+    pad('tide', 9) + tide.toFixed(2) + '  S ' + curS().toFixed(0) + '  speed ' + speed.toFixed(2) + '\n' +
     pad('ripple', 9) + rippleRate.toFixed(2) + ' rad/s\n' +
     pad('speckle', 9) + mo.toFixed(2) + '×';
   drawEnvelope(now / 1000);
@@ -375,12 +471,13 @@ function frame(now) {
   const moTarget = lastBpm > 0 ? Math.max(MO_MIN, Math.min(MO_MAX, lastBpm / BPM_REF)) : 1;
   mo += (moTarget - mo) * Math.min(1, dt * 2);
 
-  // foam boost from tide velocity (≈ old per-frame px units, smoothed)
-  const rawVel = dt > 0 ? (tide - prevTide) * 2 * RANGE / sc / dt / 60 : 0;
+  // foam boost from tide velocity (≈ demo's per-frame change in S, smoothed)
+  const rawVel = dt > 0 ? (tide - prevTide) * 2 * T.range / dt / 60 : 0;
   prevTide = tide;
   vel += (rawVel - vel) * Math.min(1, dt * 6);
 
   step(dt, mo);
+  stepReeds(dt);
   draw();
   if (dbgOn) updateOverlay(now);
   requestAnimationFrame(frame);
