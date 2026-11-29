@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speckle tuner</title>
+<!-- Temporary tool: tune how wave.html's foam speckles respond to bpm (5-100).
+     Uses the same speckle model and scene as wave.html (minus reeds). -->
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg:#faf9f5; --panel:#f0eee6; --text:#1f1e1d; --muted:#5f5e5a; --border:rgba(0,0,0,0.15);
+          --spd:#378ADD; --cnt:#D9822B; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; }
+  body { display: flex; }
+  #scene { flex: 1; position: relative; min-width: 0; }
+  #c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #panel { width: 320px; height: 100%; overflow-y: auto; padding: 14px 16px 24px; background: var(--panel);
+    border-left: 0.5px solid var(--border); font-size: 12px; }
+  h1 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .sub { color: var(--muted); margin-bottom: 10px; }
+  h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    margin: 16px 0 4px; }
+  label { display: block; margin-top: 8px; color: var(--muted); }
+  label b { float: right; font-weight: 500; color: var(--text); font-family: ui-monospace, monospace; }
+  input[type=range] { width: 100%; margin-top: 2px; }
+  .row { display: flex; gap: 12px; align-items: center; margin-top: 8px; color: var(--muted); }
+  .row label { margin: 0; display: flex; gap: 5px; align-items: center; }
+  #bpmBig { font-family: ui-monospace, monospace; font-size: 26px; font-weight: 600; color: var(--text); }
+  #plot { width: 100%; height: 150px; display: block; margin-top: 6px; background: #fff; border-radius: 6px;
+    border: 0.5px solid var(--border); }
+  .key { display: flex; gap: 14px; margin-top: 4px; color: var(--muted); }
+  .key i { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  #read { font-family: ui-monospace, monospace; white-space: pre; margin-top: 8px; line-height: 1.5; }
+  textarea { width: 100%; height: 150px; margin-top: 6px; font-family: ui-monospace, monospace; font-size: 11px;
+    padding: 6px; border: 0.5px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); resize: vertical; }
+  button { font: inherit; padding: 5px 12px; margin-top: 6px; border: 0.5px solid var(--border); border-radius: 6px;
+    background: #fff; color: var(--text); cursor: pointer; }
+  button:hover { background: #e8e6dd; }
+  .note { color: var(--muted); margin-top: 6px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<div id="scene"><canvas id="c"></canvas></div>
+<div id="panel">
+  <h1>Speckle tuner</h1>
+  <div class="sub">Foam speckle speed &amp; count vs breaths per minute</div>
+
+  <div id="bpmBig">12 bpm</div>
+  <label>BPM <b id="bpmV"></b><input type="range" id="bpm" min="5" max="100" step="1" value="12"></label>
+  <div class="row">
+    <label><input type="checkbox" id="sweep"> Sweep 5&ndash;100</label>
+    <label><input type="checkbox" id="metro"> Metronome</label>
+  </div>
+  <label>Metronome volume <b id="volV"></b><input type="range" id="vol" min="0" max="1" step="0.05" value="0.5"></label>
+  <label>Tide swing &plusmn;S (one in/out per beat) <b id="swingV"></b><input type="range" id="swing" min="0" max="150" step="1" value="40"></label>
+  <label>Sweep period (s) <b id="perV"></b><input type="range" id="per" min="10" max="180" step="5" value="60"></label>
+
+  <canvas id="plot"></canvas>
+  <div class="key"><span><i style="background:var(--spd)"></i>speed ×</span><span><i style="background:var(--cnt)"></i>count ×</span><span>| = current bpm</span></div>
+  <div id="read"></div>
+
+  <h2>Curve</h2>
+  <div class="row">
+    <label><input type="radio" name="curve" value="linear" checked> Linear (wave.html now)</label>
+  </div>
+  <div class="row">
+    <label><input type="radio" name="curve" value="power"> Power: base &times; (bpm/ref)<sup>gain</sup></label>
+  </div>
+  <div id="sliders"></div>
+
+  <h2>Export</h2>
+  <textarea id="out" readonly></textarea>
+  <button id="copy">Copy</button>
+  <div class="note">Paste this back to Claude to apply it to wave.html. The power curve needs a small code change there; linear works as-is.</div>
+</div>
+
+<script>
+// ── Tunables (same names as wave.html's T, plus the clamps and curve) ─────────
+const T = { bpmRef: 12, spdBase: 1, spdGain: 1, cntBase: 1, cntGain: 1, spkLife: 1,
+            spdMin: 0.1, spdMax: 5, cntMin: 0.05, cntMax: 4, smooth: 2, curve: 'linear' };
+const SLIDERS = [
+  ['Speed', [['bpmRef', 'Reference bpm', 4, 60, 0.5, 1],
+             ['spdBase', 'Speed at ref', 0, 3, 0.05, 2],
+             ['spdGain', 'Speed per bpm (gain)', 0, 3, 0.01, 2],
+             ['spdMin', 'Speed min (clamp)', 0, 2, 0.05, 2],
+             ['spdMax', 'Speed max (clamp)', 0.5, 15, 0.1, 1]]],
+  ['Count', [['cntBase', 'Count at ref', 0, 3, 0.05, 2],
+             ['cntGain', 'Count per bpm (gain)', 0, 3, 0.01, 2],
+             ['cntMin', 'Count min (clamp)', 0, 1, 0.01, 2],
+             ['cntMax', 'Count max (clamp)', 0.5, 10, 0.1, 1]]],
+  ['Other', [['spkLife', 'Speckle lifespan', 0.2, 5, 0.05, 2],
+             ['smooth', 'Response smoothing (1/s)', 0.2, 10, 0.1, 1]]],
+];
+const $ = id => document.getElementById(id);
+const slEl = $('sliders');
+for (const [title, list] of SLIDERS) {
+  const h = document.createElement('h2'); h.textContent = title; slEl.appendChild(h);
+  for (const [k, label, min, max, step, dec] of list) {
+    const lab = document.createElement('label'), val = document.createElement('b'), inp = document.createElement('input');
+    Object.assign(inp, { type: 'range', min, max, step, value: T[k] });
+    const show = () => { val.textContent = (+T[k]).toFixed(dec); };
+    inp.addEventListener('input', () => { T[k] = +inp.value; show(); changed(); });
+    show(); lab.append(label, val, inp); slEl.appendChild(lab);
+  }
+}
+document.querySelectorAll('input[name=curve]').forEach(r =>
+  r.addEventListener('change', () => { T.curve = r.value; changed(); }));
+
+// ── Model ────────────────────────────────────────────────────────────────────
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function factor(bpm, base, gain) {
+  const x = bpm / T.bpmRef;
+  return T.curve === 'power' ? base * Math.pow(x, gain) : base * (1 + gain * (x - 1));
+}
+const speedAt = bpm => clamp(factor(bpm, T.spdBase, T.spdGain), T.spdMin, T.spdMax);
+const countAt = bpm => clamp(factor(bpm, T.cntBase, T.cntGain), T.cntMin, T.cntMax);
+
+// ── Scene (same geometry as wave.html) ──────────────────────────────────────
+const cv = $('c'), ctx = cv.getContext('2d');
+const DESIGN_W = 680, DESIGN_H = 300, HY = 80, K = 110, Z0 = 1, KD = 0.004;
+const N = 5, SEED = 3, FOAM_W = 14, AMP = 20, P_CAP = 4000;
+let W = 0, H = 0, sc = 1, Wd = 680, LW = 1, NP = 160, dpr = 1, r = 0;
+const P = [];
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const b = $('scene').getBoundingClientRect(); W = b.width; H = b.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  sc = H / DESIGN_H; Wd = W / sc; LW = Math.max(1, sc * 0.6) / sc;
+  NP = Math.round(160 * Wd / DESIGN_W);
+  if (!P.length) for (let i = 0; i < NP; i++) { const q = {}; spawn(q, true); P.push(q); }
+}
+function hash(i, seed) { const v = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v); }
+function wave(x) {
+  let y = 0;
+  for (let n = 0; n < N; n++) {
+    const amp = AMP * Math.pow(0.55, n), k = 0.012 * Math.pow(1.8, n);
+    const phi = hash(n, SEED) * 6.283, w = 0.6 + hash(n + 9, SEED) * 0.9;
+    y += amp * Math.sin(k * x + phi + r * w * (n % 2 ? 1 : -1));
+  }
+  return y;
+}
+function foamNoise(x) {
+  return 0.5 + 0.5 * (0.5 * Math.sin(0.09 * x + hash(20, SEED) * 6.28 + r * 0.7)
+    + 0.3 * Math.sin(0.23 * x + hash(21, SEED) * 6.28 - r * 1.1)
+    + 0.2 * Math.sin(0.51 * x + hash(22, SEED) * 6.28 + r * 1.7));
+}
+function proj(u, d) { const z = Math.max(0.45, Z0 - d * KD), s = 1 / z; return [Wd / 2 + (u - Wd / 2) * s, HY + K * s, s]; }
+function spawn(q, fresh) {
+  q.x = -Wd / 2 + Math.random() * 2 * Wd; q.life = fresh ? Math.random() : 0;
+  q.rate = 0.15 + Math.random() * 0.35; q.f = Math.random() * 0.35; q.vf = 0.04 + Math.random() * 0.16;
+  q.vx = (Math.random() - 0.5) * 30; q.ph = Math.random() * 6.283; q.wf = 1 + Math.random() * 3;
+  q.rad = 0.8 + Math.random() * 2.2;
+}
+let mo = 1, dens = 1;
+function step(dt, m) {
+  const target = Math.min(P_CAP, Math.round(NP * dens));
+  for (let add = Math.min(20, target - P.length); add > 0; add--) { const q = {}; spawn(q, false); P.push(q); }
+  for (let i = P.length - 1; i >= 0; i--) {
+    const q = P[i];
+    q.life += dt * q.rate * m / T.spkLife;
+    if (q.life >= 1) { if (P.length > target) P.splice(i, 1); else spawn(q, false); continue; }
+    q.f += dt * q.vf * m;
+    q.x += (q.vx + Math.sin(q.ph + q.life * q.wf * 6) * 18) * dt * m;
+    if (q.x < -Wd / 2) q.x += 2 * Wd;
+    if (q.x > 1.5 * Wd) q.x -= 2 * Wd;
+  }
+}
+function trace(pts, cont) { pts.forEach((q, i) => (i || cont) ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); }
+let vel = 0;                     // smoothed tide velocity -> foam boost (as in wave.html)
+function draw(S) {
+  const fw = FOAM_W * (1 + Math.max(-0.4, Math.min(1.2, vel * 0.35)));
+  ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  ctx.clearRect(0, 0, Wd, DESIGN_H);
+  ctx.fillStyle = 'rgba(133,183,235,0.18)'; ctx.fillRect(0, 0, Wd, HY);
+  ctx.fillStyle = 'rgba(186,117,23,0.28)'; ctx.fillRect(0, HY, Wd, DESIGN_H - HY);
+  const edge = [], uu = [], dd = [];
+  for (let u = -Wd; u <= 2 * Wd; u += 4) { const d = wave(u) + S; edge.push(proj(u, d)); uu.push(u); dd.push(d); }
+  ctx.beginPath(); ctx.moveTo(-3 * Wd, HY); trace(edge, true); ctx.lineTo(4 * Wd, HY); ctx.closePath();
+  ctx.fillStyle = 'rgba(55,138,221,0.35)'; ctx.fill();
+  const inner = edge.map((q, i) => proj(uu[i], dd[i] - fw * (0.35 + 0.9 * foamNoise(uu[i]))));
+  ctx.beginPath(); trace(inner, false);
+  for (let i = edge.length - 1; i >= 0; i--) ctx.lineTo(edge[i][0], edge[i][1]);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
+  const range = fw * 2.4 + 2;
+  for (const q of P) {
+    const bob = Math.sin(q.ph + q.life * q.wf * 9) * 1.2;
+    const pr = proj(q.x, wave(q.x) + S - 2 - q.f * range + bob);
+    if (pr[0] < -5 || pr[0] > Wd + 5) continue;
+    const a = Math.sin(Math.PI * q.life) * (0.85 - 0.4 * Math.min(1, q.f));
+    ctx.beginPath(); ctx.arc(pr[0], pr[1], Math.max(0.5, q.rad * pr[2]) * LW, 0, 6.283);
+    ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, a).toFixed(2) + ')'; ctx.fill();
+  }
+  ctx.beginPath(); trace(edge, false);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * LW; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, HY); ctx.lineTo(Wd, HY);
+  ctx.strokeStyle = 'rgba(136,135,128,0.9)'; ctx.lineWidth = 1.5 * LW; ctx.stroke();
+}
+
+// ── Plot: speed × and count × over BMIN–BMAX bpm ────────────────────────────
+const pc = $('plot'), pctx = pc.getContext('2d');
+const BMIN = 5, BMAX = 100, TICKS = [5, 20, 40, 60, 80, 100];
+function drawPlot(bpm) {
+  const w = pc.clientWidth, h = pc.clientHeight, d = window.devicePixelRatio || 1;
+  pc.width = w * d; pc.height = h * d; pctx.setTransform(d, 0, 0, d, 0, 0);
+  const L = 28, R = 6, Tp = 8, B = 18;
+  let ymax = 1;
+  for (let b = BMIN; b <= BMAX; b += 2) ymax = Math.max(ymax, speedAt(b), countAt(b));
+  ymax = Math.ceil(ymax * 1.1);
+  const X = b => L + (b - BMIN) / (BMAX - BMIN) * (w - L - R);
+  const Y = v => h - B - v / ymax * (h - Tp - B);
+  pctx.font = '10px ui-monospace, monospace'; pctx.fillStyle = '#8a887f'; pctx.strokeStyle = 'rgba(0,0,0,0.08)'; pctx.lineWidth = 1;
+  for (const b of TICKS) {
+    pctx.beginPath(); pctx.moveTo(X(b), Tp); pctx.lineTo(X(b), h - B); pctx.stroke();
+    pctx.textAlign = 'center'; pctx.fillText(b, X(b), h - 5);
+  }
+  const ystep = ymax <= 4 ? 1 : ymax <= 10 ? 2 : 5;
+  for (let v = 0; v <= ymax; v += ystep) {
+    pctx.beginPath(); pctx.moveTo(L, Y(v)); pctx.lineTo(w - R, Y(v)); pctx.stroke();
+    pctx.textAlign = 'right'; pctx.fillText(v + '×', L - 4, Y(v) + 3);
+  }
+  pctx.strokeStyle = 'rgba(0,0,0,0.25)'; pctx.setLineDash([3, 3]);           // reference bpm
+  pctx.beginPath(); pctx.moveTo(X(T.bpmRef), Tp); pctx.lineTo(X(T.bpmRef), h - B); pctx.stroke(); pctx.setLineDash([]);
+  for (const [fn, col] of [[speedAt, '#378ADD'], [countAt, '#D9822B']]) {
+    pctx.strokeStyle = col; pctx.lineWidth = 2; pctx.beginPath();
+    for (let b = BMIN; b <= BMAX; b += 1) { b === BMIN ? pctx.moveTo(X(b), Y(fn(b))) : pctx.lineTo(X(b), Y(fn(b))); }
+    pctx.stroke();
+  }
+  pctx.strokeStyle = '#1f1e1d'; pctx.lineWidth = 1.5;                         // current bpm
+  pctx.beginPath(); pctx.moveTo(X(bpm), Tp); pctx.lineTo(X(bpm), h - B); pctx.stroke();
+}
+
+// ── Export ───────────────────────────────────────────────────────────────────
+function changed() {
+  const f = v => +(+v).toFixed(3);
+  $('out').value =
+`// Speckle settings for wave.html (curve: ${T.curve}${T.curve === 'power' ? ' - needs code change' : ''})
+// T defaults:
+bpmRef: ${f(T.bpmRef)}, spdBase: ${f(T.spdBase)}, spdGain: ${f(T.spdGain)},
+cntBase: ${f(T.cntBase)}, cntGain: ${f(T.cntGain)}, spkLife: ${f(T.spkLife)},
+// clamps (constants in wave.html):
+MO_MIN = ${f(T.spdMin)}, MO_MAX = ${f(T.spdMax)}, DENS_MIN = ${f(T.cntMin)}, DENS_MAX = ${f(T.cntMax)}
+// smoothing rate (wave.html uses 2): ${f(T.smooth)}
+// speed / count at ${TICKS.join(', ')} bpm:
+${TICKS.map(b => b + ': ' + speedAt(b).toFixed(2) + ' / ' + countAt(b).toFixed(2)).join('\n')}`;
+}
+$('copy').addEventListener('click', () => { navigator.clipboard?.writeText($('out').value); });
+
+// ── Metronome: one click per breath at the current bpm ──────────────────────
+// Web Audio look-ahead scheduler: a timer queues clicks slightly ahead on the audio
+// clock, so timing stays steady; a bpm change takes effect from the next click.
+let actx = null, nextClick = 0;
+const clicks = [];               // scheduled click times (audio clock), used to lock the tide to them
+function click(t) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = 1500;
+  const v = +$('vol').value;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(v, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+  o.connect(g).connect(actx.destination);
+  o.start(t); o.stop(t + 0.05);
+}
+$('metro').addEventListener('change', () => {
+  if (!$('metro').checked) return;
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+  nextClick = actx.currentTime + 0.05;
+});
+setInterval(() => {
+  if (!actx || !$('metro').checked) return;
+  if (nextClick < actx.currentTime) nextClick = actx.currentTime + 0.02;   // fell behind (tab was hidden)
+  while (nextClick < actx.currentTime + 0.1) {
+    click(nextClick);
+    const iv = 60 / +$('bpm').value;
+    clicks.push([nextClick, iv]);
+    nextClick += iv;
+  }
+  while (clicks.length > 2 && clicks[1][0] <= actx.currentTime) clicks.shift();
+}, 25);
+$('vol').addEventListener('input', () => { $('volV').textContent = (+$('vol').value).toFixed(2); });
+$('volV').textContent = (+$('vol').value).toFixed(2);
+
+// ── Main loop ────────────────────────────────────────────────────────────────
+const bpmIn = $('bpm'), perIn = $('per');
+let sweepT = 0, last = performance.now(), lastUi = 0, beatPh = 0, prevS = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if ($('sweep').checked) {
+    sweepT += dt;
+    const per = +perIn.value;
+    bpmIn.value = Math.round(BMIN + (BMAX - BMIN) * (0.5 - 0.5 * Math.cos(2 * Math.PI * sweepT / per)));
+  }
+  const bpm = +bpmIn.value;
+  mo += (speedAt(bpm) - mo) * Math.min(1, dt * T.smooth);
+  dens += (countAt(bpm) - dens) * Math.min(1, dt * T.smooth);
+  r += dt * 1.5;
+
+  // tide: one full in/out per beat. Water is fully out on each click (phase 0).
+  // With the metronome on, the phase comes from the audio clock so it stays locked to the clicks.
+  beatPh = (beatPh + dt * bpm / 60) % 1;
+  if (actx && $('metro').checked && clicks.length) {
+    const t = actx.currentTime - (actx.outputLatency || 0);
+    let c = null;
+    for (const k of clicks) if (k[0] <= t) c = k;
+    if (c) beatPh = Math.min(1, (t - c[0]) / c[1]);
+  }
+  const S = -(+$('swing').value) * Math.cos(2 * Math.PI * beatPh);
+  const rawVel = dt > 0 ? (S - prevS) / dt / 60 : 0;
+  prevS = S;
+  vel += (rawVel - vel) * Math.min(1, dt * 6);
+
+  step(dt, mo);
+  draw(S);
+  if (now - lastUi > 100) {
+    lastUi = now;
+    $('bpmBig').textContent = bpm + ' bpm'; $('bpmV').textContent = bpm; $('perV').textContent = perIn.value; $('swingV').textContent = $('swing').value;
+    $('read').textContent =
+      'target   speed ' + speedAt(bpm).toFixed(2) + '×  count ' + countAt(bpm).toFixed(2) + '×\n' +
+      'smoothed speed ' + mo.toFixed(2) + '×  count ' + dens.toFixed(2) + '×\n' +
+      'dots     ' + P.length + ' (base ' + NP + ')';
+    drawPlot(bpm);
+  }
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', resize);
+resize(); changed();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

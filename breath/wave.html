@@ -30,7 +30,8 @@
   body.dbg { cursor: auto; }
   #dbg { position: fixed; top: 16px; left: 16px; width: 264px; padding: 12px; z-index: 20; display: none;
     background: rgba(10,10,11,0.72); border: 0.5px solid rgba(255,255,255,0.18); border-radius: 10px;
-    font-family: ui-monospace, monospace; font-size: 11px; color: rgba(255,255,255,0.8); }
+    font-family: ui-monospace, monospace; font-size: 11px; color: rgba(255,255,255,0.8);
+    max-height: calc(100vh - 32px); overflow-y: auto; }
   body.dbg #dbg { display: block; }
   #dbg-text { white-space: pre; line-height: 1.55; margin-bottom: 8px; }
   #env { width: 240px; height: 80px; display: block; border-radius: 6px; background: rgba(255,255,255,0.04); }
@@ -38,6 +39,16 @@
   #dbg label { display: block; margin-top: 8px; color: rgba(255,255,255,0.6); }
   #dbg label b { float: right; font-weight: 400; color: #fff; }
   #dbg input[type=range] { width: 100%; margin-top: 2px; }
+  /* two-thumb range slider: two native sliders stacked in one cell, each clipped to its side
+     of the midpoint between the thumbs, so it looks like a normal slider with two handles */
+  #dbg .dual { display: grid; }
+  #dbg .dual input { grid-area: 1 / 1; }
+  #dbg .dual input.lo { direction: rtl; }   /* fill runs from its right edge to the thumb */
+  /* collapsible control sections */
+  #dbg details { border-top: 0.5px solid rgba(255,255,255,0.12); padding: 6px 0; }
+  #dbg details:last-child { border-bottom: 0.5px solid rgba(255,255,255,0.12); }
+  #dbg summary { cursor: pointer; color: rgba(255,255,255,0.85); user-select: none; }
+  #dbg details[open] { padding-bottom: 8px; }
   #dbg-note { margin-top: 10px; font-size: 10px; color: rgba(255,255,255,0.4); }
 </style>
 </head>
@@ -72,9 +83,8 @@ function resize() {
   sc = H / DESIGN_H;                    // px per design unit
   Wd = W / sc;                          // design width that fills the screen
   LW = Math.max(1, sc * 0.6) / sc;      // keeps strokes / speckles from getting fat on big screens
-  NP = Math.min(500, Math.round(160 * Wd / DESIGN_W));
-  while (P.length < NP) { const q = {}; spawn(q, true); P.push(q); }
-  P.length = NP;
+  NP = Math.round(160 * Wd / DESIGN_W);   // base speckle count at this width (scaled by dens)
+  if (!P.length) for (let i = 0; i < NP; i++) { const q = {}; spawn(q, true); P.push(q); }
   buildReeds();
 }
 
@@ -85,10 +95,20 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             rh: 0.35,     // ripple speed during a hold (rad/s)
             amp: 20,      // wave amplitude A (design units)
             foam: 1,      // foam width scale factor
-            range: 38,    // tide range: S swings +/-range (depth units; the demo animates +/-38)
+            sMin: -150,   // shoreline depth S at full exhale (tide 0)
+            sMax: 150,    // shoreline depth S at full inhale (tide 1); reeds sit at ~58..116
             sway: 1,      // reed sway
             nz: 0.3,      // reed sway noise
             ws: 1.1,      // reed sway speed omega (rad/s)
+            wdepth: 0.05, // water depth on reeds: surface height per unit of distance inside the shoreline
+            // speckle settings tuned in speckle_tuner.html (5-100 bpm)
+            bpmRef: 20,   // breaths/min at which speckles run at their base speed and count
+            spdBase: 1,   // speckle speed at the reference bpm
+            spdGain: 1.13, // how strongly speckle speed follows bpm (1 = proportional)
+            cntBase: 0.85, // speckle count at the reference bpm (1 = 160 per 680 design units of width)
+            cntGain: 1,   // how strongly speckle count follows bpm (1 = proportional)
+            spkLife: 0.55, // speckle lifespan multiplier (1 = 2-6.7 s each at base speed)
+            wclear: 0.15, // water transparency: opacity of the underwater part of the reeds (0 = hidden)
             showFoam: true,
             showReeds: true };
 
@@ -113,9 +133,11 @@ const SPEED_MIN = 0.25, SPEED_GAIN = 0.9, SPEED_MAX = 1.8;
 let r = 0, rippleF = 1;       // rippleF: smoothed 1 = breathing, 0 = hold
 let rippleRate = 0;           // current ripple speed, rad/s (T.rb / T.rh blended)
 
-// Speckle motion follows BPM (12 bpm ≈ 1.0)
-let mo = 1;
-const BPM_REF = 12, MO_MIN = 0.3, MO_MAX = 3;
+// Speckle speed and count follow BPM, relative to T.bpmRef (see the debug sliders):
+//   speed = spdBase * (1 + spdGain * (bpm/bpmRef - 1)),  count = cntBase * (1 + cntGain * (bpm/bpmRef - 1))
+// Before any BPM arrives both sit at their base values.
+let mo = 1, dens = 1;         // smoothed speed multiplier, smoothed count multiplier
+const MO_MIN = 0.6, MO_MAX = 4.2, DENS_MIN = 0.5, DENS_MAX = 3.5, P_CAP = 2000;
 
 let vel = 0, prevTide = 0.5;  // smoothed tide velocity for the foam boost
 
@@ -226,10 +248,18 @@ function spawn(q, fresh) {
   q.wf = 1 + Math.random() * 3;
   q.rad = 0.8 + Math.random() * 2.2;
 }
+// Speckle count changes smoothly: when there are too many, speckles that finish their
+// life are not respawned; when too few, new ones are born (life 0, so they fade in).
 function step(dt, m) {
-  for (const q of P) {
-    q.life += dt * q.rate * m;
-    if (q.life >= 1) { spawn(q, false); continue; }
+  const target = Math.min(P_CAP, Math.round(NP * dens));
+  for (let add = Math.min(20, target - P.length); add > 0; add--) { const q = {}; spawn(q, false); P.push(q); }
+  for (let i = P.length - 1; i >= 0; i--) {
+    const q = P[i];
+    q.life += dt * q.rate * m / T.spkLife;
+    if (q.life >= 1) {
+      if (P.length > target) P.splice(i, 1); else spawn(q, false);
+      continue;
+    }
     q.f += dt * q.vf * m;
     q.x += (q.vx + Math.sin(q.ph + q.life * q.wf * 6) * 18) * dt * m;
     if (q.x < -Wd / 2) q.x += 2 * Wd;
@@ -273,11 +303,15 @@ function stepReeds(dt) {
     }
   }
 }
-function drawReeds() {
+// S = current shoreline offset. A blade standing inside the water line is submerged:
+// the water surface sits h above its base, where h grows with how far it is from the shore
+// (a sloping beach). Below the surface the blade is drawn faint, as if seen through water.
+function drawReeds(S) {
   ctx.lineCap = 'round';
   for (const cl of CL) {
     for (const b of cl.blades) {
       const u0 = cl.u + b.du, d0 = cl.d + b.dd;
+      const h = Math.min(b.L * 0.7, Math.max(0, wave(u0) + S - d0) * T.wdepth);
       const al = b.l * 0.6;
       const sa = Math.sin(al), ca = Math.cos(al);
       const base = proj(u0, d0);
@@ -286,8 +320,14 @@ function drawReeds() {
       const tx = tipG[0], ty = tipG[1] - b.L * ca * tipG[2];
       const cG = proj(u0, d0 + D * 0.3);
       const cx = cG[0] + b.side * b.L * 0.4 * cG[2], cy = cG[1] - b.L * 0.6 * Math.cos(al * 0.5) * cG[2];
-      ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty);
-      ctx.strokeStyle = b.col; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]); ctx.stroke();
+      const blade = () => { ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke(); };
+      ctx.strokeStyle = b.col; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]);
+      if (h > 0) {
+        const wl = base[1] - h * base[2];               // water surface, screen y
+        ctx.save(); ctx.beginPath(); ctx.rect(-Wd, -1, 3 * Wd, wl + 1); ctx.clip(); blade(); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.rect(-Wd, wl, 3 * Wd, DESIGN_H); ctx.clip();
+        ctx.globalAlpha = T.wclear; blade(); ctx.restore();
+      } else blade();
       if (b.tuft) {
         ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 1.7 * tipG[2]), 0, 6.283);
         ctx.fillStyle = '#854F0B'; ctx.fill();
@@ -300,7 +340,7 @@ function drawReeds() {
 function trace(pts, cont) {
   pts.forEach((q, i) => (i || cont) ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
 }
-function curS() { return (tide - 0.5) * 2 * T.range; }   // + = water advances toward the viewer
+function curS() { return T.sMin + tide * (T.sMax - T.sMin); }   // + = water advances toward the viewer
 function draw() {
   const S = curS();
   const fw = FOAM_W * T.foam;
@@ -338,7 +378,7 @@ function draw() {
 
   ctx.beginPath(); trace(edge, false);
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * LW; ctx.lineJoin = 'round'; ctx.stroke();
-  if (T.showReeds) drawReeds();
+  if (T.showReeds) drawReeds(S);
   ctx.beginPath(); ctx.moveTo(0, HY); ctx.lineTo(Wd, HY);
   ctx.strokeStyle = 'rgba(136,135,128,0.9)'; ctx.lineWidth = 1.5 * LW; ctx.stroke();       // horizon
 }
@@ -357,16 +397,16 @@ function setDebug(on) {
 }
 setDebug(/[?&]debug\b/.test(location.search));
 
-// [key in T, label, min, max, step, decimals]
+// Controls are grouped into collapsible sections (<details>), all closed by default.
 const dbgSliders = document.getElementById('dbg-sliders');
-[['rb', 'Ripple speed, breath', 0, 5, 0.05, 2],
- ['rh', 'Ripple speed, hold', 0, 3, 0.05, 2],
- ['amp', 'Wave amplitude A', 2, 60, 1, 0],
- ['foam', 'Foam scale', 0, 3, 0.05, 2],
- ['range', 'Tide range \u00b1S', 5, 50, 1, 0],
- ['sway', 'Reed sway', 0, 2, 0.05, 2],
- ['nz', 'Sway noise', 0, 1, 0.05, 2],
- ['ws', 'Sway speed \u03c9', 0.3, 3, 0.1, 1]].forEach(([k, label, min, max, stepv, dec]) => {
+function addSection(title) {
+  const d = document.createElement('details');
+  const s = document.createElement('summary'); s.textContent = title;
+  d.appendChild(s); dbgSliders.appendChild(d);
+  return d;
+}
+// [key in T, label, min, max, step, decimals]
+function addSlider(parent, [k, label, min, max, stepv, dec]) {
   const lab = document.createElement('label');
   const val = document.createElement('b');
   const inp = document.createElement('input');
@@ -375,17 +415,82 @@ const dbgSliders = document.getElementById('dbg-sliders');
   inp.addEventListener('input', () => { T[k] = +inp.value; show(); });
   show();
   lab.append(label, val, inp);
-  dbgSliders.appendChild(lab);
-});
-[['showFoam', 'Foam edge'], ['showReeds', 'Reeds']].forEach(([k, label]) => {
+  parent.appendChild(lab);
+}
+function addCheck(parent, k, label) {
   const lab = document.createElement('label');
   const inp = document.createElement('input');
   Object.assign(inp, { type: 'checkbox', checked: T[k] });
   inp.style.marginRight = '6px';
   inp.addEventListener('change', () => { T[k] = inp.checked; });
   lab.append(inp, label);
-  dbgSliders.appendChild(lab);
-});
+  parent.appendChild(lab);
+}
+// Tide depth: one track, two thumbs (exhale = min, inhale = max). Built from two native
+// sliders so it looks like the others. The min slider is right-to-left (its value is
+// mirrored) so its fill runs inward; each slider is clipped to its side of the midpoint
+// between the thumbs, which shows blue between the thumbs and grey outside.
+// The thumbs are kept at least one thumb-width apart so neither ever gets clipped.
+function addTideDepth(parent) {
+  const LO = -150, HI = 150, THUMB = 16;   // THUMB: native thumb width in px (approx.)
+  const lab = document.createElement('label');
+  const val = document.createElement('b');
+  const wrap = document.createElement('div'); wrap.className = 'dual';
+  const mk = (cls, v) => { const i = document.createElement('input'); i.className = cls;
+    Object.assign(i, { type: 'range', min: LO, max: HI, step: 1, value: v }); return i; };
+  const lo = mk('lo', LO + HI - T.sMin), hi = mk('hi', T.sMax);   // lo is mirrored (rtl)
+  const gap = () => {
+    const w = wrap.clientWidth || 240;
+    return Math.ceil(THUMB / Math.max(1, w - THUMB) * (HI - LO));
+  };
+  const show = () => {
+    val.textContent = T.sMin + ' – ' + T.sMax;
+    const fm = ((T.sMin + T.sMax) / 2 - LO) / (HI - LO);
+    const x = 'calc(' + THUMB / 2 + 'px + ' + fm + ' * (100% - ' + THUMB + 'px))';
+    lo.style.clipPath = 'inset(0 calc(100% - ' + x + ') 0 0)';
+    hi.style.clipPath = 'inset(0 0 0 ' + x + ')';
+  };
+  lo.addEventListener('input', () => {
+    T.sMin = Math.min(LO + HI - +lo.value, T.sMax - gap());
+    lo.value = LO + HI - T.sMin; show();
+  });
+  hi.addEventListener('input', () => {
+    T.sMax = Math.max(+hi.value, T.sMin + gap());
+    hi.value = T.sMax; show();
+  });
+  wrap.append(lo, hi);
+  lab.append('Tide depth S', val, wrap);
+  parent.appendChild(lab);
+  show();
+}
+
+{
+  const tide = addSection('Tide & ripple');
+  addTideDepth(tide);
+  [['amp', 'Wave amplitude A', 2, 60, 1, 0],
+   ['rb', 'Ripple speed, breath', 0, 5, 0.05, 2],
+   ['rh', 'Ripple speed, hold', 0, 3, 0.05, 2]].forEach(s => addSlider(tide, s));
+
+  const foamSec = addSection('Foam');
+  addCheck(foamSec, 'showFoam', 'Foam edge');
+  addSlider(foamSec, ['foam', 'Foam scale', 0, 3, 0.05, 2]);
+
+  const speck = addSection('Foam speckles');
+  [['bpmRef', 'Speckle reference bpm', 4, 30, 0.5, 1],
+   ['spdBase', 'Speckle speed at ref', 0, 3, 0.05, 2],
+   ['spdGain', 'Speckle speed per bpm', 0, 3, 0.01, 2],
+   ['cntBase', 'Speckle count at ref', 0, 3, 0.05, 2],
+   ['cntGain', 'Speckle count per bpm', 0, 3, 0.01, 2],
+   ['spkLife', 'Speckle lifespan', 0.2, 5, 0.05, 2]].forEach(s => addSlider(speck, s));
+
+  const reeds = addSection('Reeds');
+  addCheck(reeds, 'showReeds', 'Reeds');
+  [['sway', 'Reed sway', 0, 2, 0.05, 2],
+   ['nz', 'Sway noise', 0, 1, 0.05, 2],
+   ['ws', 'Sway speed ω', 0.3, 3, 0.1, 1],
+   ['wdepth', 'Water depth on reeds', 0, 1.5, 0.05, 2],
+   ['wclear', 'Water transparency', 0, 1, 0.01, 2]].forEach(s => addSlider(reeds, s));
+}
 
 function drawEnvelope(nowS) {
   const w = 240, h = 80, d = dpr;
@@ -431,7 +536,7 @@ function updateOverlay(now) {
     pad('level', 9) + (levelLive ? liveLevel.toFixed(2) + (liveActive ? '' : ' (idle)') : '—') + '\n' +
     pad('tide', 9) + tide.toFixed(2) + '  S ' + curS().toFixed(0) + '  speed ' + speed.toFixed(2) + '\n' +
     pad('ripple', 9) + rippleRate.toFixed(2) + ' rad/s\n' +
-    pad('speckle', 9) + mo.toFixed(2) + '×';
+    pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots';
   drawEnvelope(now / 1000);
 }
 
@@ -467,12 +572,15 @@ function frame(now) {
   rippleRate = T.rh + (breathRate - T.rh) * rippleF;
   r += dt * rippleRate;
 
-  // speckle motion from BPM
-  const moTarget = lastBpm > 0 ? Math.max(MO_MIN, Math.min(MO_MAX, lastBpm / BPM_REF)) : 1;
+  // speckle speed and count from BPM
+  const rel = lastBpm > 0 ? lastBpm / T.bpmRef - 1 : 0;     // 0 at the reference bpm
+  const moTarget = Math.max(MO_MIN, Math.min(MO_MAX, T.spdBase * (1 + T.spdGain * rel)));
+  const densTarget = Math.max(DENS_MIN, Math.min(DENS_MAX, T.cntBase * (1 + T.cntGain * rel)));
   mo += (moTarget - mo) * Math.min(1, dt * 2);
+  dens += (densTarget - dens) * Math.min(1, dt * 2);
 
   // foam boost from tide velocity (≈ demo's per-frame change in S, smoothed)
-  const rawVel = dt > 0 ? (tide - prevTide) * 2 * T.range / dt / 60 : 0;
+  const rawVel = dt > 0 ? (tide - prevTide) * (T.sMax - T.sMin) / dt / 60 : 0;
   prevTide = tide;
   vel += (rawVel - vel) * Math.min(1, dt * 6);
 
