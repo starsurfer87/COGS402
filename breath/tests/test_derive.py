@@ -104,6 +104,21 @@ class TestDerive(unittest.TestCase):
         self.assertEqual(ev[0]["timestamp"], 101.0)
         self.assertAlmostEqual(ev[5]["bpm_rolling"], 10.0)   # 60 s / 6 s
 
+    def test_bpm_weights_recent_cycles_more(self):
+        # five 6 s cycles, then two 3 s cycles: a plain average gives ~11.7 bpm;
+        # the weighted one (~16 bpm at decay 0.5) is much closer to the new 20 bpm
+        starts = [0, 6, 12, 18, 24, 30, 33, 36]
+        outs = []
+        for t in starts:
+            outs += [A(t, t, "inhale", "start"), A(t + 1, t + 1, "exhale", "start")]
+        last = [e for e in self.events(outs) if e["event"] == "inhale"][-1]["bpm_rolling"]
+        d = Derive.BPM_DECAY
+        diffs = [6, 6, 6, 6, 6, 3, 3]                       # oldest first
+        w = [d ** (len(diffs) - 1 - i) for i in range(len(diffs))]
+        expect = 60 / (sum(a * b for a, b in zip(w, diffs)) / sum(w))
+        self.assertAlmostEqual(last, expect, places=1)
+        self.assertGreater(last, 60 / (sum(diffs) / len(diffs)) + 2)   # clearly faster than the plain mean
+
     def test_cycle_end_fires_when_a_hold_out_gives_way_to_an_inhale(self):
         # inhale -> exhale -> hold_out -> inhale: the hold is inside the cycle
         outs = [A(1.0, 1.0, "inhale", "start"),

@@ -97,14 +97,22 @@ class Derive:
         """Loudest phase peak among recs[i:j]."""
         return max((r["peak"] for r in recs[i:j]), default=0.0)
 
+    # Weight of each cycle in the rolling BPM relative to the next newer one:
+    # newest = 1, the one before = BPM_DECAY, then BPM_DECAY**2, ... At 0.5 the
+    # latest cycle carries about half the weight, so a change of pace shows up
+    # within a cycle or two. 1.0 would be a plain average of the last 9 cycles.
+    BPM_DECAY = 0.5
+
     def _rolling_bpm(self) -> float:
-        """Cycles per minute over the last 10 cycle starts."""
+        """Cycles per minute over the last 10 cycle starts, weighted toward recent cycles."""
         recs, starts = self._cycles()
         ts = [recs[i]["t"] for i in starts[-10:]]
         if len(ts) < 2:
             return 0.0
-        diffs = [ts[i + 1] - ts[i] for i in range(len(ts) - 1)]
-        return 60.0 / (sum(diffs) / len(diffs))
+        diffs = [ts[i + 1] - ts[i] for i in range(len(ts) - 1)]           # oldest first
+        weights = [self.BPM_DECAY ** (len(diffs) - 1 - i) for i in range(len(diffs))]
+        mean = sum(w * d for w, d in zip(weights, diffs)) / sum(weights)
+        return 60.0 / mean
 
     def _cycle_end_before(self, recs, starts, i: int, now: float):
         """The cycle_end message for the inhale at recs[i] (or the one about to
