@@ -100,6 +100,13 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             sway: 1,      // reed sway
             nz: 0.3,      // reed sway noise
             ws: 1.1,      // reed sway speed omega (rad/s)
+            persp: 0.5,   // horizontal perspective strength (1 = full, 0 = none); lower = less edge warping
+            lineN: 9,    // number of detail lines
+            lineD: 125,   // D: depth spacing between the detail lines in the water
+            lineVar: 0.3, // spacing variation between lines (0 = all gaps alike)
+            lineGrow: 0.25, // each gap is (1 + lineGrow)x the one before it, going out from shore
+            lineWob: 0.45, // strength of g(x)'s wobble along the shore (0 = even spacing D)
+            lineL: 0.15,  // L: ripple-time lag between successive detail lines
             wdepth: 0.05, // water depth on reeds: surface height per unit of distance inside the shoreline
             // speckle settings tuned in speckle_tuner.html (5-100 bpm)
             bpmRef: 20,   // breaths/min at which speckles run at their base speed and count
@@ -214,16 +221,29 @@ function handleEvent(evt) {
 // ── Wave ───────────────────────────────────────────────────────────────────────
 function hash(i, seed) { const v = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v); }
 // x is in design units so the wavelength is the same at any screen width
-function wave(x) {
+// w(x, t, m) without S: the sum of the first m terms at ripple time t.
+// The main edge is wave(x) = w(x, r, N).
+function wave(x, t = r, m = N) {
   let y = 0;
-  for (let n = 0; n < N; n++) {
+  for (let n = 0; n < m; n++) {
     const amp = T.amp * Math.pow(0.55, n);
     const k = 0.012 * Math.pow(1.8, n);
-    const phi = hash(n, SEED) * 6.283;
+    const phi = hash(n, SEED) * 2 * Math.PI;
     const w = 0.6 + hash(n + 9, SEED) * 0.9;
-    y += amp * Math.sin(k * x + phi + r * w * (n % 2 ? 1 : -1));
+    y += amp * Math.sin(k * x + phi + t * w * (n % 2 ? 1 : -1));
   }
   return y;
+}
+// g_j(x): the gap between detail line j-1 and line j (line 0 = the shore edge), depth units,
+// wobbling slowly along the shore. Each gap gets its own fixed size factor (1 ± V) and
+// wobble phase shift (up to V·2π), V = T.lineVar; at V = 0 every gap is the same g(x).
+function lineGap(x, j) {
+  const V = T.lineVar;
+  // size factor: per-gap variation, times growth with depth (counters perspective bunching)
+  const f = (1 + V * (2 * hash(30 + j, SEED) - 1)) * Math.pow(1 + T.lineGrow, j - 1);
+  const ph = V * 2 * Math.PI * hash(50 + j, SEED);
+  return T.lineD * f * (1 + T.lineWob * (0.3 * Math.sin(0.02 * x + 2 * Math.PI * hash(20, SEED) + 0.5 * r + ph)
+                                       + 0.1 * Math.sin(0.047 * x + 2 * Math.PI * hash(21, SEED) - 0.3 * r + ph)));
 }
 function foamNoise(x) {
   return 0.5 + 0.5 * (0.5 * Math.sin(0.09 * x + hash(20, SEED) * 6.28 + r * 0.7)
@@ -231,9 +251,12 @@ function foamNoise(x) {
     + 0.2 * Math.sin(0.51 * x + hash(22, SEED) * 6.28 + r * 1.7));
 }
 // ground point (u across, d = depth toward viewer) -> [screen x, screen y, scale]
+// Horizontal perspective is softened by T.persp (1 = full perspective, 0 = none):
+// sideways spread scales by s^persp, so wave depth changes near the screen edges don't
+// turn into big sideways shifts (wide-angle distortion). Vertical layout uses the full s.
 function proj(u, d) {
   const z = Math.max(0.45, Z0 - d * KD), s = 1 / z;
-  return [Wd / 2 + (u - Wd / 2) * s, HY + K * s, s];
+  return [Wd / 2 + (u - Wd / 2) * Math.pow(s, T.persp), HY + K * s, s];
 }
 
 // ── Speckles ───────────────────────────────────────────────────────────────────
@@ -357,6 +380,33 @@ function draw() {
   ctx.beginPath(); ctx.moveTo(-3 * Wd, HY); trace(edge, true); ctx.lineTo(4 * Wd, HY); ctx.closePath();
   ctx.fillStyle = 'rgba(55,138,221,0.35)'; ctx.fill();                                      // water
 
+  // detail lines out in the water: line k is w(x, k·r - kL, max(2, N - k)) + S - Σ_{j≤k} g_j(x),
+  // k = 1..lineN, each lighter than the one before. Clipped to the water so a line never
+  // crosses onto the sand.
+  ctx.save(); ctx.clip();
+  ctx.lineWidth = 1.5 * LW; ctx.lineJoin = 'round';
+  const nl = Math.round(T.lineN);
+  for (let k = 1; k <= nl; k++) {
+    const alpha = nl > 1 ? 0.45 - (k - 1) * (0.45 - 0.08) / (nl - 1) : 0.45;   // 0.45 near shore → 0.08 furthest
+    ctx.strokeStyle = 'rgba(30,100,180,' + alpha.toFixed(3) + ')';
+    // Span in u wide enough that the line runs off both screen edges: perspective squeezes
+    // far lines toward the centre, so size it from the line's furthest possible depth
+    // (|wobble terms| <= 0.4, |wave| < 2.23·A).
+    const G = T.lineGrow, growSum = G > 0 ? (Math.pow(1 + G, k) - 1) / G : k;   // Σ (1+G)^(j-1), j=1..k
+    const dFar = S - growSum * T.lineD * (1 + T.lineVar) * (1 + 0.4 * T.lineWob) - 2.23 * T.amp;
+    const zFar = Math.max(0.45, Z0 - dFar * KD);
+    const half = (Wd / 2 + 20) * zFar, du = 4 * zFar;   // du keeps ~4 design units on screen
+    ctx.beginPath();
+    for (let u = Wd / 2 - half, first = true; u <= Wd / 2 + half + du; u += du, first = false) {
+      let off = 0;
+      for (let j = 1; j <= k; j++) off += lineGap(u, j);
+      const p = proj(u, wave(u, k * r - k * T.lineL, Math.max(2, N - k)) + S - off);
+      first ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+
   if (T.showFoam) {
     const boost = 1 + Math.max(-0.4, Math.min(1.2, vel * 0.35));
     const inner = edge.map((q, i) => proj(uu[i], dd[i] - fw * boost * (0.35 + 0.9 * foamNoise(uu[i]))));
@@ -470,6 +520,17 @@ function addTideDepth(parent) {
   [['amp', 'Wave amplitude A', 2, 60, 1, 0],
    ['rb', 'Ripple speed, breath', 0, 5, 0.05, 2],
    ['rh', 'Ripple speed, hold', 0, 3, 0.05, 2]].forEach(s => addSlider(tide, s));
+
+  const cam = addSection('Camera');
+  addSlider(cam, ['persp', 'Horizontal perspective', 0, 1, 0.05, 2]);
+
+  const details = addSection('Wave Details');
+  [['lineN', 'Line count', 0, 12, 1, 0],
+   ['lineD', 'Line spacing D', 50, 200, 1, 0],
+   ['lineWob', 'Line spacing wobble', 0, 2, 0.05, 2],
+   ['lineVar', 'Spacing variation', 0, 1, 0.05, 2],
+   ['lineGrow', 'Spacing growth with depth', 0, 1, 0.01, 2],
+   ['lineL', 'Line ripple lag L', 0, 3, 0.05, 2]].forEach(s => addSlider(details, s));
 
   const foamSec = addSection('Foam');
   addCheck(foamSec, 'showFoam', 'Foam edge');
