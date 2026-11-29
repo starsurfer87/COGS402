@@ -1,0 +1,53 @@
+# Quickstart
+
+Run everything from the `breath/` folder. `<...>` marks a point of variation;
+the options for each are listed below the commands.
+
+## 1. Live breath detection → visualizer
+
+```bash
+python breath.py --ws --detector <DETECTOR>   # terminal 1
+python -m http.server 3000                    # terminal 2
+# browser: http://localhost:3000/<VISUALIZER>
+```
+
+- `<DETECTOR>`: `energy` (default), `band`, `threshold`
+- `<VISUALIZER>`: `wave.html`, `mandala.html`, `breathcurve.html`
+- Optional: `--param KEY=VALUE` (repeatable) to override a detector setting,
+  `--wav FILE` to use a recording instead of the mic, `--osc` to also send OSC.
+
+## 2. Synthesized breath → visualizer
+
+```bash
+python simulate.py                            # terminal 1
+python -m http.server 3000                    # terminal 2
+# browser: http://localhost:3000/<VISUALIZER>
+```
+
+- `<VISUALIZER>`: as above
+- Optional: `--peak N`, `--speed N`, `--inhale-s / --hold-in-s / --exhale-s / --hold-out-s N`,
+  `--jitter N`, `--cycles N`. Live keys: ↑/↓ peak, ←/→ speed, Space restart.
+- Don't run alongside `breath.py` (both use port 8765).
+
+## 3. Labeller
+
+```bash
+python labeling/server.py --record <NAME>     # record new clip → data/recordings/<NAME>.wav
+python labeling/server.py --audio <AUDIO>     # label an existing recording
+```
+
+- `<NAME>`: any name for the new clip, e.g. `set2_fm`
+- `<AUDIO>`: path to a recording, e.g. `data/recordings/set1_fm.wav` (`.wav`, `.m4a`, `.mp4`, `.mp3`)
+- Opens `http://127.0.0.1:8770/`. While recording, hold **I** / **E** during inhales / exhales.
+  **Save** (Ctrl+S) writes `<AUDIO>.labels.txt` next to the audio.
+
+## 4. Evaluator (scores + plots)
+
+```bash
+python evaluation/evaluate.py --audio <AUDIO> --labels <LABELS> --detector <DETECTOR>
+```
+
+- `<AUDIO>`: recording, e.g. `data/recordings/set1_fm.wav`
+- `<LABELS>`: its label file, e.g. `data/recordings/set1_fm.labels.txt`
+- `<DETECTOR>`: `energy` (default if omitted), `band`, `threshold`; repeat `--detector` to compare several
+- Plots are saved to `data/plots/` by default and run logs to `data/logs/`.
