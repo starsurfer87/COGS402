@@ -553,7 +553,7 @@ the energy detector.
 |---|---|
 | SPACE | Sync: "I'm starting an inhale now" — fixes labels and learns your breath |
 | F | Flip inhale/exhale immediately |
-| P | Pacer on/off (terminal only for now; clients can send `{"cmd": "pacer_toggle"}`) |
+| P | Pacer on/off (terminal and `wave.html`; any client can send `{"cmd": "pacer_toggle"}`) |
 | Ctrl-C | Stop |
 
 Keys work in the terminal running `breath.py` and in `mandala.html` / `breathcurve.html` (sent via

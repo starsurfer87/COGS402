@@ -215,7 +215,7 @@ cycle.
 
 ## 8. Not done yet
 
-- **Visualizer support** (for example a pacer guide in `wave.html`, and the P key sending `pacer_toggle` from the browser).
+- **Pacer in the other visualizers** (`mandala.html`, `breathcurve.html`). `wave.html` has it: the pacer drives the reeds, which are shown only while it runs. They lean toward the viewer through each inhale and away through each exhale, at a constant speed that reaches full lean at the step's end, and stay put (with their noise) on holds. P there sends `pacer_toggle`.
 - **Starting later:** a lead-in delay, or a start triggered by a client or by the next detected inhale.
 - **Lag-compensated agreement**, as an alternative to the grace window: shift the pacer by each person's measured lag.
 - **Recording live sessions**, for replaying and re-scoring them later.

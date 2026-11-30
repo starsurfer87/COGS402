@@ -63,7 +63,7 @@
   <canvas id="env" width="240" height="80"></canvas>
   <div id="env-key">last 20 s · line = breath level · white = tide · grey = hold</div>
   <div id="dbg-sliders"></div>
-  <div id="dbg-note">D = hide this panel · W = start/end a test hold-in swirl</div>
+  <div id="dbg-note">D = hide this panel · W = start/end a test hold-in swirl · P = pacer on/off</div>
 </div>
 
 <script>
@@ -97,9 +97,15 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             foam: 1,      // foam width scale factor
             sMin: -150,   // shoreline depth S at full exhale (tide 0)
             sMax: 150,    // shoreline depth S at full inhale (tide 1); reeds sit at ~58..116
-            sway: 1,      // reed sway
-            nz: 0.3,      // reed sway noise
-            ws: 1.1,      // reed sway speed omega (rad/s)
+            leanMax: 46,  // reed lean angle either side at the end of each inhale / exhale, degrees
+            nz: 0.3,      // reed sway noise: wobble around the pacer lean
+            reedSpan: 0.85, // share of the screen width the reed band covers
+            reedDens: 0.5,  // reed density: share of candidate blades (one per 2 design units) drawn
+            reedVar: 0.6,   // density variation along the shore (0 = even, 1 = gaps to full)
+            reedSharp: 4.1, // patch sharpness: contrast of the density pattern (1 = soft, higher = crisper edges)
+            splay: 40,    // sway splay: lean axis turned outward from straight-forward, degrees (negative = inward)
+            tufts: 0.35,  // share of blades with a brown tip
+            ws: 1.1,      // reed tip sideways wiggle speed omega (rad/s)
             persp: 0.5,   // horizontal perspective strength (1 = full, 0 = none); lower = less edge warping
             lineN: 9,    // number of detail lines
             lineD: 125,   // D: depth spacing between the detail lines in the water
@@ -166,6 +172,42 @@ const MO_MIN = 0.6, MO_MAX = 4.2, DENS_MIN = 0.5, DENS_MAX = 3.5, P_CAP = 2000;
 
 let vel = 0, prevTide = 0.5;  // smoothed tide velocity for the foam boost
 
+// ── Pacer (breath.py --pacer, or P) ────────────────────────────────────────────
+// The pacer drives the reeds, which are only shown while it runs. Lean +1 = full lean
+// toward the viewer (end of inhale), -1 = full lean away (end of exhale). Each inhale /
+// exhale step moves the lean at a constant speed from wherever it is when the step starts
+// to full lean exactly at the step's end; a hold keeps it where it is.
+let pacerOn = false, pacerName = '', pacerState = '—', pacerMatch = null;
+let leanFrom = 0, leanTo = 0, leanT0 = 0, leanDur = 1;   // current step (seconds, page clock)
+let reedVis = 0;                                         // reed opacity, fades with the pacer
+const REED_FADE_S = 1.5;
+function pacerLean(t) {
+  const p = Math.max(0, Math.min(1, (t - leanT0) / leanDur));
+  return leanFrom + (leanTo - leanFrom) * p;
+}
+function handlePacer(evt) {
+  // Any pacer message except pacer_stop means a pacer is running: a page loaded after the
+  // pacer started never sees its pacer_start.
+  if (!pacerOn && evt.event !== 'pacer_stop' && evt.event !== 'pacer_start') {
+    if (reedVis < 0.01) leanFrom = leanTo = 0;
+    pacerOn = true; pacerName = evt.sequence || '';
+  }
+  if (evt.event === 'pacer_start') {
+    if (reedVis < 0.01) leanFrom = leanTo = 0;          // reeds were hidden: start upright
+    pacerOn = true; pacerName = evt.name || evt.sequence; pacerMatch = null;
+  } else if (evt.event === 'pacer_stop') {
+    pacerOn = false; pacerState = '—';                  // a switch sends pacer_start right after
+  } else if (evt.event === 'pacer') {
+    const t = performance.now() / 1000;
+    leanFrom = pacerLean(t);
+    leanTo = evt.state === 'inhale' ? 1 : evt.state === 'exhale' ? -1 : leanFrom;
+    leanT0 = t; leanDur = Math.max(0.1, evt.duration_s || 1);
+    pacerState = evt.state;
+  } else if (evt.event === 'pacer_match') {
+    pacerMatch = evt.agreement;
+  }
+}
+
 // ── WebSocket (same protocol as mandala.html) ──────────────────────────────────
 const dot = document.getElementById('status-dot'), stext = document.getElementById('status-text');
 let ws = null, wsRetryMs = 2000;
@@ -181,6 +223,7 @@ function connect() {
     ws.onmessage = (e) => { try { handleEvent(JSON.parse(e.data)); } catch (_) {} };
     ws.onclose = () => {
       connected = false; liveMode = false; holdIn = false;
+      pacerOn = false; pacerState = '—';    // no breath.py, no pacer: reeds fade out
       dot.className = firstEvent ? '' : 'sim';
       stext.textContent = firstEvent ? 'DISCONNECTED' : 'SIMULATING';
       setTimeout(connect, wsRetryMs);
@@ -190,12 +233,13 @@ function connect() {
   } catch (_) { setTimeout(connect, wsRetryMs); }
 }
 
-// SPACE = "I'm starting an inhale" (sync), F = flip inhale/exhale
+// SPACE = "I'm starting an inhale" (sync), F = flip inhale/exhale, P = pacer on/off
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyD') { setDebug(!dbgOn); return; }
   if (e.target && e.target.tagName === 'INPUT') return;   // sliders keep their own keys
   if (e.code === 'KeyW') { testHold = !testHold; return; }
-  const cmd = e.code === 'Space' ? 'inhale' : e.code === 'KeyF' ? 'flip' : null;
+  const cmd = e.code === 'Space' ? 'inhale' : e.code === 'KeyF' ? 'flip'
+            : e.code === 'KeyP' ? 'pacer_toggle' : null;
   if (!cmd) return;
   e.preventDefault();
   if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ cmd }));
@@ -216,6 +260,7 @@ function handleEvent(evt) {
                 held: !!evt.held, phase: evt.phase, tide });
     return;
   }
+  if (typeof evt.event === 'string' && evt.event.startsWith('pacer')) { handlePacer(evt); return; }
   if (!firstEvent) {
     firstEvent = true; liveMode = true;
     document.getElementById('hint').classList.add('hidden');
@@ -435,72 +480,95 @@ function step(dt, m) {
 }
 
 // ── Reeds ──────────────────────────────────────────────────────────────────────
-// Clusters cover the same fraction of the width as the demo (150..530 of 680), with
-// more clusters on wider screens. Deterministic (hash), so a resize rebuilds the same scene.
-const CL = [];
+// One continuous band of reeds along the shore, over T.reedSpan of the width (centred), at
+// depths 58..116. Candidate blades sit every REED_STEP design units at a random depth; a
+// blade is drawn if its random `keep` is below the local density, so the band thins and
+// thickens smoothly along the shore (patches set by a few slow sines, `g` in 0..1) and
+// tapers off at both ends. Density and its variation are live sliders.
+// Deterministic (hash), so a resize rebuilds the same scene.
+const BL = [], REED_STEP = 2, REED_TAPER = 0.08;
 let reedClock = 0, wph = 0;
 function buildReeds() {
-  CL.length = 0;
-  const nc = Math.max(4, Math.round(12 * Wd / DESIGN_W));
-  for (let c = 0; c < nc; c++) {
-    const cl = { u: Wd * (150 + hash(c, 41) * 380) / DESIGN_W, d: 62 + hash(c, 42) * 50, blades: [] };
-    const nb = 6 + Math.floor(hash(c, 43) * 4);
-    for (let b = 0; b < nb; b++) {
-      const id = c * 20 + b;
-      cl.blades.push({ du: (hash(id, 51) - 0.5) * 20, dd: (hash(id, 52) - 0.5) * 8, L: 18 + hash(id, 53) * 20,
-        ph: hash(id, 54) * 6.283, wf: 0.9 + hash(id, 55) * 0.6, k: 25 + hash(id, 56) * 20, cd: 3 + hash(id, 57) * 2,
-        side: (hash(id, 58) - 0.5) * 0.3, tuft: hash(id, 59) < 0.55, col: hash(id, 60) < 0.5 ? '#639922' : '#3B6D11',
-        l: 0, v: 0, eps: hash(id, 61) * 2 - 1, amp: hash(id, 62) * 2 - 1 });
-    }
-    CL.push(cl);
+  BL.length = 0;
+  const n = Math.max(20, Math.round(Wd / REED_STEP));
+  for (let i = 0; i < n; i++) {
+    const f = (i + hash(i, 50)) / n;             // position along the band, 0..1
+    const ug = f * Wd;                           // patch pattern in design units
+    // patches: two slow sines plus rougher value noise (random level every ~35 units,
+    // linearly joined), so patch edges are uneven rather than smooth swells
+    const vi = Math.floor(ug / 35), vt = ug / 35 - vi;
+    const vn = (1 - vt) * (2 * hash(vi, 72) - 1) + vt * (2 * hash(vi + 1, 72) - 1);
+    const g = 0.45 * Math.sin(0.011 * ug + 6.283 * hash(1, 71))
+            + 0.25 * Math.sin(0.029 * ug + 6.283 * hash(2, 71)) + 0.30 * vn;   // about -1..1
+    BL.push({ f, d: 58 + hash(i, 52) * 58, g, keep: hash(i, 63), sp: 0.7 + 0.6 * hash(i, 64),
+      taper: Math.min(1, f / REED_TAPER, (1 - f) / REED_TAPER), L: 18 + hash(i, 53) * 20,
+      ph: hash(i, 54) * 6.283, wf: 0.9 + hash(i, 55) * 0.6, k: 25 + hash(i, 56) * 20, cd: 3 + hash(i, 57) * 2,
+      side: (hash(i, 58) - 0.5) * 0.3, tuft: hash(i, 59), col: hash(i, 60) < 0.5 ? '#639922' : '#3B6D11',
+      l: 0, n: 0, v: 0, amp: hash(i, 62) * 2 - 1 });   // lean, noise part, noise velocity
   }
-  CL.sort((a, b) => a.d - b.d);
+  BL.sort((a, b) => a.d - b.d);                  // far blades first
 }
+function reedShown(b) {
+  const g = Math.max(0, Math.min(1, 0.5 + 0.5 * b.g * T.reedSharp));   // patch level 0..1
+  return b.keep < T.reedDens * b.taper * ((1 - T.reedVar) + T.reedVar * g);
+}
+// Lean b.l (in units of T.leanMax) = the pacer lean, applied directly so every blade is at
+// exactly ±1 (full lean) at the end of each inhale / exhale, plus the sway noise: a small
+// per-blade wobble, smoothed by the blade's spring, that keeps going through holds (it can
+// tip a blade a little past full lean). wph only drives the tips' sideways wiggle.
 function stepReeds(dt) {
   reedClock += dt;
   wph += dt * T.ws;
+  reedVis = Math.max(0, Math.min(1, reedVis + (pacerOn && T.showReeds ? 1 : -1) * dt / REED_FADE_S));
+  const lean = pacerLean(performance.now() / 1000);
   const sub = 3, h = dt / sub;
   for (let s = 0; s < sub; s++) {
-    for (const cl of CL) for (const b of cl.blades) {
-      const common = Math.sin(wph + T.nz * 0.9 * b.eps);
-      const jitter = T.nz * 0.35 * Math.sin(reedClock * b.wf * 2.1 + b.ph);
-      const tgt = Math.max(-1, Math.min(1, T.sway * 0.6 * (1 + T.nz * 0.25 * b.amp) * (common + jitter)));
-      const acc = -b.k * (b.l - tgt) - b.cd * b.v;
-      b.v += acc * h; b.l += b.v * h;
+    for (const b of BL) {
+      const jitter = T.nz * 0.35 * (1 + 0.25 * b.amp) * Math.sin(reedClock * b.wf * 2.1 + b.ph);
+      const acc = -b.k * (b.n - jitter) - b.cd * b.v;
+      b.v += acc * h; b.n += b.v * h;
     }
   }
+  for (const b of BL) b.l = lean + b.n;
 }
 // S = current shoreline offset. A blade standing inside the water line is submerged:
 // the water surface sits h above its base, where h grows with how far it is from the shore
 // (a sloping beach). Below the surface the blade is drawn faint, as if seen through water.
 function drawReeds(S) {
   ctx.lineCap = 'round';
-  for (const cl of CL) {
-    for (const b of cl.blades) {
-      const u0 = cl.u + b.du, d0 = cl.d + b.dd;
-      const h = Math.min(b.L * 0.7, Math.max(0, wave(u0) + S - d0) * T.wdepth);
-      const al = b.l * 0.6;
-      const sa = Math.sin(al), ca = Math.cos(al);
-      const base = proj(u0, d0);
-      const D = b.L * sa * 1.8;
-      const tipG = proj(u0 + b.side * b.L * Math.sin(wph * 0.8 + b.ph * 0.2), d0 + D);
-      const tx = tipG[0], ty = tipG[1] - b.L * ca * tipG[2];
-      const cG = proj(u0, d0 + D * 0.3);
-      const cx = cG[0] + b.side * b.L * 0.4 * cG[2], cy = cG[1] - b.L * 0.6 * Math.cos(al * 0.5) * cG[2];
-      const blade = () => { ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke(); };
-      ctx.strokeStyle = b.col; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]);
-      if (h > 0) {
-        const wl = base[1] - h * base[2];               // water surface, screen y
-        ctx.save(); ctx.beginPath(); ctx.rect(-Wd, -1, 3 * Wd, wl + 1); ctx.clip(); blade(); ctx.restore();
-        ctx.save(); ctx.beginPath(); ctx.rect(-Wd, wl, 3 * Wd, DESIGN_H); ctx.clip();
-        ctx.globalAlpha = T.wclear; blade(); ctx.restore();
-      } else blade();
-      if (b.tuft) {
-        ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 1.7 * tipG[2]), 0, 6.283);
-        ctx.fillStyle = '#854F0B'; ctx.fill();
-      }
+  ctx.globalAlpha = reedVis;
+  for (const b of BL) {
+    if (!reedShown(b)) continue;
+    const u0 = Wd * (0.5 + (b.f - 0.5) * T.reedSpan), d0 = b.d;
+    const h = Math.min(b.L * 0.7, Math.max(0, wave(u0) + S - d0) * T.wdepth);
+    const al = b.l * T.leanMax * Math.PI / 180;
+    const sa = Math.sin(al), ca = Math.cos(al);
+    const base = proj(u0, d0);
+    // lean axis turned outward by the splay angle (blades left of centre turn left, right
+    // turn right, easing to straight at the centre; ±30% per blade): leaning forward also
+    // moves the tip outward, leaning back moves it inward. Depth is scaled 1.8× because
+    // perspective compresses it; the sideways part needs no such boost.
+    const out = Math.max(-1, Math.min(1, (u0 - Wd / 2) / (0.25 * Wd)));
+    const phi = T.splay * Math.PI / 180 * out * b.sp;
+    const D = b.L * sa * 1.8 * Math.cos(phi), U = b.L * sa * Math.sin(phi);
+    const tipG = proj(u0 + U + b.side * b.L * Math.sin(wph * 0.8 + b.ph * 0.2), d0 + D);
+    const tx = tipG[0], ty = tipG[1] - b.L * ca * tipG[2];
+    const cG = proj(u0 + U * 0.3, d0 + D * 0.3);
+    const cx = cG[0] + b.side * b.L * 0.4 * cG[2], cy = cG[1] - b.L * 0.6 * Math.cos(al * 0.5) * cG[2];
+    const blade = () => { ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke(); };
+    ctx.strokeStyle = b.col; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]);
+    if (h > 0) {
+      const wl = base[1] - h * base[2];               // water surface, screen y
+      ctx.save(); ctx.beginPath(); ctx.rect(-Wd, -1, 3 * Wd, wl + 1); ctx.clip(); blade(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(-Wd, wl, 3 * Wd, DESIGN_H); ctx.clip();
+      ctx.globalAlpha = T.wclear * reedVis; blade(); ctx.restore();
+    } else blade();
+    if (b.tuft < T.tufts) {
+      ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 1.7 * tipG[2]), 0, 6.283);
+      ctx.fillStyle = '#854F0B'; ctx.fill();
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 // ── Draw ───────────────────────────────────────────────────────────────────────
@@ -586,7 +654,7 @@ function draw() {
 
   ctx.beginPath(); trace(edge, false);
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * LW; ctx.lineJoin = 'round'; ctx.stroke();
-  if (T.showReeds) drawReeds(S);
+  if (reedVis > 0) drawReeds(S);       // reeds only while the pacer runs (fading in / out)
   ctx.beginPath(); ctx.moveTo(0, HY); ctx.lineTo(Wd, HY);
   ctx.strokeStyle = 'rgba(136,135,128,0.9)'; ctx.lineWidth = 1.5 * LW; ctx.stroke();       // horizon
 }
@@ -720,10 +788,16 @@ function addTideDepth(parent) {
    ['spkLife', 'Speckle lifespan', 0.2, 5, 0.05, 2]].forEach(s => addSlider(speck, s));
 
   const reeds = addSection('Reeds');
-  addCheck(reeds, 'showReeds', 'Reeds');
-  [['sway', 'Reed sway', 0, 2, 0.05, 2],
+  addCheck(reeds, 'showReeds', 'Reeds (shown while the pacer runs)');
+  [['leanMax', 'Max lean angle (°)', 5, 85, 1, 0],
+   ['reedSpan', 'Spread across screen', 0.2, 1, 0.01, 2],
+   ['reedDens', 'Density', 0, 1, 0.01, 2],
+   ['reedVar', 'Density variation', 0, 1, 0.05, 2],
+   ['reedSharp', 'Patch sharpness', 1, 6, 0.1, 1],
+   ['splay', 'Sway splay (° outward, − = inward)', -80, 80, 1, 0],
+   ['tufts', 'Brown tips (share)', 0, 1, 0.05, 2],
    ['nz', 'Sway noise', 0, 1, 0.05, 2],
-   ['ws', 'Sway speed ω', 0.3, 3, 0.1, 1],
+   ['ws', 'Tip wiggle speed ω', 0.3, 3, 0.1, 1],
    ['wdepth', 'Water depth on reeds', 0, 1.5, 0.05, 2],
    ['wclear', 'Water transparency', 0, 1, 0.01, 2]].forEach(s => addSlider(reeds, s));
 }
@@ -772,6 +846,9 @@ function updateOverlay(now) {
     pad('level', 9) + (levelLive ? liveLevel.toFixed(2) + (liveActive ? '' : ' (idle)') : '—') + '\n' +
     pad('tide', 9) + tide.toFixed(2) + '  S ' + curS().toFixed(0) + '  speed ' + speed.toFixed(2) + '\n' +
     pad('ripple', 9) + rippleRate.toFixed(2) + ' rad/s\n' +
+    pad('pacer', 9) + (pacerOn ? pacerName + '  ' + pacerState + '  lean '
+      + pacerLean(now / 1000).toFixed(2) + (pacerMatch != null ? '  match ' + pacerMatch.toFixed(2) : '')
+      : 'off') + '\n' +
     pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots\n' +
     pad('swirl', 9) + (swirl ? 'line ' + swirl.k + '  ' + swirl.age.toFixed(1) + ' s'
                                + (swirl.back ? '  collapsing' : '') : '—') + (testHold ? '  (W test)' : '');
