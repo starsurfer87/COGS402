@@ -63,7 +63,7 @@
   <canvas id="env" width="240" height="80"></canvas>
   <div id="env-key">last 20 s · line = breath level · white = tide · grey = hold</div>
   <div id="dbg-sliders"></div>
-  <div id="dbg-note">D = hide this panel</div>
+  <div id="dbg-note">D = hide this panel · W = start/end a test hold-in swirl</div>
 </div>
 
 <script>
@@ -116,6 +116,15 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             cntGain: 1,   // how strongly speckle count follows bpm (1 = proportional)
             spkLife: 0.55, // speckle lifespan multiplier (1 = 2-6.7 s each at base speed)
             wclear: 0.15, // water transparency: opacity of the underwater part of the reeds (0 = hidden)
+            // swirl spawned on a detail line during a hold after an inhale (see swirl_option_1.html).
+            // Lengths are in ground units (the same units as the wave amplitude A).
+            swR: 80,      // final swirl radius
+            swL: 27,      // blend width: distance over which the swirl edge eases back into the wave
+            swGrow: 6.5,  // seconds for the radius to grow (linearly) to swR; then it holds at swR
+            swSpin: -2,   // spin ω, rad/s (+ = clockwise)
+            swPhi0: 0,    // start twist Φ₀, turns
+            swCore: 0.1,  // core size s0 of the logarithmic swirl profile
+            swBack: 7,    // collapse speed after the hold ends, as a multiple of the growth speed
             showFoam: true,
             showReeds: true };
 
@@ -128,6 +137,8 @@ let lastBpm = 0, simT = 0;
 let lastInhaleDur = 3.0, lastExhaleDur = 3.0;   // seconds; pacing when no level stream
 let animDuration = 3.0, animElapsed = 0, animStart = 0.5;
 let animFrozen = false;       // hold → tide stops changing
+let holdIn = false;           // in a hold after an inhale (spawns a swirl)
+let testHold = false;         // W key: fake a hold-in, for testing the swirl without breath.py
 // Each phase eases toward its end without reaching it (k = x/(1+x)); see mandala.html.
 const FILL_AT_EXPECTED = 0.75;
 
@@ -162,7 +173,7 @@ function connect() {
     };
     ws.onmessage = (e) => { try { handleEvent(JSON.parse(e.data)); } catch (_) {} };
     ws.onclose = () => {
-      connected = false; liveMode = false;
+      connected = false; liveMode = false; holdIn = false;
       dot.className = firstEvent ? '' : 'sim';
       stext.textContent = firstEvent ? 'DISCONNECTED' : 'SIMULATING';
       setTimeout(connect, wsRetryMs);
@@ -176,6 +187,7 @@ function connect() {
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyD') { setDebug(!dbgOn); return; }
   if (e.target && e.target.tagName === 'INPUT') return;   // sliders keep their own keys
+  if (e.code === 'KeyW') { testHold = !testHold; return; }
   const cmd = e.code === 'Space' ? 'inhale' : e.code === 'KeyF' ? 'flip' : null;
   if (!cmd) return;
   e.preventDefault();
@@ -184,7 +196,7 @@ window.addEventListener('keydown', (e) => {
 
 function startPhase(dir, dur) {
   animDuration = dur; animElapsed = 0; animStart = tide;
-  animFrozen = false; breathDir = dir;
+  animFrozen = false; holdIn = false; breathDir = dir;
 }
 
 function handleEvent(evt) {
@@ -214,6 +226,7 @@ function handleEvent(evt) {
     }
   } else if (evt.event === 'hold_in' || evt.event === 'hold_out') {
     animFrozen = true;            // tide holds still; ripple continues, slower
+    holdIn = evt.event === 'hold_in';
     curLabel = 'HOLD';
   }
 }
@@ -257,6 +270,79 @@ function foamNoise(x) {
 function proj(u, d) {
   const z = Math.max(0.45, Z0 - d * KD), s = 1 / z;
   return [Wd / 2 + (u - Wd / 2) * Math.pow(s, T.persp), HY + K * s, s];
+}
+// Detail line k: its baseline (S minus the summed gaps) and its depth with the wave on top.
+function lineBase(u, k, S) {
+  let off = 0;
+  for (let j = 1; j <= k; j++) off += lineGap(u, j);
+  return S - off;
+}
+function lineDepth(u, k, S) {
+  return wave(u, k * r - k * T.lineL, Math.max(2, N - k)) + lineBase(u, k, S);
+}
+
+// ── Swirl (hold-in) ────────────────────────────────────────────────────────────
+// Same shape as swirl_option_1.html with its defaults (linear growth, logarithmic profile,
+// C² blend): two arms wind out from the centre to radius Rc, where they leave horizontally
+// and ease back into the detail line over the blend width. The swirl is built around the
+// line's baseline point, in screen space, scaled by the perspective at its centre.
+// When the hold ends the swirl plays its growth backwards, T.swBack times faster:
+// the radius shrinks and the twist turns the other way until it is gone.
+let swirl = null, prevHolding = false;   // swirl: { k, fu, age (twist clock), grow (radius clock), back }
+const SW_IN = 1;                          // seconds for a new swirl to rise out of the line
+function wq(s) { s = Math.max(0, Math.min(1, s)); return s * s * s * (10 - 15 * s + 6 * s * s); }
+function swirlG(s) {                      // twist profile g(ρ/Rc): 1 at the centre, 0 at the edge
+  if (s >= 1) return 0;
+  const s0 = T.swCore;
+  return (1 - wq((s - 0.6) / 0.4)) * (1 - Math.log(1 + s / s0) / Math.log(1 + 1 / s0));
+}
+function stepSwirl(dt) {
+  const holding = holdIn || testHold;
+  if (holding && !prevHolding) {          // new hold-in: one swirl on one of the first 4 lines
+    const kmax = Math.min(4, Math.round(T.lineN));
+    swirl = kmax < 1 ? null : { k: 1 + Math.floor(Math.random() * kmax), fu: 0.25 + 0.5 * Math.random(),
+                                age: 0, grow: 0, back: false };
+  } else if (!holding && prevHolding && swirl) swirl.back = true;
+  prevHolding = holding;
+  if (!swirl) return;
+  if (!swirl.back) {
+    swirl.age += dt;
+    swirl.grow = Math.min(T.swGrow, swirl.grow + dt);   // stays at full size while the hold lasts
+  } else {                                // reverse: shrink and unwind, faster than it grew
+    swirl.age -= dt * T.swBack;
+    swirl.grow -= dt * T.swBack;
+    if (swirl.grow <= 0) swirl = null;
+  }
+}
+// Screen points replacing line k between ground u0 and u1, or null.
+function swirlPts(sw, k, S) {
+  const Rc = Math.max(1, T.swR * Math.min(1, sw.grow / T.swGrow)), Lw = T.swL;
+  const e = wq(sw.grow / SW_IN);          // presence: rises out of the line, and sinks back at the end
+  const cu = sw.fu * Wd, C = proj(cu, lineBase(cu, k, S)), s = C[2];
+  const sx = Math.pow(s, T.persp), sy = K * KD * s * s;   // true perspective: lies flat on the water
+  const Phi = T.swPhi0 * 2 * Math.PI - T.swSpin * sw.age;
+  const onLine = u => proj(u, lineDepth(u, k, S));
+  // e < 1: pull each point toward the plain line, so the swirl rises out of / sinks into it
+  const mix = (u, x, y) => {
+    if (e >= 1) return [x, y];
+    const L = onLine(u);
+    return [L[0] + e * (x - L[0]), L[1] + e * (y - L[1])];
+  };
+  const blend = (dir, t) => {             // t: 0 at the circle edge → 1 where the wave takes over
+    const o = Rc + t * Lw, u = cu + dir * o, L = onLine(u), b = wq(t);
+    const fx = C[0] + dir * o * sx, fy = C[1];
+    return mix(u, fx + b * (L[0] - fx), fy + b * (L[1] - fy));
+  };
+  const arm = (kk, v) => {                // v: 0 at the centre → 1 at the circle edge
+    const rho = Rc * v * v, a = Phi * swirlG(rho / Rc) + kk * Math.PI;
+    return mix(cu + rho * Math.cos(a), C[0] + rho * Math.cos(a) * sx, C[1] - rho * Math.sin(a) * sy);
+  };
+  const pts = [], nb = Math.max(2, Math.ceil(Lw)), na = Math.min(8000, Math.ceil(Math.abs(Phi) / 0.03) + 400);
+  for (let i = nb; i >= 0; i--) pts.push(blend(-1, i / nb));   // left: wave → circle edge
+  for (let i = na; i >= 0; i--) pts.push(arm(1, i / na));      // left arm, edge → centre
+  for (let i = 1; i <= na; i++) pts.push(arm(0, i / na));      // right arm, centre → edge
+  for (let i = 0; i <= nb; i++) pts.push(blend(1, i / nb));    // right: circle edge → wave
+  return { u0: cu - Rc - Lw, u1: cu + Rc + Lw, pts };
 }
 
 // ── Speckles ───────────────────────────────────────────────────────────────────
@@ -396,12 +482,17 @@ function draw() {
     const dFar = S - growSum * T.lineD * (1 + T.lineVar) * (1 + 0.4 * T.lineWob) - 2.23 * T.amp;
     const zFar = Math.max(0.45, Z0 - dFar * KD);
     const half = (Wd / 2 + 20) * zFar, du = 4 * zFar;   // du keeps ~4 design units on screen
+    // a hold-in swirl on this line replaces the stretch u0..u1
+    const sw = swirl && swirl.k === k ? swirlPts(swirl, k, S) : null;
+    let first = true, inserted = !sw;
+    const to = p => { first ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); first = false; };
     ctx.beginPath();
-    for (let u = Wd / 2 - half, first = true; u <= Wd / 2 + half + du; u += du, first = false) {
-      let off = 0;
-      for (let j = 1; j <= k; j++) off += lineGap(u, j);
-      const p = proj(u, wave(u, k * r - k * T.lineL, Math.max(2, N - k)) + S - off);
-      first ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]);
+    for (let u = Wd / 2 - half; u <= Wd / 2 + half + du; u += du) {
+      if (sw && u >= sw.u0) {
+        if (!inserted) { sw.pts.forEach(to); inserted = true; }
+        if (u <= sw.u1) continue;
+      }
+      to(proj(u, lineDepth(u, k, S)));
     }
     ctx.stroke();
   }
@@ -532,6 +623,15 @@ function addTideDepth(parent) {
    ['lineGrow', 'Spacing growth with depth', 0, 1, 0.01, 2],
    ['lineL', 'Line ripple lag L', 0, 3, 0.05, 2]].forEach(s => addSlider(details, s));
 
+  const swSec = addSection('Swirl (hold-in)');
+  [['swR', 'Final radius', 5, 150, 1, 0],
+   ['swL', 'Blend width', 5, 100, 1, 0],
+   ['swGrow', 'Growth time (s)', 1, 20, 0.5, 1],
+   ['swSpin', 'Spin ω (+ clockwise)', -8, 8, 0.1, 1],
+   ['swPhi0', 'Start twist Φ₀ (turns)', -8, 8, 0.05, 2],
+   ['swCore', 'Core size', 0.02, 0.4, 0.01, 2],
+   ['swBack', 'Collapse speed (× growth)', 1, 10, 0.5, 1]].forEach(s => addSlider(swSec, s));
+
   const foamSec = addSection('Foam');
   addCheck(foamSec, 'showFoam', 'Foam edge');
   addSlider(foamSec, ['foam', 'Foam scale', 0, 3, 0.05, 2]);
@@ -597,7 +697,9 @@ function updateOverlay(now) {
     pad('level', 9) + (levelLive ? liveLevel.toFixed(2) + (liveActive ? '' : ' (idle)') : '—') + '\n' +
     pad('tide', 9) + tide.toFixed(2) + '  S ' + curS().toFixed(0) + '  speed ' + speed.toFixed(2) + '\n' +
     pad('ripple', 9) + rippleRate.toFixed(2) + ' rad/s\n' +
-    pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots';
+    pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots\n' +
+    pad('swirl', 9) + (swirl ? 'line ' + swirl.k + '  ' + swirl.age.toFixed(1) + ' s'
+                               + (swirl.back ? '  collapsing' : '') : '—') + (testHold ? '  (W test)' : '');
   drawEnvelope(now / 1000);
 }
 
@@ -647,6 +749,7 @@ function frame(now) {
 
   step(dt, mo);
   stepReeds(dt);
+  stepSwirl(dt);
   draw();
   if (dbgOn) updateOverlay(now);
   requestAnimationFrame(frame);
