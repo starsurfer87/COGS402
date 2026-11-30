@@ -122,9 +122,16 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             swL: 27,      // blend width: distance over which the swirl edge eases back into the wave
             swGrow: 6.5,  // seconds for the radius to grow (linearly) to swR; then it holds at swR
             swSpin: -2,   // spin ω, rad/s (+ = clockwise)
-            swPhi0: 0,    // start twist Φ₀, turns
+            swPhi0: 1.35, // start twist Φ₀, turns
             swCore: 0.1,  // core size s0 of the logarithmic swirl profile
             swBack: 7,    // collapse speed after the hold ends, as a multiple of the growth speed
+            // tapered segments: detail / swirl lines drawn as separate tapering strokes
+            taper: true,  // off = one continuous line, as before
+            tapLenW: 91, // segment length on wave detail lines (ground units along the line)
+            tapLenS: 44, // segment length on the swirl
+            tapGap: 16,   // gap between segments
+            tapVar: 0.65, // segment and gap length variation (0 = all the same length)
+            tapW: 2.2,   // segment width at its thickest point (×LW)
             showFoam: true,
             showReeds: true };
 
@@ -342,7 +349,58 @@ function swirlPts(sw, k, S) {
   for (let i = na; i >= 0; i--) pts.push(arm(1, i / na));      // left arm, edge → centre
   for (let i = 1; i <= na; i++) pts.push(arm(0, i / na));      // right arm, centre → edge
   for (let i = 0; i <= nb; i++) pts.push(blend(1, i / nb));    // right: circle edge → wave
-  return { u0: cu - Rc - Lw, u1: cu + Rc + Lw, pts };
+  // p: distance along the swirl from its centre (− left, + right), in ground units along
+  // the shore (screen length ÷ sx), so tapered segments are sized like the line's
+  const c0 = nb + 1 + na, p = new Array(pts.length);
+  p[c0] = 0;
+  for (let i = c0 + 1; i < pts.length; i++) p[i] = p[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) / sx;
+  for (let i = c0 - 1; i >= 0; i--) p[i] = p[i + 1] - Math.hypot(pts[i][0] - pts[i + 1][0], pts[i][1] - pts[i + 1][1]) / sx;
+  return { u0: cu - Rc - Lw, u1: cu + Rc + Lw, pts, p };
+}
+
+// ── Tapered segments ───────────────────────────────────────────────────────────
+// Draws a line piece (screen points pts, increasing position p along it) as a series of
+// segments that taper to a point at both ends. Segment j has length Lseg and is followed by
+// a gap T.tapGap, each varied by ± T.tapVar from a hash of j; the sequence is laid out from
+// p = 0 in both directions, so segments stay fixed along the line.
+function segLen(j, Lseg, seed) { return Lseg * (1 + T.tapVar * (2 * hash(j, seed) - 1)); }
+function gapLen(j, seed) { return T.tapGap * (1 + T.tapVar * (2 * hash(j, seed + 0.37) - 1)); }
+function drawTapered(pts, p, seed, Lseg) {
+  if (pts.length < 2) return;
+  const w = T.tapW * LW, n = pts.length, pEnd = p[n - 1];
+  let i = 0;                              // running index: segments come in order of p
+  const at = (q) => {                     // point on the piece at position q
+    while (i < n - 2 && p[i + 1] < q) i++;
+    const f = (q - p[i]) / ((p[i + 1] - p[i]) || 1);
+    return [pts[i][0] + f * (pts[i + 1][0] - pts[i][0]), pts[i][1] + f * (pts[i + 1][1] - pts[i][1])];
+  };
+  // find the first segment that ends after p[0]: walk from p = 0 (segment 0 starts there)
+  let j = 0, s = 0;
+  if (p[0] < 0) while (s > p[0]) { j--; s -= segLen(j, Lseg, seed) + gapLen(j, seed); }
+  else while (s + segLen(j, Lseg, seed) + gapLen(j, seed) <= p[0]) { s += segLen(j, Lseg, seed) + gapLen(j, seed); j++; }
+  for (; s < pEnd; s += segLen(j, Lseg, seed) + gapLen(j, seed), j++) {
+    const a = Math.max(p[0], s), b = Math.min(pEnd, s + segLen(j, Lseg, seed));
+    if (b - a < 0.5) continue;
+    // points along the segment: its ends, the piece's own points between, ≥ 12 steps in all
+    const qs = [], steps = 12;
+    for (let s = 0; s <= steps; s++) qs.push(a + (b - a) * s / steps);
+    const i0 = i, mid = [];
+    for (let j = i; j < n && p[j] < b; j++) if (p[j] > a) mid.push(p[j]);
+    i = i0;
+    const all = qs.concat(mid).sort((x, y) => x - y), q = all.map(at);
+    const left = [], right = [];
+    for (let s = 0; s < q.length; s++) {
+      const A = q[Math.max(0, s - 1)], B = q[Math.min(q.length - 1, s + 1)];
+      let tx = B[0] - A[0], ty = B[1] - A[1];
+      const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+      const h = 0.5 * w * Math.sin(Math.PI * (all[s] - a) / (b - a));   // 0 at the ends, full in the middle
+      left.push([q[s][0] - ty * h, q[s][1] + tx * h]);
+      right.push([q[s][0] + ty * h, q[s][1] - tx * h]);
+    }
+    ctx.beginPath(); trace(left, false);
+    for (let s = right.length - 1; s >= 0; s--) ctx.lineTo(right[s][0], right[s][1]);
+    ctx.closePath(); ctx.fill();
+  }
 }
 
 // ── Speckles ───────────────────────────────────────────────────────────────────
@@ -474,7 +532,7 @@ function draw() {
   const nl = Math.round(T.lineN);
   for (let k = 1; k <= nl; k++) {
     const alpha = nl > 1 ? 0.45 - (k - 1) * (0.45 - 0.08) / (nl - 1) : 0.45;   // 0.45 near shore → 0.08 furthest
-    ctx.strokeStyle = 'rgba(30,100,180,' + alpha.toFixed(3) + ')';
+    ctx.strokeStyle = ctx.fillStyle = 'rgba(30,100,180,' + alpha.toFixed(3) + ')';
     // Span in u wide enough that the line runs off both screen edges: perspective squeezes
     // far lines toward the centre, so size it from the line's furthest possible depth
     // (|wobble terms| <= 0.4, |wave| < 2.23·A).
@@ -482,19 +540,28 @@ function draw() {
     const dFar = S - growSum * T.lineD * (1 + T.lineVar) * (1 + 0.4 * T.lineWob) - 2.23 * T.amp;
     const zFar = Math.max(0.45, Z0 - dFar * KD);
     const half = (Wd / 2 + 20) * zFar, du = 4 * zFar;   // du keeps ~4 design units on screen
-    // a hold-in swirl on this line replaces the stretch u0..u1
+    // a hold-in swirl on this line replaces the stretch u0..u1. The line is collected as
+    // pieces (line, swirl, line), each with a position p along it: u on the line, distance
+    // from the swirl's centre on the swirl.
     const sw = swirl && swirl.k === k ? swirlPts(swirl, k, S) : null;
-    let first = true, inserted = !sw;
-    const to = p => { first ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); first = false; };
-    ctx.beginPath();
+    let cur = { pts: [], p: [], seed: 70 + k };
+    const pieces = [cur];
     for (let u = Wd / 2 - half; u <= Wd / 2 + half + du; u += du) {
       if (sw && u >= sw.u0) {
-        if (!inserted) { sw.pts.forEach(to); inserted = true; }
+        if (pieces.length === 1) {
+          pieces.push({ pts: sw.pts, p: sw.p, seed: 90 + k, swirl: true });
+          pieces.push(cur = { pts: [], p: [], seed: 70 + k });
+        }
         if (u <= sw.u1) continue;
       }
-      to(proj(u, lineDepth(u, k, S)));
+      cur.pts.push(proj(u, lineDepth(u, k, S))); cur.p.push(u);
     }
-    ctx.stroke();
+    if (T.taper) pieces.forEach(pc => drawTapered(pc.pts, pc.p, pc.seed, pc.swirl ? T.tapLenS : T.tapLenW));
+    else {                                // one continuous stroke, as before
+      ctx.beginPath();
+      pieces.forEach((pc, j) => trace(pc.pts, j > 0));
+      ctx.stroke();
+    }
   }
   ctx.restore();
 
@@ -622,6 +689,14 @@ function addTideDepth(parent) {
    ['lineVar', 'Spacing variation', 0, 1, 0.05, 2],
    ['lineGrow', 'Spacing growth with depth', 0, 1, 0.01, 2],
    ['lineL', 'Line ripple lag L', 0, 3, 0.05, 2]].forEach(s => addSlider(details, s));
+
+  const tapSec = addSection('Tapered segments');
+  addCheck(tapSec, 'taper', 'Tapered segments');
+  [['tapLenW', 'Segment length, wave detail', 2, 120, 1, 0],
+   ['tapLenS', 'Segment length, swirl', 2, 120, 1, 0],
+   ['tapGap', 'Gap length', 1, 80, 1, 0],
+   ['tapVar', 'Length variation', 0, 0.95, 0.05, 2],
+   ['tapW', 'Segment width', 0.5, 6, 0.1, 1]].forEach(s => addSlider(tapSec, s));
 
   const swSec = addSection('Swirl (hold-in)');
   [['swR', 'Final radius', 5, 150, 1, 0],
