@@ -53,6 +53,7 @@ A detector is a class with:
 | `describe()` | Optional. Returns a list of strings for `breath.py`'s startup banner |
 | `display` | Optional. A `(level, speech, label)` tuple, updated on every `process()` call, that drives the live console meter. No `display`, no meter |
 | `meter_scale` | Optional. The level that fills the meter bar (default 0.005) |
+| `prior` | Optional. Define `self.prior = None` to accept a label prior. Unless run with `--no-pacer-prior`, `breath.py` sets it to a function `prior(t) -> "inhale" \| "exhale" \| None`: the label the pacer expects at signal time `t` (None when the pacer is off). How much weight to give it is up to the detector; `band` uses it in place of alternation's expected label at each onset. Detectors without the attribute ignore the pacer |
 
 Rules:
 

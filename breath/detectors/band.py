@@ -68,6 +68,9 @@ class BandParams:
                                         # when only a few frames of evidence exist (a strong pull
                                         # backfires: unlabelled sounds break alternation)
     prior_bias_db: float = 3.0          # the weaker pull when the label is re-checked
+    pacer_bias_db: float = 3.0          # onset pull towards the pacer's label, when a pacer
+                                        # prior is set (replaces onset_bias_db; re-checks
+                                        # then pull towards that label with prior_bias_db)
     label_frames: int = 15              # frames after onset in which a wrong guess is flipped
     flip_margin_db: float = 3.0         # evidence must beat the current label by this
     flip_until_end: bool = True         # also re-check once, when the phase ends
@@ -121,6 +124,12 @@ class BandDetector:
         self._a_rel = 1.0 if p.release_ms <= 0 else 1.0 - math.exp(-p.frame_ms / p.release_ms)
         self._rise = p.floor_rise_db_per_s * self._frame_s
         self._level_every = max(1, round(1.0 / p.level_hz / self._frame_s))
+
+        # Optional prior: a function of signal time that returns the label
+        # ("inhale" / "exhale") expected there, or None. breath.py sets it to the
+        # pacer's (unless --no-pacer-prior); it returns None while no pacer runs,
+        # which means alternation only.
+        self.prior = None
 
         self._n = 0                    # frames processed
         self._env: Optional[float] = None      # dB, fast attack / slow release
@@ -361,8 +370,13 @@ class BandDetector:
                 return
 
         self._expected = None if self._last_label is None else self._other(self._last_label)
+        bias = p.onset_bias_db
+        expected = self.prior(frm) if self.prior is not None else None
+        if expected is not None:
+            # the pacer's label replaces alternation's, here and in the re-checks
+            self._expected, bias = expected, p.pacer_bias_db
         if p.spectral_label:
-            label, _ = self._decide(self._acc_lo, self._acc_hi, self._expected, p.onset_bias_db)
+            label, _ = self._decide(self._acc_lo, self._acc_hi, self._expected, bias)
         else:
             label = self._expected or INHALE
         self._start_phase(label, frm, now, env)

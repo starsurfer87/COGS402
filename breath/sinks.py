@@ -1,7 +1,9 @@
 """
 sinks.py - where derived messages go: stdout, CSV, WebSocket, OSC, and the
 console level meter. Also hosts the WebSocket server, whose clients can send
-commands ("inhale" = sync, "flip") that are queued in `cmds`.
+commands that are queued in `cmds`: "inhale" (= sync) and "flip" as strings,
+pacer commands ({"cmd": "pacer", "sequence": ID}, {"cmd": "pacer_stop"},
+{"cmd": "pacer_toggle"}) as dicts.
 """
 
 from __future__ import annotations
@@ -13,8 +15,10 @@ import sys
 import threading
 import time
 
-# Commands from the keyboard / WebSocket clients ("inhale" = sync, "flip")
+# Commands from the keyboard / WebSocket clients: "inhale" (= sync) and "flip"
+# as strings, pacer commands as {"cmd": ..., "sequence": ...} dicts
 cmds = collections.deque()
+PACER_CMDS = ("pacer", "pacer_stop", "pacer_toggle")
 
 _ws_clients: set = set()
 _level_clients: set = set()   # clients that opted in to the level stream with {"subscribe": "level"}
@@ -56,15 +60,20 @@ def start_ws_server(port: int):
             for msg in websocket:
                 # Accept plain "inhale" / "flip" or {"cmd": "inhale"}.
                 # A client opts in to the level stream with {"subscribe": "level"}.
+                data = {}
                 try:
                     data = json.loads(msg)
+                    if not isinstance(data, dict):
+                        raise ValueError
                     if data.get("subscribe") == "level":
                         _level_clients.add(websocket)
                     cmd = data.get("cmd", "")
                 except Exception:
-                    cmd = str(msg).strip()
+                    data, cmd = {}, str(msg).strip()
                 if cmd in ("inhale", "flip"):
                     cmds.append(cmd)
+                elif cmd in PACER_CMDS:
+                    cmds.append({"cmd": cmd, "sequence": data.get("sequence")})
         finally:
             _ws_clients.discard(websocket)
             _level_clients.discard(websocket)
@@ -91,9 +100,14 @@ class Sinks:
     # auto / manual / sync on rows that relabel an earlier phase.
     CSV_FIELDS = ["timestamp", "event", "duration_s", "amplitude", "bpm_rolling",
                   "id", "corrected"]
+    # Pacer messages go to their own CSV (created on the first one, so a run
+    # without the pacer writes no file); breath_log.csv stays breath-only.
+    PACER_CSV_FIELDS = ["timestamp", "event", "sequence", "state", "duration_s",
+                        "step", "cycle", "agreement", "agreement_last", "lag_s",
+                        "cycles", "reason", "prior"]
 
     def __init__(self, csv_path: str, ws: bool = False, osc_client=None,
-                 levels_stdout: bool = False):
+                 levels_stdout: bool = False, pacer_csv_path: str | None = "pacer_log.csv"):
         self.ws, self.osc, self.levels_stdout = ws, osc_client, levels_stdout
         self._csv_file = open(csv_path, "w", newline="", buffering=1)
         self._csv = csv.DictWriter(
@@ -102,12 +116,47 @@ class Sinks:
             extrasaction="ignore",
         )
         self._csv.writeheader()
+        self._pacer_csv_path = pacer_csv_path
+        self._pacer_csv_file = None
+        self._pacer_csv = None
 
     def send(self, msg: dict) -> None:
         if msg["event"] == "level":
             self._level(msg)
+        elif msg["event"].startswith("pacer"):
+            self._pacer(msg)
         else:
             self._event(msg)
+
+    def _pacer(self, msg: dict) -> None:
+        print(json.dumps(msg), flush=True)
+        if self._pacer_csv_path:
+            if self._pacer_csv is None:
+                self._pacer_csv_file = open(self._pacer_csv_path, "w", newline="", buffering=1)
+                self._pacer_csv = csv.DictWriter(self._pacer_csv_file,
+                                                 fieldnames=self.PACER_CSV_FIELDS,
+                                                 extrasaction="ignore")
+                self._pacer_csv.writeheader()
+            self._pacer_csv.writerow(msg)
+        if self.ws:
+            _ws_send(msg)
+        if self.osc:
+            ev = msg["event"]
+            if ev == "pacer":
+                self.osc.send_message("/breath/pacer",
+                                      [msg["state"], msg["timestamp"], msg["duration_s"],
+                                       msg["step"], msg["cycle"]])
+            elif ev == "pacer_start":
+                self.osc.send_message("/breath/pacer/start",
+                                      [msg["sequence"], msg["timestamp"], msg["cycle_s"]])
+            elif ev == "pacer_stop":
+                self.osc.send_message("/breath/pacer/stop",
+                                      [msg["sequence"], msg["timestamp"], msg["reason"]])
+            elif ev == "pacer_match":
+                # Unknown values (no cycle scored / no phases paired) are sent as 0.0.
+                self.osc.send_message("/breath/pacer/match",
+                                      [msg["agreement"] or 0.0, msg["agreement_last"] or 0.0,
+                                       msg["lag_s"] or 0.0, msg["cycle"]])
 
     def _event(self, evt: dict) -> None:
         print(json.dumps(evt), flush=True)
@@ -141,6 +190,8 @@ class Sinks:
 
     def close(self) -> None:
         self._csv_file.close()
+        if self._pacer_csv_file is not None:
+            self._pacer_csv_file.close()
 
 
 class Meter:

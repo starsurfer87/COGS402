@@ -59,6 +59,9 @@ python breath.py --wav my_breathing.wav
 
 # Choose a detector and override its parameters (see "Detectors" below)
 python breath.py --detector energy --param hold_min_s=1.0
+
+# Start with a breath pacer running (see "Pacer" below)
+python breath.py --ws --pacer a52
 ```
 
 ---
@@ -148,6 +151,7 @@ has the same events, ids, durations, amplitudes, `bpm_rolling`, `cycle_end` and
 python simulate.py                        # default breath, ~13 s per cycle
 python simulate.py --peak 1.5 --speed 2   # louder and twice as fast
 python simulate.py --hold-in-s 0 --cycles 5
+python simulate.py --pacer box               # breathe a pacer sequence exactly, with the pacer running
 ```
 
 Open the pages exactly as for `breath.py` (HTTP server + `http://localhost:3000/wave.html`).
@@ -373,6 +377,95 @@ UDP-based, and universally supported.
 
 ---
 
+## Pacer
+
+A pacer is a guide rhythm for the person to breathe along with. `breath.py`
+broadcasts its steps so visualizers can show them, scores how well the detected
+breath follows it, and can optionally use it as the detector's inhale/exhale
+prior. Design notes: [PACER_DESIGN.md](PACER_DESIGN.md).
+
+**It is off unless turned on**, and while it is off `breath.py` behaves exactly
+as it does without it (no pacer messages, no `pacer_log.csv`).
+
+```bash
+python breath.py --pacer-list                 # list the sequences
+python breath.py --ws --pacer a52             # start with A52 running
+python breath.py --ws --pacer box --detector band --no-pacer-prior   # band ignores the pacer
+python breath.py --wav rec.wav --pacer a52 --cmd 60:pacer=box --cmd 90:pacer_stop   # offline
+```
+
+| Control | Effect |
+|---|---|
+| `--pacer ID` | Start with sequence `ID` running |
+| **P** key | Toggle on/off. On = the last sequence used, else `--pacer`'s, else the first in the file |
+| `{"cmd": "pacer", "sequence": "box"}` | (WebSocket) start a sequence, or switch to it |
+| `{"cmd": "pacer_stop"}` / `{"cmd": "pacer_toggle"}` | (WebSocket) stop / toggle |
+| `--pacer-file FILE` | Use another sequences file |
+| `--no-pacer-prior` | By default, while a pacer runs, detectors that support a prior (currently `band`) take the pacer's label at each sound's onset instead of alternation's. This turns that off. `energy` never uses it |
+
+The pacer starts immediately, at step 0, when it is turned on. Switching
+sequence stops the old one (`pacer_stop` with `"reason": "switch"`), clears
+the match history and starts the new one.
+
+### Sequences
+
+All sequences are in [pacer/sequences.json](pacer/sequences.json). To add one,
+add an entry; `id` is how it is chosen and steps are `inhale`, `exhale`,
+`hold_in` or `hold_out` with a length in seconds:
+
+```json
+{"id": "a52", "name": "A52", "description": "5 s inhale, 5 s exhale, 2 s hold out",
+ "steps": [{"state": "inhale", "s": 5}, {"state": "exhale", "s": 5},
+           {"state": "hold_out", "s": 2}]}
+```
+
+The file is checked when it is loaded (unique ids, valid states, lengths > 0,
+at least one inhale or exhale), and errors name the sequence.
+
+### Pacer messages
+
+Sent to stdout, WebSocket (all clients, no subscription needed), OSC, and
+`pacer_log.csv` (not `breath_log.csv`). Timestamps are on the same clock as
+the breath events.
+
+```json
+{"event": "pacer_start", "timestamp": 0.0, "sequence": "a52", "name": "A52", "description": "...",
+ "steps": [{"state": "inhale", "s": 5.0}, ...], "cycle_s": 12.0, "prior": false}
+{"event": "pacer", "timestamp": 5.0, "state": "exhale", "duration_s": 5.0, "step": 1, "cycle": 0, "sequence": "a52"}
+{"event": "pacer_match", "timestamp": 14.0, "sequence": "a52", "cycle": 0, "agreement": 0.92,
+ "agreement_last": 0.92, "lag_s": 0.35, "cycles": 1, "pacer_bpm": 5.0, "prior": false}
+{"event": "pacer_stop", "timestamp": 50.0, "sequence": "a52", "reason": "stop"}
+```
+
+| Message | When | Notes |
+|---|---|---|
+| `pacer_start` | pacer turned on or switched to | the whole sequence, so a client can draw it ahead |
+| `pacer` | each step starts | `duration_s` lets a client animate the step itself |
+| `pacer_match` | `settle_s` (2 s) after each pacer cycle ends | see below |
+| `pacer_stop` | pacer turned off (`"reason": "stop"`) or switched (`"switch"`) | |
+
+`pacer_match` fields:
+
+| Field | Meaning |
+|---|---|
+| `agreement` | 0–1, share of time the detected state (inhale / exhale / hold_in / hold_out) equals the pacer's, over the last 10 pacer cycles, weighted 0.8^age toward recent cycles. For 0.5 s after each pacer step change the previous step also counts (reaction time). Silence too short to be a hold never matches |
+| `agreement_last` | the newest cycle on its own |
+| `lag_s` | mean (detected start − pacer start) of inhale/exhale steps, same weighting; `null` if none could be paired |
+| `cycle`, `cycles` | the newest scored cycle; how many cycles the window holds |
+| `pacer_bpm` | the pacer's rate, to compare with `bpm_rolling` |
+| `prior` | the detector was following the pacer (the default for `band`), which pushes `agreement` up |
+
+The score uses the detector's *corrected* timeline (the same one the evaluator
+scores), so flips and holds confirmed after the fact are counted, and each
+`pacer_match` re-scores the whole window.
+
+OSC: `/breath/pacer [state, timestamp, duration_s, step, cycle]`,
+`/breath/pacer/start [sequence, timestamp, cycle_s]`,
+`/breath/pacer/stop [sequence, timestamp, reason]`,
+`/breath/pacer/match [agreement, agreement_last, lag_s, cycle]` (unknown values as 0.0).
+
+---
+
 ## Tuning Constants
 
 The energy detector's tuning values are fields of `EnergyParams` at the top of
@@ -460,6 +553,7 @@ the energy detector.
 |---|---|
 | SPACE | Sync: "I'm starting an inhale now" — fixes labels and learns your breath |
 | F | Flip inhale/exhale immediately |
+| P | Pacer on/off (terminal only for now; clients can send `{"cmd": "pacer_toggle"}`) |
 | Ctrl-C | Stop |
 
 Keys work in the terminal running `breath.py` and in `mandala.html` / `breathcurve.html` (sent via
@@ -658,6 +752,8 @@ sources.py         — audio file loading (WAV and ffmpeg formats), console help
 annotations.py     — label file format: parser and validator (shared by evaluation and labeling)
 sinks.py           — stdout / CSV / WebSocket / OSC outputs and the console meter
 simulate.py        — simulated breath source (same outputs as breath.py, for testing visualizations)
+pacer/             — breath pacer: sequences.json, the timeline, the match metric, on/off control
+PACER_DESIGN.md    — design of the pacer, its messages, match metric and detector prior
 evaluation/        — replay a recording through detectors and score them; sweep.py compares parameter values
 labeling/          — browser tool to record with key marks and edit label files
 tests/             — unit tests, golden-file check, synthetic test recording
@@ -667,5 +763,6 @@ mandala.html       — WebSocket-driven browser visualizer
 breathcurve.html   — live scrolling plot of breath loudness and detected phases
 environment.yml    — conda dependencies (choose the env name yourself)
 breath_log.csv     — rolling event log (created on first run, in the working directory)
+pacer_log.csv      — pacer messages (only created when the pacer is used)
 README.md          — this file
 ```

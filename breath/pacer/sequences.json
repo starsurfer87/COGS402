@@ -1,0 +1,25 @@
+{
+  "sequences": [
+    {
+      "id": "a52",
+      "name": "A52",
+      "description": "5 s inhale, 5 s exhale, 2 s hold out",
+      "steps": [
+        {"state": "inhale",   "s": 5},
+        {"state": "exhale",   "s": 5},
+        {"state": "hold_out", "s": 2}
+      ]
+    },
+    {
+      "id": "box",
+      "name": "Box breathing",
+      "description": "4 s inhale, 4 s hold in, 4 s exhale, 4 s hold out",
+      "steps": [
+        {"state": "inhale",   "s": 4},
+        {"state": "hold_in",  "s": 4},
+        {"state": "exhale",   "s": 4},
+        {"state": "hold_out", "s": 4}
+      ]
+    }
+  ]
+}

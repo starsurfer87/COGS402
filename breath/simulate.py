@@ -15,6 +15,7 @@ Usage
     python simulate.py                       # default: 1 breath cycle ~13 s
     python simulate.py --peak 1.5 --speed 2  # louder and twice as fast
     python simulate.py --cycles 5            # stop after 5 cycles
+    python simulate.py --pacer box           # breathe a pacer sequence, pacer running too
 
 Live keys (in this terminal):
     UP / DOWN       peak level  +/- 0.1   (1.0 = a typical breath)
@@ -36,6 +37,8 @@ import time
 from core.model import (EXHALE, HOLD_IN, HOLD_OUT, INHALE, NONE, Assertion,
                         Frame)
 from derive import Derive
+from pacer.control import PacerController
+from pacer.sequences import SequenceError
 from sinks import Sinks, cmds, start_ws_server
 
 # Same values as breath.py (not imported: breath.py needs the audio libraries).
@@ -49,7 +52,6 @@ AMP_REF     = 0.004     # amplitude at level 1.0, above the floor
 HOLD_LAG_S  = 1.5       # a hold is announced this long after the sound ends,
                         # like the detector's hold_min_s (capped at half the hold)
 SOUND       = (INHALE, EXHALE)
-NEXT        = {INHALE: HOLD_IN, HOLD_IN: EXHALE, EXHALE: HOLD_OUT, HOLD_OUT: INHALE}
 DEFAULT_DURATIONS = {INHALE: 3.0, HOLD_IN: 3.0, EXHALE: 4.0, HOLD_OUT: 3.0}
 PEAK_RANGE  = (0.1, 2.0)
 SPEED_RANGE = (0.2, 5.0)
@@ -64,9 +66,15 @@ class Simulator:
     """
 
     def __init__(self, peak: float = 1.0, speed: float = 1.0, durations=None,
-                 jitter: float = 0.0, cycles: int = 0, seed=None):
+                 jitter: float = 0.0, cycles: int = 0, seed=None, steps=None):
+        """steps: optional [(state, seconds), ...] played in order instead of
+        inhale -> hold_in -> exhale -> hold_out with `durations` (e.g. a pacer
+        sequence's steps)."""
         self.peak, self.speed = peak, speed
         self.dur = {**DEFAULT_DURATIONS, **(durations or {})}
+        self.steps = (list(steps) if steps else
+                      [(s, self.dur[s]) for s in (INHALE, HOLD_IN, EXHALE, HOLD_OUT)])
+        self._i = 0                  # index of the current step in self.steps
         self.jitter, self.max_cycles = jitter, cycles
         self.cycles_done = 0
         self.done = False
@@ -101,9 +109,11 @@ class Simulator:
     def _jit(self) -> float:
         return 1.0 + self._rng.uniform(-self.jitter, self.jitter) if self.jitter else 1.0
 
-    def _begin(self, state: str, outs: list) -> None:
+    def _begin(self, i: int, outs: list) -> None:
+        self._i = i
+        state, secs = self.steps[i]
         self.state, self._p = state, 0.0
-        self._dur = max(0.0, self.dur[state] * self._jit())
+        self._dur = max(0.0, secs * self._jit())
         if state in SOUND:
             self._mult = self._jit()
             self._phase_peak = 0.0
@@ -114,22 +124,25 @@ class Simulator:
     def _advance(self, outs: list) -> None:
         """The current segment is over: begin the next one (skipping a hold
         of zero length, as a breath with no pause has none)."""
-        if self.state == HOLD_OUT:
+        nxt = self._i + 1
+        if nxt == len(self.steps):
+            nxt = 0
             self.cycles_done += 1
             if self.max_cycles and self.cycles_done >= self.max_cycles:
                 self.done = True
                 return
-        nxt = NEXT[self.state]
         self._begin(nxt, outs)
-        if nxt not in SOUND and self._dur <= 0:
+        if self.state not in SOUND and self._dur <= 0:
             self._advance(outs)
 
     def _step(self, outs: list) -> None:
         if self.state is None or self._restart:
             self._restart = False
-            self._begin(INHALE, outs)
+            self._begin(0, outs)
         self.t += STEP
         self._p += STEP * self.speed / self._dur if self._dur > 0 else 1.0
+        if self._p >= 1.0 - 1e-9:   # summing STEP/dur can fall just short of 1.0,
+            self._p = max(self._p, 1.0)   # which would add a frame to every segment
 
         if self.state in SOUND:
             env = math.sin(math.pi * min(self._p, 1.0)) ** 2
@@ -197,24 +210,41 @@ def main() -> None:
     ap.add_argument("--jitter", type=float, default=0.0,
                     help="random variation of durations and loudness, e.g. 0.15 = +/-15%%")
     ap.add_argument("--cycles", type=int, default=0, help="stop after N cycles (0 = forever)")
+    ap.add_argument("--pacer", metavar="ID",
+                    help="breathe this pacer sequence (instead of the --*-s durations) and "
+                         "run the pacer alongside, with its events and match scores")
+    ap.add_argument("--pacer-file", metavar="FILE",
+                    help="pacer sequences JSON (default: pacer/sequences.json)")
     ap.add_argument("--osc", action="store_true", help="also send OSC to 127.0.0.1:9000")
     ap.add_argument("--csv", default="sim_log.csv",
                     help="event log (default sim_log.csv; breath_log.csv is left alone)")
     args = ap.parse_args()
 
+    t0 = time.time()
+    pacer = PacerController(t0, path=args.pacer_file)
+    steps = None
+    if args.pacer:
+        try:
+            steps = pacer.find(args.pacer).steps
+        except SequenceError as e:
+            ap.error(str(e))
+
     sim = Simulator(
         peak=_clamp(args.peak, PEAK_RANGE), speed=_clamp(args.speed, SPEED_RANGE),
         durations={INHALE: args.inhale_s, HOLD_IN: args.hold_in_s,
                    EXHALE: args.exhale_s, HOLD_OUT: args.hold_out_s},
-        jitter=args.jitter, cycles=args.cycles)
+        jitter=args.jitter, cycles=args.cycles, steps=steps)
 
     start_ws_server(WS_PORT)
     osc_client = None
     if args.osc:
         from pythonosc.udp_client import SimpleUDPClient  # type: ignore
         osc_client = SimpleUDPClient(OSC_HOST, OSC_PORT)
-    derive = Derive(time.time())
-    out = Sinks(args.csv, ws=True, osc_client=osc_client)
+    derive = Derive(t0)
+    out = Sinks(args.csv, ws=True, osc_client=osc_client, pacer_csv_path="sim_pacer_log.csv")
+    if args.pacer:
+        for msg in pacer.start(args.pacer, 0.0):
+            out.send(msg)
 
     print(f"[sim] WebSocket -> ws://localhost:{WS_PORT}  (open wave.html / mandala.html)",
           file=sys.stderr)
@@ -231,7 +261,11 @@ def main() -> None:
                 if cmds.popleft() == "inhale":
                     sim.restart()
             now = time.monotonic()
-            for msg in derive.feed(sim.tick(now - last)):
+            outs = sim.tick(now - last)
+            for msg in derive.feed(outs):
+                out.send(msg)
+            pacer.observe(outs)
+            for msg in pacer.tick(sim.t):
                 out.send(msg)
             last = now
             time.sleep(0.01)

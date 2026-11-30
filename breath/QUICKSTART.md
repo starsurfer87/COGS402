@@ -15,6 +15,9 @@ python -m http.server 3000                    # terminal 2
 - `<VISUALIZER>`: `wave.html`, `mandala.html`, `breathcurve.html`
 - Optional: `--param KEY=VALUE` (repeatable) to override a detector setting,
   `--wav FILE` to use a recording instead of the mic, `--osc` to also send OSC.
+- Pacer (off by default): `--pacer <SEQUENCE>` to start one, **P** to toggle.
+  `band` follows a running pacer unless `--no-pacer-prior`. `<SEQUENCE>`: `a52`, `box`
+  (`--pacer-list` shows all; add more in `pacer/sequences.json`).
 
 ## 2. Synthesized breath → visualizer
 
@@ -26,7 +29,8 @@ python -m http.server 3000                    # terminal 2
 
 - `<VISUALIZER>`: as above
 - Optional: `--peak N`, `--speed N`, `--inhale-s / --hold-in-s / --exhale-s / --hold-out-s N`,
-  `--jitter N`, `--cycles N`. Live keys: ↑/↓ peak, ←/→ speed, Space restart.
+  `--jitter N`, `--cycles N`, `--pacer <SEQUENCE>` (breathe a pacer sequence, with the pacer running).
+  Live keys: ↑/↓ peak, ←/→ speed, Space restart.
 - Don't run alongside `breath.py` (both use port 8765).
 
 ## 3. Labeller

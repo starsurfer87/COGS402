@@ -17,6 +17,8 @@ Usage
     python breath.py --calibrate   # 10-s ambient recording -> recommended threshold
     python breath.py --wav f.wav   # run the detector offline on a recording
                                    # (any audio file ffmpeg can read, e.g. .m4a/.mp4)
+    python breath.py --ws --pacer a52    # start with the A52 pacer running
+    python breath.py --pacer-list        # list the pacer sequences
 """
 
 import argparse
@@ -32,6 +34,8 @@ import sounddevice as sd
 from derive import Derive
 from detectors import DETECTORS, make_detector, parse_overrides
 from detectors.energy import EnergyParams       # for --calibrate (energy-specific)
+from pacer.control import PacerController, parse_cmd
+from pacer.sequences import SequenceError
 from sinks import Meter, Sinks, cmds, start_ws_server
 from sources import disable_quickedit, load_audio, to_rate
 
@@ -115,11 +119,31 @@ def main() -> None:
         help="Which breath detector to use (default: energy)")
     parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
         help="Override a detector parameter, e.g. --param hold_min_s=1.0 (repeatable)")
-    # Testing aid for --wav: inject commands at file times, e.g. --cmd 12.5:inhale
+    parser.add_argument("--pacer", metavar="ID",
+        help="Start with this pacer sequence running (P toggles it; see --pacer-list)")
+    parser.add_argument("--pacer-file", metavar="FILE",
+        help="Pacer sequences JSON (default: pacer/sequences.json)")
+    parser.add_argument("--pacer-list", action="store_true",
+        help="List the pacer sequences and exit")
+    parser.add_argument("--no-pacer-prior", action="store_true",
+        help="Don't let detectors that support it (band) use the running pacer as "
+             "their inhale/exhale prior (on by default)")
+    # Testing aid for --wav: inject commands at file times, e.g. --cmd 12.5:inhale,
+    # --cmd 20:pacer=box, --cmd 60:pacer_stop
     parser.add_argument("--cmd", action="append", default=[], help=argparse.SUPPRESS)
     # Testing aid for --wav: print the level stream to stdout as well
     parser.add_argument("--levels", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+
+    if args.pacer_list:
+        try:
+            seqs = PacerController(path=args.pacer_file).sequences
+        except SequenceError as e:
+            parser.error(str(e))
+        for s in seqs.values():
+            steps = ", ".join(f"{st} {d:g}s" for st, d in s.steps)
+            print(f"{s.id:<12} {s.name:<20} cycle {s.cycle_s:g}s  ({steps})")
+        sys.exit(0)
 
     if args.calibrate:
         calibrate(EnergyParams())    # recommends the energy detector's speech gate
@@ -148,9 +172,33 @@ def main() -> None:
     has_meter = hasattr(det, "display")
     meter  = Meter(METER_HZ, enabled=has_meter and not args.wav)
 
-    def handle(outputs: list) -> None:
+    # ── Pacer (off unless --pacer, P, or a WebSocket command turns it on) ────
+    # A detector opts in to the pacer prior by having a `prior` attribute; it
+    # is used whenever a pacer is running, unless --no-pacer-prior.
+    use_prior = not args.no_pacer_prior and hasattr(det, "prior")
+    pacer = PacerController(t0, path=args.pacer_file, prior=use_prior)
+    if use_prior:
+        det.prior = pacer.prior
+    if args.pacer:
+        try:
+            pacer.find(args.pacer)
+        except SequenceError as e:
+            parser.error(str(e))
+
+    def handle(outputs: list, now: float) -> None:
         for msg in derive.feed(outputs):
             out.send(msg)
+        pacer.observe(outputs)
+        for msg in pacer.tick(now):
+            out.send(msg)
+
+    def command(cmd, now: float) -> None:
+        """A keyboard / WebSocket / --cmd command: pacer commands are dicts."""
+        if isinstance(cmd, dict):
+            for msg in pacer.command(cmd, now):
+                out.send(msg)
+        else:
+            handle(det.command(cmd, now), now)
 
     sr, chunk = det.sample_rate, det.chunk_size
     chunk_ms  = chunk / sr * 1000
@@ -165,27 +213,33 @@ def main() -> None:
         print(f"[breath] WebSocket → ws://localhost:{WS_PORT}  (open mandala.html)", file=sys.stderr)
     if osc_client:
         print(f"[breath] OSC  →  {OSC_HOST}:{OSC_PORT}", file=sys.stderr)
+    if args.pacer:
+        print(f"[breath] Pacer → {pacer.find(args.pacer).id}  (detector prior "
+              f"{'on' if use_prior else 'off'})", file=sys.stderr)
+        for msg in pacer.start(args.pacer, 0.0):
+            out.send(msg)
 
     # ── Offline file mode ─────────────────────────────────────────────────────
     if args.wav:
         data, file_sr = load_audio(args.wav)
         data = to_rate(data, file_sr, sr)
         print(f"[breath] WAV → {args.wav}  ({len(data) / sr:.1f}s)\n", file=sys.stderr)
-        pending = sorted((float(c.split(":")[0]), c.split(":")[1]) for c in args.cmd)
+        pending = sorted(((float(c.split(":", 1)[0]), parse_cmd(c.split(":", 1)[1]))
+                          for c in args.cmd), key=lambda tc: tc[0])
         try:
             for i in range(0, len(data) - chunk + 1, chunk):
                 # Timestamps are seconds from the start of the file (chunk start).
                 now = i / sr
                 while pending and pending[0][0] <= now:
-                    handle(det.command(pending.pop(0)[1], now))
-                handle(det.process(data[i : i + chunk], now))
+                    command(pending.pop(0)[1], now)
+                handle(det.process(data[i : i + chunk], now), now)
         finally:
             sys.stderr.write("\n")
             out.close()
         return
 
     print("[breath] SPACE = sync (press as you START an inhale)   F = flip in/out   "
-          "Ctrl-C = stop\n", file=sys.stderr)
+          "P = pacer on/off   Ctrl-C = stop\n", file=sys.stderr)
 
     # ── Audio chunk queue: sounddevice thread → main thread ───────────────────
     _queue = collections.deque()
@@ -218,9 +272,11 @@ def main() -> None:
                         cmds.append("inhale")
                     elif ch in "fF":
                         cmds.append("flip")
+                    elif ch in "pP":
+                        cmds.append({"cmd": "pacer_toggle"})
                 audio_now = n_chunks * chunk / sr
                 while cmds:
-                    handle(det.command(cmds.popleft(), audio_now))
+                    command(cmds.popleft(), audio_now)
                 raw_c = None
                 skipped = 0
                 with _qlock:
@@ -237,7 +293,8 @@ def main() -> None:
                           f"{skipped * chunk_ms / 1000:.1f}s of audio", file=sys.stderr)
                 if raw_c is not None:
                     n_chunks += 1
-                    handle(det.process(raw_c, n_chunks * chunk / sr))
+                    now = n_chunks * chunk / sr
+                    handle(det.process(raw_c, now), now)
                     if has_meter:
                         meter.update(*det.display, getattr(det, "meter_scale", METER_SCALE))
                 else:
