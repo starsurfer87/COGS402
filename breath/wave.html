@@ -132,11 +132,12 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             // Lengths are in ground units (the same units as the wave amplitude A).
             swR: 80,      // final swirl radius
             swL: 27,      // blend width: distance over which the swirl edge eases back into the wave
-            swGrow: 6.5,  // seconds for the radius to grow (linearly) to swR; then it holds at swR
+            swGrow: 4,    // seconds for the radius to grow (linearly) to swR; then it holds at swR
             swSpin: -2,   // spin ω, rad/s (+ = clockwise)
-            swPhi0: 1.35, // start twist Φ₀, turns
+            swPhi0: 2,    // start twist Φ₀, turns
             swCore: 0.1,  // core size s0 of the logarithmic swirl profile
             swBack: 7,    // collapse speed after the hold ends, as a multiple of the growth speed
+            swGap: 20,    // min distance between swirls at full size (ground units)
             // tapered segments: detail / swirl lines drawn as separate tapering strokes
             taper: true,  // off = one continuous line, as before
             tapLenW: 91, // segment length on wave detail lines (ground units along the line)
@@ -156,8 +157,8 @@ let lastBpm = 0, simT = 0;
 let lastInhaleDur = 3.0, lastExhaleDur = 3.0;   // seconds; pacing when no level stream
 let animDuration = 3.0, animElapsed = 0, animStart = 0.5;
 let animFrozen = false;       // hold → tide stops changing
-let holdIn = false;           // in a hold after an inhale (spawns a swirl)
-let testHold = false;         // W key: fake a hold-in, for testing the swirl without breath.py
+let holdIn = false;           // in a hold after an inhale (spawns swirls)
+let testHold = false;         // W key: fake a hold-in, for testing the swirls without breath.py
 // Each phase eases toward its end without reaching it (k = x/(1+x)); see mandala.html.
 const FILL_AT_EXPECTED = 0.75;
 
@@ -361,7 +362,10 @@ function lineDepth(u, k, S) {
 // line's baseline point, in screen space, scaled by the perspective at its centre.
 // When the hold ends the swirl plays its growth backwards, T.swBack times faster:
 // the radius shrinks and the twist turns the other way until it is gone.
-let swirl = null, prevHolding = false;   // swirl: { k, fu, age (twist clock), grow (radius clock), back }
+// Each hold-in spawns 2-4 swirls (15% / 50% / 35% chance; at least one on line 1 or 2), placed so that at full size
+// none is closer than T.swGap to another: on the same line their stretches (circle + blend)
+// keep that gap; on different lines their circles do (centre distance in ground units).
+let swirls = [], prevHolding = false;   // each: { k, fu, age (twist clock), grow (radius clock), back }
 const SW_IN = 1;                          // seconds for a new swirl to rise out of the line
 function wq(s) { s = Math.max(0, Math.min(1, s)); return s * s * s * (10 - 15 * s + 6 * s * s); }
 function swirlG(s) {                      // twist profile g(ρ/Rc): 1 at the centre, 0 at the edge
@@ -371,20 +375,47 @@ function swirlG(s) {                      // twist profile g(ρ/Rc): 1 at the ce
 }
 function stepSwirl(dt) {
   const holding = holdIn || testHold;
-  if (holding && !prevHolding) {          // new hold-in: one swirl on one of the first 4 lines
-    const kmax = Math.min(4, Math.round(T.lineN));
-    swirl = kmax < 1 ? null : { k: 1 + Math.floor(Math.random() * kmax), fu: 0.25 + 0.5 * Math.random(),
-                                age: 0, grow: 0, back: false };
-  } else if (!holding && prevHolding && swirl) swirl.back = true;
+  if (holding && !prevHolding) placeSwirls();
+  else if (!holding && prevHolding) swirls.forEach(sw => { sw.back = true; });
   prevHolding = holding;
-  if (!swirl) return;
-  if (!swirl.back) {
-    swirl.age += dt;
-    swirl.grow = Math.min(T.swGrow, swirl.grow + dt);   // stays at full size while the hold lasts
-  } else {                                // reverse: shrink and unwind, faster than it grew
-    swirl.age -= dt * T.swBack;
-    swirl.grow -= dt * T.swBack;
-    if (swirl.grow <= 0) swirl = null;
+  for (const sw of swirls) {
+    if (!sw.back) {
+      sw.age += dt;
+      sw.grow = Math.min(T.swGrow, sw.grow + dt);   // stays at full size while the hold lasts
+    } else {                              // reverse: shrink and unwind, faster than it grew
+      sw.age -= dt * T.swBack;
+      sw.grow -= dt * T.swBack;
+    }
+  }
+  swirls = swirls.filter(sw => !sw.back || sw.grow > 0);
+}
+// Random placement by trial: each new swirl gets up to 300 random tries at a spot clear of
+// the ones already placed; if none is found it is skipped (so fewer than asked can appear
+// when the min distance is large).
+function placeSwirls() {
+  swirls = [];
+  const kmax = Math.min(4, Math.round(T.lineN));
+  if (kmax < 1) return;
+  const roll = Math.random(), want = roll < 0.15 ? 2 : roll < 0.65 ? 3 : 4;   // 15% / 50% / 35%
+  const S = curS(), R = T.swR, half = R + T.swL;
+  const clear = (k, u, d) => swirls.every(o => {
+    const ou = o.fu * Wd;
+    if (o.k === k) return Math.abs(u - ou) >= 2 * half + T.swGap;
+    return Math.hypot(u - ou, d - lineBase(ou, o.k, S)) >= 2 * R + T.swGap;
+  });
+  for (let n = 0; n < want; n++) {
+    const kTop = n === 0 ? Math.min(2, kmax) : kmax;   // the first one goes on line 1 or 2
+    for (let tries = 0; tries < 300; tries++) {
+      const k = 1 + Math.floor(Math.random() * kTop);
+      // pick the centre across the middle 90% of the screen width, then convert to ground u
+      // with this line's perspective (farther lines are squeezed toward the middle, so they
+      // need a wider u range to reach the same screen x). A few passes, since the line's
+      // depth (and so its squeeze) wobbles a little along the shore.
+      const fx = 0.05 + 0.9 * Math.random();
+      let u = Wd / 2;
+      for (let it = 0; it < 3; it++) u = Wd / 2 + (fx - 0.5) * Wd / Math.pow(proj(u, lineBase(u, k, S))[2], T.persp);
+      if (clear(k, u, lineBase(u, k, S))) { swirls.push({ k, fu: u / Wd, age: 0, grow: 0, back: false }); break; }
+    }
   }
 }
 // Screen points replacing line k between ground u0 and u1, or null.
@@ -631,20 +662,24 @@ function draw() {
     const dFar = S - growSum * T.lineD * (1 + T.lineVar) * (1 + 0.4 * T.lineWob) - 2.23 * T.amp;
     const zFar = Math.max(0.45, Z0 - dFar * KD);
     const half = (Wd / 2 + 20) * zFar, du = 4 * zFar;   // du keeps ~4 design units on screen
-    // a hold-in swirl on this line replaces the stretch u0..u1. The line is collected as
-    // pieces (line, swirl, line), each with a position p along it: u on the line, distance
-    // from the swirl's centre on the swirl.
-    const sw = swirl && swirl.k === k ? swirlPts(swirl, k, S) : null;
-    let cur = { pts: [], p: [], seed: 70 + k };
+    // each hold-in swirl on this line replaces its stretch u0..u1. The line is collected as
+    // pieces (line, swirl, line, swirl, ...), each with a position p along it: u on the line,
+    // distance from the swirl's centre on a swirl.
+    const sws = swirls.filter(o => o.k === k).map(o => swirlPts(o, k, S)).sort((a, b) => a.u0 - b.u0);
+    let cur = { pts: [], p: [], seed: 70 + k }, si = 0;
     const pieces = [cur];
     for (let u = Wd / 2 - half; u <= Wd / 2 + half + du; u += du) {
-      if (sw && u >= sw.u0) {
-        if (pieces.length === 1) {
-          pieces.push({ pts: sw.pts, p: sw.p, seed: 90 + k, swirl: true });
+      while (si < sws.length && u >= sws[si].u0) {
+        const sw = sws[si];
+        if (!sw.ins) {
+          pieces.push({ pts: sw.pts, p: sw.p, seed: 90 + k + 10 * si, swirl: true });
           pieces.push(cur = { pts: [], p: [], seed: 70 + k });
+          sw.ins = true;
         }
-        if (u <= sw.u1) continue;
+        if (u <= sw.u1) break;
+        si++;
       }
+      if (si < sws.length && sws[si].ins && u <= sws[si].u1) continue;
       cur.pts.push(proj(u, lineDepth(u, k, S))); cur.p.push(u);
     }
     if (T.taper) pieces.forEach(pc => drawTapered(pc.pts, pc.p, pc.seed, pc.swirl ? T.tapLenS : T.tapLenW));
@@ -796,7 +831,8 @@ function addTideDepth(parent) {
    ['swSpin', 'Spin ω (+ clockwise)', -8, 8, 0.1, 1],
    ['swPhi0', 'Start twist Φ₀ (turns)', -8, 8, 0.05, 2],
    ['swCore', 'Core size', 0.02, 0.4, 0.01, 2],
-   ['swBack', 'Collapse speed (× growth)', 1, 10, 0.5, 1]].forEach(s => addSlider(swSec, s));
+   ['swBack', 'Collapse speed (× growth)', 1, 10, 0.5, 1],
+   ['swGap', 'Min distance between swirls', 0, 200, 1, 0]].forEach(s => addSlider(swSec, s));
 
   const foamSec = addSection('Foam');
   addCheck(foamSec, 'showFoam', 'Foam edge');
@@ -878,8 +914,9 @@ function updateOverlay(now) {
       + '  colour ' + reedHealth.toFixed(2) + (T.matchTest >= 0 ? ' (test)' : '')
       : 'off') + '\n' +
     pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots\n' +
-    pad('swirl', 9) + (swirl ? 'line ' + swirl.k + '  ' + swirl.age.toFixed(1) + ' s'
-                               + (swirl.back ? '  collapsing' : '') : '—') + (testHold ? '  (W test)' : '');
+    pad('swirls', 9) + (swirls.length ? swirls.length + ' on line' + (swirls.length > 1 ? 's ' : ' ')
+                               + swirls.map(o => o.k).join(',') + '  ' + swirls[0].age.toFixed(1) + ' s'
+                               + (swirls[0].back ? '  collapsing' : '') : '—') + (testHold ? '  (W test)' : '');
   drawEnvelope(now / 1000);
 }
 
