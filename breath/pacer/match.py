@@ -49,6 +49,11 @@ class PacerMatch:
         bounds = [(frame(p.cycle_start(c)), frame(p.cycle_start(c + 1)))
                   for c in range(first, k + 1)]
         prev = CODES[p.seq.steps[-1][0]] if first > 0 else None
-        res = match_arrays(pacer, detected, bounds, self.grace_frames, self.decay, prev)
+        # Early in a run the window isn't full yet: assume the missing cycles matched
+        # perfectly, so the first (usually poor, still finding the rhythm) cycles
+        # don't set the agreement on their own. They drop out as real cycles arrive.
+        prior = self.window_cycles - len(bounds)
+        res = match_arrays(pacer, detected, bounds, self.grace_frames, self.decay, prev,
+                           prior_cycles=prior)
         res["cycle"] = k
         return res

@@ -170,6 +170,16 @@ class TestMatchArrays(unittest.TestCase):
         self.assertEqual(r["agreement_last"], 1.0)
         self.assertIsNone(r["per_cycle_lag"][0])
 
+    def test_prior_cycles_count_as_perfect(self):
+        # one missed cycle, plus 9 assumed perfect older cycles at ages 1..9
+        det = np.zeros(1200, np.int8)
+        r = match_arrays(self.PACER, det, [(0, 1200)], 50, decay=0.8, prior_cycles=9)
+        prior_w = sum(0.8 ** a for a in range(1, 10))
+        self.assertAlmostEqual(r["agreement"], prior_w / (1 + prior_w))
+        self.assertEqual(r["agreement_last"], 0.0)
+        self.assertEqual(r["cycles"], 1)                            # real cycles only
+        self.assertEqual(r["per_cycle_agreement"], [0.0])
+
 
 def simulate(seq, seconds, speed=1.0, start_cycle_offset=0.0):
     """Breathe `seq` with the simulator while a PacerMatch follows; return results."""
@@ -207,10 +217,12 @@ class TestLiveMatch(unittest.TestCase):
              Assertion(5.1, 5.0, "inhale", "start").to_dict(),      # wrong label
              Assertion(10.1, 10.0, "none", "end").to_dict(),
              Assertion(10.6, 10.0, "hold_in", "hold").to_dict()]
-        before = PacerMatch(p, a).score(0)["agreement"]
+        # agreement_last: cycle 0 on its own (the weighted agreement also holds the
+        # assumed perfect cycles that fill the window early in a run)
+        before = PacerMatch(p, a).score(0)["agreement_last"]
         a += [Assertion(11.0, 5.0, "exhale", "revise", to=10.0).to_dict(),
               Assertion(11.0, 10.0, "hold_out", "flip", corrected="auto").to_dict()]
-        after = PacerMatch(p, a).score(0)["agreement"]
+        after = PacerMatch(p, a).score(0)["agreement_last"]
         self.assertLess(before, 0.5)
         self.assertEqual(after, 1.0)
 

@@ -68,10 +68,14 @@ def _weighted(values: list, decay: float):
 
 def match_arrays(pacer: np.ndarray, detected: np.ndarray, cycle_bounds: list,
                  grace_frames: int, decay: float = 0.8, prev_code=None,
-                 dt: float = DT) -> dict:
+                 dt: float = DT, prior_cycles: int = 0) -> dict:
     """Score `detected` against `pacer` (equal-length state-code arrays).
 
     cycle_bounds: [(lo, hi), ...] frame ranges of the pacer cycles, oldest first.
+    prior_cycles: assumed perfectly matching cycles (agreement 1) before the
+    oldest real one; they count in the weighted agreement at the oldest ages,
+    so early in a run one poor cycle doesn't decide the score on its own.
+    lag_s and the per-cycle lists use real cycles only.
     Returns agreement / lag_s (weighted over cycles), the newest cycle's own
     values, and per-cycle lists."""
     ok = (detected == pacer) | (detected == grace_alternative(pacer, grace_frames, prev_code))
@@ -93,7 +97,8 @@ def match_arrays(pacer: np.ndarray, detected: np.ndarray, cycle_bounds: list,
 
     def age(k):
         return n_cyc - 1 - k
-    agreement = _weighted([(age(k), a) for k, a in enumerate(per_agree) if a is not None], decay)
+    agreement = _weighted([(age(k), a) for k, a in enumerate(per_agree) if a is not None]
+                          + [(n_cyc + j, 1.0) for j in range(prior_cycles)], decay)
     lag = _weighted([(age(k), l) for k, l in enumerate(per_lag) if l is not None], decay)
     return {"agreement": agreement, "agreement_last": per_agree[-1] if per_agree else None,
             "lag_s": lag, "lag_last": per_lag[-1] if per_lag else None,

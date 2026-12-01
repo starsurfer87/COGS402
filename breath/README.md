@@ -448,7 +448,7 @@ the breath events.
 
 | Field | Meaning |
 |---|---|
-| `agreement` | 0–1, share of time the detected state (inhale / exhale / hold_in / hold_out) equals the pacer's, over the last 10 pacer cycles, weighted 0.8^age toward recent cycles. For 0.5 s after each pacer step change the previous step also counts (reaction time). Silence too short to be a hold never matches |
+| `agreement` | 0–1, share of time the detected state (inhale / exhale / hold_in / hold_out) equals the pacer's, over the last 10 pacer cycles, weighted 0.8^age toward recent cycles. For 0.5 s after each pacer step change the previous step also counts (reaction time). Silence too short to be a hold never matches. Until 10 cycles have been scored, the missing older cycles count as perfect (1.0), so the first cycles, while the user is still finding the rhythm, don't set the score on their own |
 | `agreement_last` | the newest cycle on its own |
 | `lag_s` | mean (detected start − pacer start) of inhale/exhale steps, same weighting; `null` if none could be paired |
 | `cycle`, `cycles` | the newest scored cycle; how many cycles the window holds |
