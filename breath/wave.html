@@ -122,6 +122,12 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             cntGain: 1,   // how strongly speckle count follows bpm (1 = proportional)
             spkLife: 0.55, // speckle lifespan multiplier (1 = 2-6.7 s each at base speed)
             wclear: 0.15, // water transparency: opacity of the underwater part of the reeds (0 = hidden)
+            // reed colour from the pacer match: brown at or below matchLo, yellow halfway,
+            // green (the original colours) at or above matchHi
+            matchLo: 0.3,
+            matchHi: 0.85,
+            colFade: 1.5, // seconds for the reed colour to ease to a new match value
+            matchTest: -0.05, // debug: fixed agreement for the colour (below 0 = use the live match)
             // swirl spawned on a detail line during a hold after an inhale (see swirl_option_1.html).
             // Lengths are in ground units (the same units as the wave amplitude A).
             swR: 80,      // final swirl radius
@@ -181,6 +187,21 @@ let pacerOn = false, pacerName = '', pacerState = '—', pacerMatch = null;
 let leanFrom = 0, leanTo = 0, leanT0 = 0, leanDur = 1;   // current step (seconds, page clock)
 let reedVis = 0;                                         // reed opacity, fades with the pacer
 const REED_FADE_S = 1.5;
+let reedHealth = 1;   // smoothed colour position, 0 = brown, 0.5 = yellow, 1 = green
+// colour stops per blade shade [brown, yellow, green]; green is the original colour
+const REED_COLS = [[[160, 102, 26], [212, 184, 58], [99, 153, 34]],    // light (#639922)
+                   [[107, 63, 10], [168, 138, 30], [59, 109, 17]]];    // dark  (#3B6D11)
+function reedColour(shade, x) {
+  const c = REED_COLS[shade], i = x < 0.5 ? 0 : 1, f = Math.min(1, x * 2 - i);
+  const a = c[i], b = c[i + 1];
+  return 'rgb(' + a.map((v, j) => Math.round(v + (b[j] - v) * f)).join(',') + ')';
+}
+// target colour position from the agreement; green until the first match score arrives
+function reedHealthTarget() {
+  const a = T.matchTest >= 0 ? T.matchTest : pacerMatch;
+  if (a == null) return 1;
+  return Math.max(0, Math.min(1, (a - T.matchLo) / Math.max(0.01, T.matchHi - T.matchLo)));
+}
 function pacerLean(t) {
   const p = Math.max(0, Math.min(1, (t - leanT0) / leanDur));
   return leanFrom + (leanTo - leanFrom) * p;
@@ -503,7 +524,7 @@ function buildReeds() {
     BL.push({ f, d: 58 + hash(i, 52) * 58, g, keep: hash(i, 63), sp: 0.7 + 0.6 * hash(i, 64),
       taper: Math.min(1, f / REED_TAPER, (1 - f) / REED_TAPER), L: 18 + hash(i, 53) * 20,
       ph: hash(i, 54) * 6.283, wf: 0.9 + hash(i, 55) * 0.6, k: 25 + hash(i, 56) * 20, cd: 3 + hash(i, 57) * 2,
-      side: (hash(i, 58) - 0.5) * 0.3, tuft: hash(i, 59), col: hash(i, 60) < 0.5 ? '#639922' : '#3B6D11',
+      side: (hash(i, 58) - 0.5) * 0.3, tuft: hash(i, 59), shade: hash(i, 60) < 0.5 ? 0 : 1,
       l: 0, n: 0, v: 0, amp: hash(i, 62) * 2 - 1 });   // lean, noise part, noise velocity
   }
   BL.sort((a, b) => a.d - b.d);                  // far blades first
@@ -520,6 +541,7 @@ function stepReeds(dt) {
   reedClock += dt;
   wph += dt * T.ws;
   reedVis = Math.max(0, Math.min(1, reedVis + (pacerOn && T.showReeds ? 1 : -1) * dt / REED_FADE_S));
+  reedHealth += (reedHealthTarget() - reedHealth) * Math.min(1, dt / Math.max(0.05, T.colFade));
   const lean = pacerLean(performance.now() / 1000);
   const sub = 3, h = dt / sub;
   for (let s = 0; s < sub; s++) {
@@ -537,6 +559,7 @@ function stepReeds(dt) {
 function drawReeds(S) {
   ctx.lineCap = 'round';
   ctx.globalAlpha = reedVis;
+  const cols = [reedColour(0, reedHealth), reedColour(1, reedHealth)];
   for (const b of BL) {
     if (!reedShown(b)) continue;
     const u0 = Wd * (0.5 + (b.f - 0.5) * T.reedSpan), d0 = b.d;
@@ -556,7 +579,7 @@ function drawReeds(S) {
     const cG = proj(u0 + U * 0.3, d0 + D * 0.3);
     const cx = cG[0] + b.side * b.L * 0.4 * cG[2], cy = cG[1] - b.L * 0.6 * Math.cos(al * 0.5) * cG[2];
     const blade = () => { ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke(); };
-    ctx.strokeStyle = b.col; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]);
+    ctx.strokeStyle = cols[b.shade]; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]);
     if (h > 0) {
       const wl = base[1] - h * base[2];               // water surface, screen y
       ctx.save(); ctx.beginPath(); ctx.rect(-Wd, -1, 3 * Wd, wl + 1); ctx.clip(); blade(); ctx.restore();
@@ -799,7 +822,11 @@ function addTideDepth(parent) {
    ['nz', 'Sway noise', 0, 1, 0.05, 2],
    ['ws', 'Tip wiggle speed ω', 0.3, 3, 0.1, 1],
    ['wdepth', 'Water depth on reeds', 0, 1.5, 0.05, 2],
-   ['wclear', 'Water transparency', 0, 1, 0.01, 2]].forEach(s => addSlider(reeds, s));
+   ['wclear', 'Water transparency', 0, 1, 0.01, 2],
+   ['matchLo', 'Match: fully brown at or below', 0, 1, 0.05, 2],
+   ['matchHi', 'Match: fully green at or above', 0, 1, 0.05, 2],
+   ['colFade', 'Colour change time (s)', 0.1, 10, 0.1, 1],
+   ['matchTest', 'Test match (below 0 = live)', -0.05, 1, 0.05, 2]].forEach(s => addSlider(reeds, s));
 }
 
 function drawEnvelope(nowS) {
@@ -848,6 +875,7 @@ function updateOverlay(now) {
     pad('ripple', 9) + rippleRate.toFixed(2) + ' rad/s\n' +
     pad('pacer', 9) + (pacerOn ? pacerName + '  ' + pacerState + '  lean '
       + pacerLean(now / 1000).toFixed(2) + (pacerMatch != null ? '  match ' + pacerMatch.toFixed(2) : '')
+      + '  colour ' + reedHealth.toFixed(2) + (T.matchTest >= 0 ? ' (test)' : '')
       : 'off') + '\n' +
     pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots\n' +
     pad('swirl', 9) + (swirl ? 'line ' + swirl.k + '  ' + swirl.age.toFixed(1) + ' s'
