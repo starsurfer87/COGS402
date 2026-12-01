@@ -60,3 +60,8 @@ breath/data/logs/
 
 # Breath event log written by breath.py
 breath/breath_log.csv
+
+# Simulator and pacer event logs
+breath/sim_log.csv
+breath/pacer_log.csv
+breath/sim_pacer_log.csv
