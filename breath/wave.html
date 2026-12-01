@@ -123,7 +123,7 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             cntBase: 0.85, // speckle count at the reference bpm (1 = 160 per 680 design units of width)
             cntGain: 1,   // how strongly speckle count follows bpm (1 = proportional)
             spkLife: 0.55, // speckle lifespan multiplier (1 = 2-6.7 s each at base speed)
-            wclear: 0.15, // water transparency: opacity of the underwater part of the reeds (0 = hidden)
+            wclear: 0.25, // water transparency: opacity of the underwater part of the reeds (0 = hidden)
             // reed colour from the pacer match: brown at or below matchLo, yellow halfway,
             // green (the original colours) at or above matchHi
             matchLo: 0.3,
@@ -139,7 +139,7 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             swPhi0: 2,    // start twist Φ₀, turns
             swCore: 0.1,  // core size s0 of the logarithmic swirl profile
             swBack: 7,    // collapse speed after the hold ends, as a multiple of the growth speed
-            swGap: 20,    // min distance between swirls at full size (ground units)
+            swGap: 40,    // min distance between swirls at full size (ground units)
             swTest: false, // fake a hold-in (tick = hold starts, untick = hold ends), for testing without breath.py
             // tapered segments: detail / swirl lines drawn as separate tapering strokes
             taper: true,  // off = one continuous line, as before
@@ -588,6 +588,7 @@ function stepReeds(dt) {
 // S = current shoreline offset. A blade standing inside the water line is submerged:
 // the water surface sits h above its base, where h grows with how far it is from the shore
 // (a sloping beach). Below the surface the blade is drawn faint, as if seen through water.
+const TIP_W = 0.45;   // tapered blades: tip width as a share of the base width
 function drawReeds(S) {
   ctx.lineCap = 'round';
   ctx.globalAlpha = reedVis;
@@ -610,14 +611,62 @@ function drawReeds(S) {
     const tx = tipG[0], ty = tipG[1] - b.L * ca * tipG[2];
     const cG = proj(u0 + U * 0.3, d0 + D * 0.3);
     const cx = cG[0] + b.side * b.L * 0.4 * cG[2], cy = cG[1] - b.L * 0.6 * Math.cos(al * 0.5) * cG[2];
-    const blade = () => { ctx.beginPath(); ctx.moveTo(base[0], base[1]); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke(); };
-    ctx.strokeStyle = cols[b.shade]; ctx.lineWidth = Math.max(0.8, 1.6 * base[2]);
+    const W = Math.max(0.8, 1.6 * base[2]);
+    ctx.strokeStyle = ctx.fillStyle = cols[b.shade]; ctx.lineWidth = W;
+    const P0 = [base[0], base[1]], P1 = [cx, cy], P2 = [tx, ty];
+    const tapered = !(b.tuft < T.tufts);   // blades without a seed head taper to a point
+    // part(t0, t1): the blade between t0 and t1 (0 base → 1 tip) on the quadratic curve.
+    // Tufted blades are a plain stroke; tapered ones are filled, full width up to 30% of the
+    // way, then narrowing smoothly to TIP_W of it, with round ends (a point would be so thin
+    // at the tip that it shimmers as the blade sways).
+    const part = (t0, t1) => {
+      if (t1 - t0 < 1e-4) return;
+      const bez = t => { const m = 1 - t; return [m * m * P0[0] + 2 * m * t * P1[0] + t * t * P2[0],
+                                                  m * m * P0[1] + 2 * m * t * P1[1] + t * t * P2[1]]; };
+      if (!tapered) {
+        const a = bez(t0), c = bez(t1), w0 = (1 - t0) * (1 - t1), w1 = t0 * (1 - t1) + t1 * (1 - t0), w2 = t0 * t1;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(w0 * P0[0] + w1 * P1[0] + w2 * P2[0], w0 * P0[1] + w1 * P1[1] + w2 * P2[1], c[0], c[1]);
+        ctx.stroke(); return;
+      }
+      const L = [], R = [], n = 16;
+      for (let i = 0; i <= n; i++) {
+        const t = t0 + (t1 - t0) * i / n, p = bez(t);
+        let gx = 2 * (1 - t) * (P1[0] - P0[0]) + 2 * t * (P2[0] - P1[0]);
+        let gy = 2 * (1 - t) * (P1[1] - P0[1]) + 2 * t * (P2[1] - P1[1]);
+        const gl = Math.hypot(gx, gy) || 1; gx /= gl; gy /= gl;
+        const hw = 0.5 * W * (1 - (1 - TIP_W) * wq((t - 0.3) / 0.7));
+        L.push([p[0] - gy * hw, p[1] + gx * hw]); R.push([p[0] + gy * hw, p[1] - gx * hw]);
+      }
+      ctx.beginPath(); trace(L, false);
+      for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
+      ctx.closePath(); ctx.fill();
+      // round ends, like the stroked blades' round caps
+      if (t0 === 0) { ctx.beginPath(); ctx.arc(P0[0], P0[1], 0.5 * W, 0, 6.283); ctx.fill(); }
+      if (t1 === 1) { ctx.beginPath(); ctx.arc(P2[0], P2[1], 0.5 * W * TIP_W, 0, 6.283); ctx.fill(); }
+    };
     if (h > 0) {
-      const wl = base[1] - h * base[2];               // water surface, screen y
-      ctx.save(); ctx.beginPath(); ctx.rect(-Wd, -1, 3 * Wd, wl + 1); ctx.clip(); blade(); ctx.restore();
-      ctx.save(); ctx.beginPath(); ctx.rect(-Wd, wl, 3 * Wd, DESIGN_H); ctx.clip();
-      ctx.globalAlpha = T.wclear * reedVis; blade(); ctx.restore();
-    } else blade();
+      // Where along the blade (t: 0 base → 1 tip) does it leave the water? Compare the
+      // blade's own height above the ground with the water depth at the spot below it, so a
+      // blade leaning toward the viewer isn't counted as underwater just because its top
+      // drops lower on screen. Same curve as drawn: height and depth follow the control
+      // points (base 0, middle 0.6·L·cos(lean/2) at 0.3·D, tip L·cos(lean) at D).
+      const wv = wave(u0) + S, zc = b.L * 0.6 * Math.cos(al * 0.5), zt = b.L * ca;
+      const above = t => {
+        const m = 2 * t * (1 - t), q = t * t;
+        const z = m * zc + q * zt, d = d0 + D * (0.3 * m + q);
+        return z - Math.min(b.L * 0.7, Math.max(0, wv - d) * T.wdepth);   // > 0: out of the water
+      };
+      let ts = 1, prev = above(0);
+      for (let i = 1; i <= 24; i++) {
+        const t = i / 24, cur = above(t);
+        if (cur >= 0) { ts = t - (1 / 24) * cur / ((cur - prev) || 1); break; }   // refine linearly
+        prev = cur;
+      }
+      // split at ts: underwater part faint, the rest normal
+      if (ts < 1) part(ts, 1);
+      ctx.globalAlpha = T.wclear * reedVis; part(0, ts); ctx.globalAlpha = reedVis;
+    } else part(0, 1);
     if (b.tuft < T.tufts) {
       ctx.beginPath(); ctx.arc(tx, ty, Math.max(1, 1.7 * tipG[2]), 0, 6.283);
       ctx.fillStyle = '#854F0B'; ctx.fill();
@@ -627,6 +676,15 @@ function drawReeds(S) {
 }
 
 // ── Draw ───────────────────────────────────────────────────────────────────────
+// Scene colours [r, g, b, alpha]. The fills are translucent, so the colour actually seen is
+// each layered over the ones below it (page background → sand → water → foam).
+const BG = [250, 249, 245, 1];            // page background (--bg)
+const SAND = [186, 117, 23, 0.28], WATER = [55, 138, 221, 0.35], FOAM = [255, 255, 255, 0.72];
+const rgba = c => 'rgba(' + c.join(',') + ')';
+const over = (c, u) => [0, 1, 2].map(i => u[i] * (1 - c[3]) + c[i] * c[3]).concat(1);   // c layered on u
+const solid = c => 'rgb(' + c.slice(0, 3).map(Math.round).join(',') + ')';
+const WATER_SEEN = solid(over(WATER, over(SAND, BG)));       // horizon line
+const FOAM_SEEN = solid(over(FOAM, over(WATER, over(SAND, BG))));   // wave edge line
 function trace(pts, cont) {
   pts.forEach((q, i) => (i || cont) ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
 }
@@ -637,7 +695,7 @@ function draw() {
   ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
   ctx.clearRect(0, 0, Wd, DESIGN_H);
   ctx.fillStyle = 'rgba(133,183,235,0.18)'; ctx.fillRect(0, 0, Wd, HY);                    // sky
-  ctx.fillStyle = 'rgba(186,117,23,0.28)'; ctx.fillRect(0, HY, Wd, DESIGN_H - HY);          // sand
+  ctx.fillStyle = rgba(SAND); ctx.fillRect(0, HY, Wd, DESIGN_H - HY);                       // sand
 
   const edge = [], uu = [], dd = [];
   for (let u = -Wd; u <= 2 * Wd; u += 4) {
@@ -645,7 +703,7 @@ function draw() {
     edge.push(proj(u, d)); uu.push(u); dd.push(d);
   }
   ctx.beginPath(); ctx.moveTo(-3 * Wd, HY); trace(edge, true); ctx.lineTo(4 * Wd, HY); ctx.closePath();
-  ctx.fillStyle = 'rgba(55,138,221,0.35)'; ctx.fill();                                      // water
+  ctx.fillStyle = rgba(WATER); ctx.fill();                                                  // water
 
   // detail lines out in the water: line k is w(x, k·r - kL, max(2, N - k)) + S - Σ_{j≤k} g_j(x),
   // k = 1..lineN, each lighter than the one before. Clipped to the water so a line never
@@ -697,7 +755,7 @@ function draw() {
     const inner = edge.map((q, i) => proj(uu[i], dd[i] - fw * boost * (0.35 + 0.9 * foamNoise(uu[i]))));
     ctx.beginPath(); trace(inner, false);
     for (let i = edge.length - 1; i >= 0; i--) ctx.lineTo(edge[i][0], edge[i][1]);
-    ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.fill();
+    ctx.closePath(); ctx.fillStyle = rgba(FOAM); ctx.fill();
 
     const range = fw * boost * 2.4 + 2;
     for (const q of P) {
@@ -712,10 +770,10 @@ function draw() {
   }
 
   ctx.beginPath(); trace(edge, false);
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5 * LW; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = FOAM_SEEN; ctx.lineWidth = 2.5 * LW; ctx.lineJoin = 'round'; ctx.stroke();   // wave edge = foam
   if (reedVis > 0) drawReeds(S);       // reeds only while the pacer runs (fading in / out)
   ctx.beginPath(); ctx.moveTo(0, HY); ctx.lineTo(Wd, HY);
-  ctx.strokeStyle = 'rgba(136,135,128,0.9)'; ctx.lineWidth = 1.5 * LW; ctx.stroke();       // horizon
+  ctx.strokeStyle = WATER_SEEN; ctx.lineWidth = 1.5 * LW; ctx.stroke();                     // horizon = water
 }
 
 // ── Debug overlay: breath readout, envelope plot, tuning sliders ───────────────
