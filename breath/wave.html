@@ -28,13 +28,14 @@
 
   /* Debug overlay (toggle with D, or open wave.html?debug) */
   body.dbg { cursor: auto; }
-  #dbg { position: fixed; top: 16px; left: 16px; width: 264px; padding: 12px; z-index: 20; display: none;
+  #dbg { position: fixed; top: 16px; left: 16px; width: 300px; padding: 12px; z-index: 20; display: none;
     background: rgba(10,10,11,0.72); border: 0.5px solid rgba(255,255,255,0.18); border-radius: 10px;
     font-family: ui-monospace, monospace; font-size: 11px; color: rgba(255,255,255,0.8);
-    max-height: calc(100vh - 32px); overflow-y: auto; }
+    max-height: calc(100vh - 32px); overflow-y: auto; overflow-x: hidden; }
   body.dbg #dbg { display: block; }
   #dbg-text { white-space: pre; line-height: 1.55; margin-bottom: 8px; }
-  #env { width: 240px; height: 80px; display: block; border-radius: 6px; background: rgba(255,255,255,0.04); }
+  /* static: undo the page-wide fixed full-screen canvas rule, so the graph sits in the panel */
+  #env { position: static; width: 100%; height: 80px; display: block; border-radius: 6px; background: rgba(255,255,255,0.04); }
   #env-key { margin: 4px 0 10px; font-size: 10px; color: rgba(255,255,255,0.45); }
   #dbg label { display: block; margin-top: 8px; color: rgba(255,255,255,0.6); }
   #dbg label b { float: right; font-weight: 400; color: #fff; }
@@ -59,11 +60,12 @@
 <div id="status"><div id="status-dot"></div><span id="status-text">SIMULATING</span></div>
 
 <div id="dbg">
-  <div id="dbg-text"></div>
   <canvas id="env" width="240" height="80"></canvas>
   <div id="env-key">last 20 s · line = breath level · white = tide · grey = hold</div>
+  <div id="dbg-text"></div>
+  <label style="margin-bottom:8px"><input type="checkbox" id="show-params" checked style="margin-right:6px">Show Tunable Parameters</label>
   <div id="dbg-sliders"></div>
-  <div id="dbg-note">D = hide this panel · W = start/end a test hold-in swirl · P = pacer on/off</div>
+  <div id="dbg-note">D = hide this panel · P = pacer on/off</div>
 </div>
 
 <script>
@@ -138,6 +140,7 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             swCore: 0.1,  // core size s0 of the logarithmic swirl profile
             swBack: 7,    // collapse speed after the hold ends, as a multiple of the growth speed
             swGap: 20,    // min distance between swirls at full size (ground units)
+            swTest: false, // fake a hold-in (tick = hold starts, untick = hold ends), for testing without breath.py
             // tapered segments: detail / swirl lines drawn as separate tapering strokes
             taper: true,  // off = one continuous line, as before
             tapLenW: 91, // segment length on wave detail lines (ground units along the line)
@@ -158,7 +161,6 @@ let lastInhaleDur = 3.0, lastExhaleDur = 3.0;   // seconds; pacing when no level
 let animDuration = 3.0, animElapsed = 0, animStart = 0.5;
 let animFrozen = false;       // hold → tide stops changing
 let holdIn = false;           // in a hold after an inhale (spawns swirls)
-let testHold = false;         // W key: fake a hold-in, for testing the swirls without breath.py
 // Each phase eases toward its end without reaching it (k = x/(1+x)); see mandala.html.
 const FILL_AT_EXPECTED = 0.75;
 
@@ -259,7 +261,6 @@ function connect() {
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyD') { setDebug(!dbgOn); return; }
   if (e.target && e.target.tagName === 'INPUT') return;   // sliders keep their own keys
-  if (e.code === 'KeyW') { testHold = !testHold; return; }
   const cmd = e.code === 'Space' ? 'inhale' : e.code === 'KeyF' ? 'flip'
             : e.code === 'KeyP' ? 'pacer_toggle' : null;
   if (!cmd) return;
@@ -374,7 +375,7 @@ function swirlG(s) {                      // twist profile g(ρ/Rc): 1 at the ce
   return (1 - wq((s - 0.6) / 0.4)) * (1 - Math.log(1 + s / s0) / Math.log(1 + 1 / s0));
 }
 function stepSwirl(dt) {
-  const holding = holdIn || testHold;
+  const holding = holdIn || T.swTest;
   if (holding && !prevHolding) placeSwirls();
   else if (!holding && prevHolding) swirls.forEach(sw => { sw.back = true; });
   prevHolding = holding;
@@ -733,6 +734,9 @@ setDebug(/[?&]debug\b/.test(location.search));
 
 // Controls are grouped into collapsible sections (<details>), all closed by default.
 const dbgSliders = document.getElementById('dbg-sliders');
+// "Show Tunable Parameters" shows / hides all the slider sections
+const showParams = document.getElementById('show-params');
+showParams.addEventListener('change', () => { dbgSliders.style.display = showParams.checked ? '' : 'none'; });
 function addSection(title) {
   const d = document.createElement('details');
   const s = document.createElement('summary'); s.textContent = title;
@@ -824,7 +828,8 @@ function addTideDepth(parent) {
    ['tapVar', 'Length variation', 0, 0.95, 0.05, 2],
    ['tapW', 'Segment width', 0.5, 6, 0.1, 1]].forEach(s => addSlider(tapSec, s));
 
-  const swSec = addSection('Swirl (hold-in)');
+  const swSec = addSection('Swirl');
+  addCheck(swSec, 'swTest', 'Test swirls (fake hold-in)');
   [['swR', 'Final radius', 5, 150, 1, 0],
    ['swL', 'Blend width', 5, 100, 1, 0],
    ['swGrow', 'Growth time (s)', 1, 20, 0.5, 1],
@@ -866,7 +871,7 @@ function addTideDepth(parent) {
 }
 
 function drawEnvelope(nowS) {
-  const w = 240, h = 80, d = dpr;
+  const w = envCv.clientWidth || 240, h = 80, d = dpr;   // fills the panel's inner width
   envCv.width = w * d; envCv.height = h * d;
   envCtx.setTransform(d, 0, 0, d, 0, 0);
   while (hist.length && hist[0].t < nowS - HIST_S - 1) hist.shift();
@@ -909,14 +914,15 @@ function updateOverlay(now) {
     pad('level', 9) + (levelLive ? liveLevel.toFixed(2) + (liveActive ? '' : ' (idle)') : '—') + '\n' +
     pad('tide', 9) + tide.toFixed(2) + '  S ' + curS().toFixed(0) + '  speed ' + speed.toFixed(2) + '\n' +
     pad('ripple', 9) + rippleRate.toFixed(2) + ' rad/s\n' +
-    pad('pacer', 9) + (pacerOn ? pacerName + '  ' + pacerState + '  lean '
-      + pacerLean(now / 1000).toFixed(2) + (pacerMatch != null ? '  match ' + pacerMatch.toFixed(2) : '')
-      + '  colour ' + reedHealth.toFixed(2) + (T.matchTest >= 0 ? ' (test)' : '')
-      : 'off') + '\n' +
+    pad('pacer', 9) + (pacerOn ? pacerName + '  ' + pacerState
+      + (pacerMatch != null ? '  match ' + pacerMatch.toFixed(2) : '') : 'off') + '\n' +
+    pad('reeds', 9) + (pacerOn ? 'lean ' + pacerLean(now / 1000).toFixed(2)
+      + '  colour ' + reedHealth.toFixed(2) + (T.matchTest >= 0 ? ' (test)' : '') : '—') + '\n' +
     pad('speckle', 9) + mo.toFixed(2) + '× speed  ' + P.length + ' dots\n' +
-    pad('swirls', 9) + (swirls.length ? swirls.length + ' on line' + (swirls.length > 1 ? 's ' : ' ')
-                               + swirls.map(o => o.k).join(',') + '  ' + swirls[0].age.toFixed(1) + ' s'
-                               + (swirls[0].back ? '  collapsing' : '') : '—') + (testHold ? '  (W test)' : '');
+    // two lines, so the panel never needs to scroll sideways
+    pad('swirls', 9) + (swirls.length ? swirls.length + ' · line' + (swirls.length > 1 ? 's ' : ' ')
+                               + swirls.map(o => o.k).join(',') : '—') + (T.swTest ? '  (test)' : '') + '\n' +
+    pad('', 9) + (swirls.length ? swirls[0].age.toFixed(1) + ' s' + (swirls[0].back ? '  collapsing' : '') : '');
   drawEnvelope(now / 1000);
 }
 
