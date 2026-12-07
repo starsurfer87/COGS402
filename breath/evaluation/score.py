@@ -193,9 +193,9 @@ def score_timeline(T, P, valid, dt) -> dict:
            "merged": {}}
     for name, (tb, pb) in _binary_views(Tm, Pm).items():
         v = tb >= 0
+        # frame level only: at segment level, phases that touch would fuse into one
         res["merged"][name] = {
-            "frame": frame_metrics(tb, pb, v, dt, {name: 1})["per_label"][name],
-            "segment": segment_metrics(tb, pb, dt, {name: 1})["per_label"][name]}
+            "frame": frame_metrics(tb, pb, v, dt, {name: 1})["per_label"][name]}
     return res
 
 
@@ -269,9 +269,8 @@ def format_report(res: dict, show_confusion: bool = True) -> str:
         L.append(f"{title:<{W}}{'true':>6}{'pred':>6}{'TP':>5}{'FP':>5}{'FN':>5}{'spur':>6} "
                  f"{'prec':>6} {'rec':>6} {'F1':>6}  onset err s (median [IQR])")
         sm = r["segment"]
-        merged = [(name, mm["segment"]) for name, mm in r["merged"].items()]
         for name, m in [*sm["per_label"].items(), ("macro (4 labels)", sm["macro"]),
-                        ("micro (pooled)", sm["micro"]), *merged]:
+                        ("micro (pooled)", sm["micro"])]:
             counted = "n_true" in m          # macro / micro rows have no counts
             counts = (f"{m['n_true']:6d}{m['n_pred']:6d}{int(m['tp']):5d}{int(m['fp']):5d}"
                       f"{int(m['fn']):5d}{m['spurious']:6d}") if counted else " " * 33

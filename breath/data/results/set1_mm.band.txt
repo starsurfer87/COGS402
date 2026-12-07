@@ -1,0 +1,70 @@
+recording:     .\data\recordings\set1_mm.wav
+labels:        .\data\recordings\set1_mm.labels.txt
+detector:      band (parameters: defaults)
+exclude start: 10 s
+run at:        2026-12-06 18:46:13
+
+=== band  |  log: set1_mm.band.jsonl  |  labels: set1_mm.labels.txt
+    scoring from t = 10 s; 54.1 s scored of 67.8 s
+
+--- STRICT REALTIME timeline (late recognition counts)
+Frame level                 support_s   prec    rec     F1    IoU
+  inhale                         18.1  0.663  0.679  0.671  0.505
+  exhale                         21.1  0.590  0.897  0.712  0.552
+  hold_in                         0.0      -      -      -      -
+  hold_out                        0.0      -      -      -      -
+  macro (4 labels)                     0.626  0.788  0.691  0.528
+  micro (pooled)                       0.617  0.796  0.695  0.532
+  breath (inhale|exhale)         39.2  0.736  0.950  0.830  0.709
+  hold (hold_in|hold_out)         0.0      -      -      -      -
+
+Segment level (IoU >= 0.5)    true  pred   TP   FP   FN  spur   prec    rec     F1  onset err s (median [IQR])
+  inhale                        36    33   21   12   15     0  0.636  0.583  0.609  +0.13 [+0.12,+0.14] n=21
+  exhale                        36    35   27    8    9     0  0.771  0.750  0.761  +0.04 [-0.09,+0.10] n=27
+  hold_in                        0     0    0    0    0     0      -      -      -  -
+  hold_out                       0     0    0    0    0     0      -      -      -  -
+  macro (4 labels)                                             0.704  0.667  0.685
+  micro (pooled)                                               0.706  0.667  0.686
+
+Confusion (seconds; rows = truth, columns = reported)
+                  none    inhale    exhale   hold_in  hold_out
+  none             1.5       5.6       7.7       0.0       0.0
+  inhale           0.4      12.3       5.4       0.0       0.0
+  exhale           1.6       0.6      18.9       0.0       0.0
+  hold_in          0.0       0.0       0.0       0.0       0.0
+  hold_out         0.0       0.0       0.0       0.0       0.0
+
+--- CORRECTED timeline (final belief)
+Frame level                 support_s   prec    rec     F1    IoU
+  inhale                         18.1  0.749  0.762  0.755  0.607
+  exhale                         21.1  0.629  0.976  0.765  0.619
+  hold_in                         0.0      -      -      -      -
+  hold_out                        0.0      -      -      -      -
+  macro (4 labels)                     0.689  0.869  0.760  0.613
+  micro (pooled)                       0.672  0.877  0.761  0.614
+  breath (inhale|exhale)         39.2  0.752  0.982  0.852  0.742
+  hold (hold_in|hold_out)         0.0      -      -      -      -
+
+Segment level (IoU >= 0.5)    true  pred   TP   FP   FN  spur   prec    rec     F1  onset err s (median [IQR])
+  inhale                        36    33   33    0    3     0  1.000  0.917  0.957  +0.08 [+0.06,+0.10] n=33
+  exhale                        36    35   30    5    6     0  0.857  0.833  0.845  +0.00 [-0.13,+0.03] n=30
+  hold_in                        0     0    0    0    0     0      -      -      -  -
+  hold_out                       0     0    0    0    0     0      -      -      -  -
+  macro (4 labels)                                             0.929  0.875  0.901
+  micro (pooled)                                               0.926  0.875  0.900
+
+Confusion (seconds; rows = truth, columns = reported)
+                  none    inhale    exhale   hold_in  hold_out
+  none             2.2       4.5       8.2       0.0       0.0
+  inhale           0.3      13.8       4.0       0.0       0.0
+  exhale           0.4       0.1      20.6       0.0       0.0
+  hold_in          0.0       0.0       0.0       0.0       0.0
+  hold_out         0.0       0.0       0.0       0.0       0.0
+
+--- RECOGNITION LATENCY (strict timeline): seconds from the start of a true segment to the first correct report
+  label                 true  missed   median   [IQR]            mean
+  inhale                  36       3     0.13   [0.12,0.14]      0.13
+  exhale                  36       0     0.07   [0.00,0.11]      0.06
+  hold_in                  0       0        -                       -
+  hold_out                 0       0        -                       -
+
