@@ -1,0 +1,15 @@
+0.000	3.360	ignore
+3.360	4.964	inhale
+4.964	6.242	hold_in
+6.242	8.420	exhale
+8.420	10.417	hold_out
+10.417	12.445	inhale
+12.445	13.986	hold_in
+13.986	16.229	exhale
+16.229	17.810	hold_out
+17.810	20.538	inhale
+20.538	22.110	hold_in
+22.110	25.094	exhale
+25.094	26.305	hold_out
+26.305	28.775	inhale
+28.775	123.008	ignore

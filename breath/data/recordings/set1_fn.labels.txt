@@ -1,0 +1,11 @@
+0.000	2.260	ignore
+2.260	2.550	inhale
+2.879	3.157	inhale
+3.491	3.775	inhale
+4.123	4.356	inhale
+4.710	4.975	inhale
+5.316	5.569	inhale
+5.935	6.181	inhale
+6.529	6.794	inhale
+7.173	7.400	inhale
+7.400	39.264	ignore
