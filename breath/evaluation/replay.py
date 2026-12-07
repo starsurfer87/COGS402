@@ -82,7 +82,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--audio", required=True, help="recording (.wav, .m4a, .mp4 ...)")
-    ap.add_argument("--detector", default="energy")
+    ap.add_argument("--detector", default="band",
+                    help="detector to run (default: band)")
     ap.add_argument("--out", help="run log to write (default: <audio>.<detector>.jsonl)")
     ap.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
                     help="override a detector parameter (repeatable)")

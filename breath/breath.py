@@ -6,7 +6,7 @@ Reads from the default microphone and emits breath events (inhale, exhale,
 cycle_end, hold_in, hold_out) as JSON lines to stdout, writes a rolling CSV
 log, and optionally sends OSC / WebSocket messages.
 
-The detection itself lives in detectors/ (currently: energy). This file wires
+The detection itself lives in detectors/ (default: band). This file wires
 audio input -> detector -> derive -> outputs. See DESIGN_SPEC.md.
 
 Usage
@@ -14,7 +14,7 @@ Usage
     python breath.py               # detect and print events
     python breath.py --osc         # also forward via OSC to 127.0.0.1:9000
     python breath.py --ws          # also broadcast via WebSocket
-    python breath.py --calibrate   # 10-s ambient recording -> recommended threshold
+    python breath.py --calibrate   # 10-s ambient recording -> energy detector's speech gate
     python breath.py --wav f.wav   # run the detector offline on a recording
                                    # (any audio file ffmpeg can read, e.g. .m4a/.mp4)
     python breath.py --ws --pacer a52    # start with the A52 pacer running
@@ -115,8 +115,8 @@ def main() -> None:
         help=f"Broadcast events via WebSocket on ws://localhost:{WS_PORT}")
     parser.add_argument("--wav", metavar="FILE",
         help="Process an audio recording instead of the live microphone (for testing/tuning)")
-    parser.add_argument("--detector", choices=sorted(DETECTORS), default="energy",
-        help="Which breath detector to use (default: energy)")
+    parser.add_argument("--detector", choices=sorted(DETECTORS), default="band",
+        help="Which breath detector to use (default: band)")
     parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
         help="Override a detector parameter, e.g. --param hold_min_s=1.0 (repeatable)")
     parser.add_argument("--pacer", metavar="ID",

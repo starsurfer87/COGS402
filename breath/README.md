@@ -179,7 +179,7 @@ inhale/exhale) work here too, as in the mandala.
 
 ## Signal Pipeline
 
-This is the pipeline of the default `energy` detector
+This is the pipeline of the `energy` detector (`--detector energy`)
 ([detectors/energy.py](detectors/energy.py)). Other detectors can be
 substituted; see "Detectors" below.
 
@@ -473,7 +473,7 @@ The energy detector's tuning values are fields of `EnergyParams` at the top of
 override any of them for one run without editing code:
 
 ```
-python breath.py --param on_ratio=2.0 --param hold_min_s=1.0
+python breath.py --detector energy --param on_ratio=2.0 --param hold_min_s=1.0
 ```
 
 The list below shows them in upper case for readability; in the code and in
@@ -534,7 +534,7 @@ WS_PORT                = 8765
 **Speech gate on/off:** The speech gate is optional and **disabled by default**
 (`speech_gate_enabled = False` in `EnergyParams`). While disabled, speech is
 never flagged or suppressed, and the threshold and holdoff settings have no
-effect. Enable it with `--param speech_gate_enabled=true` or by setting the
+effect. Enable it with `--detector energy --param speech_gate_enabled=true` or by setting the
 field in `EnergyParams`.
 
 **Calibration:** Run `python breath.py --calibrate` to record 10 seconds of
@@ -542,12 +542,14 @@ ambient silence and get a recommended `SPEECH_GATE_THRESHOLD` for your
 environment. Only useful if there is consistent background noise — in a
 quiet room the result will be near zero and the default should be kept.
 Set the recommended value as `speech_gate_threshold` in `EnergyParams`, or
-pass it with `--param speech_gate_threshold=...`. Calibration is specific to
+pass it with `--detector energy --param speech_gate_threshold=...`. Calibration is specific to
 the energy detector.
 
 ---
 
 ## Keyboard
+
+SPACE and F work with the `energy` detector only, not the default `band`.
 
 | Key | Action |
 |---|---|
@@ -598,12 +600,12 @@ Registered detectors (`--detector NAME`):
 
 | Name | What it is |
 |---|---|
-| `energy` | The default: adaptive-threshold energy detector (the pipeline above) |
-| `band` | Low-latency two-band detector: 10 ms frames, low/high band energy in dB above a noise floor, inhale vs exhale named from the spectrum (alternation is only a soft prior), so double inhales, double exhales and fast breathing work. Onsets are announced after about 30 ms. Every latency / false-start setting is a parameter; see [BAND_DETECTOR_DESIGN.md](BAND_DETECTOR_DESIGN.md) |
+| `energy` | Adaptive-threshold energy detector (the pipeline above) |
+| `band` | The default. Low-latency two-band detector: 10 ms frames, low/high band energy in dB above a noise floor, inhale vs exhale named from the spectrum (alternation is only a soft prior), so double inhales, double exhales and fast breathing work. Onsets are announced after about 30 ms. Every latency / false-start setting is a parameter; see [BAND_DETECTOR_DESIGN.md](BAND_DETECTOR_DESIGN.md) |
 | `threshold` | A trivial fixed-level baseline and template; exhales only |
 
 `band` does not support the SPACE / `F` keys yet (it names phases from the
-spectrum). Try it with `python breath.py --detector band`.
+spectrum). To use those keys, run `python breath.py --detector energy`.
 
 To write your own, see [detectors/README.md](detectors/README.md). The design
 and the definitions behind it are in [DESIGN_SPEC.md](DESIGN_SPEC.md).

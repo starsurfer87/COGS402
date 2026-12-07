@@ -2,7 +2,7 @@
 """
 run_golden.py - golden-file safety net for breath.py.
 
-Runs `breath.py --wav <input> --levels [--cmd ...]` on each case in
+Runs `breath.py --wav <input> --levels --detector energy [--cmd ...]` on each case in
 manifest.json and either saves the output ("record") or compares it with the
 saved output ("check"). Each case produces:
 
@@ -71,7 +71,8 @@ def run_case(case, script):
         raise SystemExit(f"[{case['name']}] input not found: {src}")
     with tempfile.TemporaryDirectory(prefix="breath_golden_") as tmp:
         wav = ensure_wav(src, tmp)
-        cmd = [sys.executable, os.path.abspath(script), "--wav", wav, "--levels"]
+        cmd = [sys.executable, os.path.abspath(script), "--wav", wav, "--levels",
+               "--detector", "energy"]
         for c in case.get("cmds", []):
             cmd += ["--cmd", c]
         proc = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)

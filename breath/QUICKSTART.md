@@ -11,7 +11,7 @@ python -m http.server 3000                    # terminal 2
 # browser: http://localhost:3000/<VISUALIZER>
 ```
 
-- `<DETECTOR>`: `energy` (default), `band`, `threshold`
+- `<DETECTOR>`: `band` (default), `energy`, `threshold`
 - `<VISUALIZER>`: `wave.html`, `mandala.html`, `breathcurve.html`
 - Optional: `--param KEY=VALUE` (repeatable) to override a detector setting,
   `--wav FILE` to use a recording instead of the mic, `--osc` to also send OSC.
@@ -53,5 +53,5 @@ python evaluation/evaluate.py --audio <AUDIO> --labels <LABELS> --detector <DETE
 
 - `<AUDIO>`: recording, e.g. `data/recordings/set1_fm.wav`
 - `<LABELS>`: its label file, e.g. `data/recordings/set1_fm.labels.txt`
-- `<DETECTOR>`: `energy` (default if omitted), `band`, `threshold`; repeat `--detector` to compare several
+- `<DETECTOR>`: `band` (default if omitted), `energy`, `threshold`; repeat `--detector` to compare several
 - Plots are saved to `data/plots/` by default, text reports to `data/results/` and run logs to `data/logs/`.

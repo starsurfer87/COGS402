@@ -70,7 +70,7 @@ def main():
     ap.add_argument("--audio", required=True)
     ap.add_argument("--labels", required=True)
     ap.add_argument("--detector", action="append", default=None,
-                    help="detector to run (repeatable; default: energy)")
+                    help="detector to run (repeatable; default: band)")
     ap.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
                     help="override a parameter for every detector that has it")
     ap.add_argument("--cmd", action="append", default=[], metavar="TIME:CMD")
@@ -90,7 +90,7 @@ def main():
                     help="zoom the plotted waveform vertically (default 1)")
     args = ap.parse_args()
 
-    detectors = args.detector or ["energy"]
+    detectors = args.detector or ["band"]
     overrides = parse_overrides(args.param)
     commands = parse_commands(args.cmd)
 
