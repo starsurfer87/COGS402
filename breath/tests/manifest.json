@@ -1,5 +1,5 @@
 {
-  "_comment": "Inputs for the golden-file safety net. 'input' is relative to the repo root unless it is under tests/. 'cmds' are passed to breath.py as --cmd TIME:COMMAND (offline command injection).",
+  "_comment": "Inputs for the golden-file safety net. 'input' is relative to the repo root unless it is under tests/. 'cmds' are passed to breath.py as --cmd TIME:COMMAND (offline command injection). 'detector' defaults to energy; band cases run with its current default parameters.",
   "script": "breath/breath.py",
   "cases": [
     {
@@ -15,6 +15,30 @@
     {
       "name": "breath_sample_2",
       "input": "samples/breath_sample_2.wav",
+      "cmds": []
+    },
+    {
+      "name": "synthetic_band",
+      "input": "breath/tests/data/synthetic.wav",
+      "detector": "band",
+      "cmds": []
+    },
+    {
+      "name": "set1_fm_band",
+      "input": "breath/data/recordings/set1_fm.wav",
+      "detector": "band",
+      "cmds": []
+    },
+    {
+      "name": "set1_mm_band",
+      "input": "breath/data/recordings/set1_mm.wav",
+      "detector": "band",
+      "cmds": []
+    },
+    {
+      "name": "set1_sm_band",
+      "input": "breath/data/recordings/set1_sm.wav",
+      "detector": "band",
       "cmds": []
     }
   ]

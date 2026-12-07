@@ -706,13 +706,17 @@ From the repository root, with the project's Python environment:
 
 ```bash
 python -m unittest discover -s breath/tests -v    # unit + detector contract tests
-python breath/tests/run_golden.py check           # energy detector output unchanged?
+python breath/tests/run_golden.py check           # detector output unchanged?
 ```
 
-`run_golden.py` compares the energy detector's output on three recordings with
-saved reference files, to catch accidental behaviour changes when editing the
-detector. Use `run_golden.py record` to re-save the references after an
-intended change. Live-microphone behaviour can only be checked by running it.
+`run_golden.py` compares detector output with saved reference files, to catch
+accidental behaviour changes: `energy` on three recordings, and `band` (the
+cases ending in `_band`) on the synthetic clip and `set1_fm`, `set1_mm`,
+`set1_sm`. The cases are listed in `tests/manifest.json`. The `band` cases use
+the current default parameters, so changing a default can fail them. After an
+intended change, re-save a reference with `run_golden.py record --case NAME`
+(without `--case`, all are re-saved). Live-microphone behaviour can only be
+checked by running it.
 
 ---
 

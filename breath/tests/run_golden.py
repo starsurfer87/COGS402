@@ -2,8 +2,8 @@
 """
 run_golden.py - golden-file safety net for breath.py.
 
-Runs `breath.py --wav <input> --levels --detector energy [--cmd ...]` on each case in
-manifest.json and either saves the output ("record") or compares it with the
+Runs `breath.py --wav <input> --levels --detector <name> [--cmd ...]` on each case in
+manifest.json (the case's "detector", or energy if it has none) and either saves the output ("record") or compares it with the
 saved output ("check"). Each case produces:
 
     golden/<name>.jsonl   stdout: events and 20 Hz level messages, one JSON per line
@@ -72,7 +72,7 @@ def run_case(case, script):
     with tempfile.TemporaryDirectory(prefix="breath_golden_") as tmp:
         wav = ensure_wav(src, tmp)
         cmd = [sys.executable, os.path.abspath(script), "--wav", wav, "--levels",
-               "--detector", "energy"]
+               "--detector", case.get("detector", "energy")]
         for c in case.get("cmds", []):
             cmd += ["--cmd", c]
         proc = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)

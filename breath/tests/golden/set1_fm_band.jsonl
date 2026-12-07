@@ -1,0 +1,970 @@
+{"event": "level", "timestamp": 0.048, "level": 0.0, "amplitude": 0.0, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.096, "level": 0.0, "amplitude": 0.0, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.144, "level": 0.0, "amplitude": 0.0, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.192, "level": 0.0, "amplitude": 0.0, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.24, "level": 0.0, "amplitude": 0.0, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.288, "level": 0.0, "amplitude": 0.0, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.336, "level": 0.0, "amplitude": 0.000756, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.384, "level": 0.0, "amplitude": 0.000764, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.448, "level": 0.0, "amplitude": 0.000912, "on_thr": null, "off_thr": null, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.496, "level": 0.0, "amplitude": 0.000803, "on_thr": 0.0021495, "off_thr": 0.0010773, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.544, "level": 0.0, "amplitude": 0.000939, "on_thr": 0.0021557, "off_thr": 0.0010804, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.592, "level": 0.0, "amplitude": 0.000916, "on_thr": 0.0021619, "off_thr": 0.0010835, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.64, "level": 0.665, "amplitude": 0.006133, "on_thr": 0.0021681, "off_thr": 0.0010866, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "level", "timestamp": 0.688, "level": 1.621, "amplitude": 0.013419, "on_thr": 0.0021743, "off_thr": 0.0010898, "active": false, "phase": null, "held": false, "speech": false}
+{"event": "inhale", "timestamp": 0.704, "bpm_rolling": 0.0, "id": 1}
+{"event": "level", "timestamp": 0.736, "level": 1.572, "amplitude": 0.013084, "on_thr": 0.0021806, "off_thr": 0.0010929, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 0.784, "level": 1.44, "amplitude": 0.012112, "on_thr": 0.0021869, "off_thr": 0.001096, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 0.848, "level": 1.181, "amplitude": 0.010164, "on_thr": 0.0021932, "off_thr": 0.0010992, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 0.896, "level": 0.832, "amplitude": 0.007503, "on_thr": 0.0021995, "off_thr": 0.0011024, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 0.944, "level": 0.385, "amplitude": 0.004074, "on_thr": 0.0022059, "off_thr": 0.0011056, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 0.992, "level": 0.093, "amplitude": 0.001829, "on_thr": 0.0022122, "off_thr": 0.0011087, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.04, "level": 2.0, "amplitude": 0.017659, "on_thr": 0.0022186, "off_thr": 0.0011119, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.088, "level": 2.0, "amplitude": 0.075588, "on_thr": 0.002225, "off_thr": 0.0011151, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 1.104, "duration_s": 0.45, "amplitude": 0.09063, "bpm_rolling": 0.0, "id": 1}
+{"event": "exhale", "timestamp": 1.104, "bpm_rolling": 0.0, "id": 2}
+{"event": "level", "timestamp": 1.136, "level": 0.947, "amplitude": 0.085904, "on_thr": 0.0022314, "off_thr": 0.0011184, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.184, "level": 0.813, "amplitude": 0.073933, "on_thr": 0.0022378, "off_thr": 0.0011216, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.248, "level": 0.639, "amplitude": 0.058289, "on_thr": 0.0022443, "off_thr": 0.0011248, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.296, "level": 0.318, "amplitude": 0.029564, "on_thr": 0.0022508, "off_thr": 0.0011281, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.344, "level": 0.118, "amplitude": 0.011722, "on_thr": 0.0022572, "off_thr": 0.0011313, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 1.36, "duration_s": 0.25, "amplitude": 0.093628, "bpm_rolling": 0.0, "id": 2}
+{"event": "cycle_end", "timestamp": 1.36, "duration_s": 0.656, "amplitude": 0.093628, "bpm_rolling": 0.0, "id": 1}
+{"event": "inhale", "timestamp": 1.36, "bpm_rolling": 91.46, "id": 3}
+{"event": "level", "timestamp": 1.392, "level": 0.131, "amplitude": 0.012891, "on_thr": 0.0022637, "off_thr": 0.0011346, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.44, "level": 0.128, "amplitude": 0.012552, "on_thr": 0.0022703, "off_thr": 0.0011378, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.488, "level": 0.113, "amplitude": 0.01122, "on_thr": 0.0022768, "off_thr": 0.0011411, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.536, "level": 0.081, "amplitude": 0.008371, "on_thr": 0.0022834, "off_thr": 0.0011444, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.584, "level": 0.045, "amplitude": 0.005169, "on_thr": 0.00229, "off_thr": 0.0011477, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.648, "level": 0.017, "amplitude": 0.002685, "on_thr": 0.0022966, "off_thr": 0.001151, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.696, "level": 0.167, "amplitude": 0.016093, "on_thr": 0.0023032, "off_thr": 0.0011543, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.744, "level": 0.858, "amplitude": 0.077924, "on_thr": 0.0023098, "off_thr": 0.0011577, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.792, "level": 0.815, "amplitude": 0.074094, "on_thr": 0.0023165, "off_thr": 0.001161, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.84, "level": 0.749, "amplitude": 0.068159, "on_thr": 0.0023232, "off_thr": 0.0011643, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 1.888, "duration_s": 0.53, "amplitude": 0.084127, "bpm_rolling": 91.46, "id": 3}
+{"event": "exhale", "timestamp": 1.888, "bpm_rolling": 91.46, "id": 4}
+{"event": "level", "timestamp": 1.888, "level": 0.474, "amplitude": 0.044962, "on_thr": 0.0023299, "off_thr": 0.0011677, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.936, "level": 0.256, "amplitude": 0.024799, "on_thr": 0.0023366, "off_thr": 0.0011711, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 1.984, "level": 0.106, "amplitude": 0.010982, "on_thr": 0.0023433, "off_thr": 0.0011744, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 2.048, "duration_s": 0.15, "amplitude": 0.044962, "bpm_rolling": 91.46, "id": 4}
+{"event": "cycle_end", "timestamp": 2.048, "duration_s": 0.688, "amplitude": 0.084127, "bpm_rolling": 91.46, "id": 3}
+{"event": "inhale", "timestamp": 2.048, "bpm_rolling": 88.58, "id": 5}
+{"event": "level", "timestamp": 2.048, "level": 0.117, "amplitude": 0.01143, "on_thr": 0.0023501, "off_thr": 0.0011778, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.096, "level": 0.126, "amplitude": 0.012215, "on_thr": 0.0023568, "off_thr": 0.0011812, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.144, "level": 0.118, "amplitude": 0.011528, "on_thr": 0.0023636, "off_thr": 0.0011846, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.192, "level": 0.079, "amplitude": 0.008125, "on_thr": 0.0023704, "off_thr": 0.001188, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.24, "level": 0.031, "amplitude": 0.003876, "on_thr": 0.0023773, "off_thr": 0.0011915, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.288, "level": 0.019, "amplitude": 0.002878, "on_thr": 0.0023841, "off_thr": 0.0011949, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.336, "level": 0.437, "amplitude": 0.039421, "on_thr": 0.002391, "off_thr": 0.0011983, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.384, "level": 0.931, "amplitude": 0.082627, "on_thr": 0.0023979, "off_thr": 0.0012018, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.448, "level": 1.166, "amplitude": 0.103214, "on_thr": 0.0024048, "off_thr": 0.0012053, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.496, "level": 0.722, "amplitude": 0.064339, "on_thr": 0.0024117, "off_thr": 0.0012087, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 2.512, "duration_s": 0.47, "amplitude": 0.127466, "bpm_rolling": 88.58, "id": 5}
+{"event": "exhale", "timestamp": 2.512, "bpm_rolling": 88.58, "id": 6}
+{"event": "level", "timestamp": 2.544, "level": 0.384, "amplitude": 0.031118, "on_thr": 0.0024187, "off_thr": 0.0012122, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.592, "level": 0.232, "amplitude": 0.019267, "on_thr": 0.0024257, "off_thr": 0.0012157, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.64, "level": 0.094, "amplitude": 0.008509, "on_thr": 0.0024326, "off_thr": 0.0012192, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 2.656, "duration_s": 0.15, "amplitude": 0.053662, "bpm_rolling": 88.58, "id": 6}
+{"event": "cycle_end", "timestamp": 2.656, "duration_s": 0.608, "amplitude": 0.127466, "bpm_rolling": 88.58, "id": 5}
+{"event": "inhale", "timestamp": 2.656, "bpm_rolling": 94.09, "id": 7}
+{"event": "level", "timestamp": 2.688, "level": 0.111, "amplitude": 0.012193, "on_thr": 0.0024397, "off_thr": 0.0012227, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.736, "level": 0.116, "amplitude": 0.012688, "on_thr": 0.0024467, "off_thr": 0.0012262, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.784, "level": 0.097, "amplitude": 0.010802, "on_thr": 0.0024537, "off_thr": 0.0012298, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.848, "level": 0.064, "amplitude": 0.007526, "on_thr": 0.0024608, "off_thr": 0.0012333, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.896, "level": 0.023, "amplitude": 0.003554, "on_thr": 0.0024679, "off_thr": 0.0012369, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.944, "level": 0.012, "amplitude": 0.002403, "on_thr": 0.002475, "off_thr": 0.0012404, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 2.992, "level": 0.258, "amplitude": 0.026811, "on_thr": 0.0024822, "off_thr": 0.001244, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.04, "level": 0.639, "amplitude": 0.064565, "on_thr": 0.0024893, "off_thr": 0.0012476, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.088, "level": 0.718, "amplitude": 0.072408, "on_thr": 0.0024965, "off_thr": 0.0012512, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.136, "level": 0.536, "amplitude": 0.054316, "on_thr": 0.0025037, "off_thr": 0.0012548, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 3.168, "duration_s": 0.51, "amplitude": 0.072408, "bpm_rolling": 94.09, "id": 7}
+{"event": "exhale", "timestamp": 3.168, "bpm_rolling": 94.09, "id": 8}
+{"event": "level", "timestamp": 3.184, "level": 0.549, "amplitude": 0.039794, "on_thr": 0.0025109, "off_thr": 0.0012584, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.248, "level": 0.29, "amplitude": 0.021588, "on_thr": 0.0025181, "off_thr": 0.0012621, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.296, "level": 0.069, "amplitude": 0.006072, "on_thr": 0.0025254, "off_thr": 0.0012657, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 3.328, "duration_s": 0.16, "amplitude": 0.046015, "bpm_rolling": 94.09, "id": 8}
+{"event": "cycle_end", "timestamp": 3.328, "duration_s": 0.672, "amplitude": 0.072408, "bpm_rolling": 94.09, "id": 7}
+{"event": "inhale", "timestamp": 3.328, "bpm_rolling": 91.46, "id": 9}
+{"event": "level", "timestamp": 3.344, "level": 0.105, "amplitude": 0.01079, "on_thr": 0.0025327, "off_thr": 0.0012693, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.392, "level": 0.142, "amplitude": 0.014163, "on_thr": 0.00254, "off_thr": 0.001273, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.44, "level": 0.12, "amplitude": 0.012155, "on_thr": 0.0025473, "off_thr": 0.0012767, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.488, "level": 0.069, "amplitude": 0.007505, "on_thr": 0.0025546, "off_thr": 0.0012803, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.536, "level": 0.024, "amplitude": 0.003478, "on_thr": 0.002562, "off_thr": 0.001284, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.584, "level": 0.007, "amplitude": 0.001926, "on_thr": 0.0025694, "off_thr": 0.0012877, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.648, "level": 0.23, "amplitude": 0.022186, "on_thr": 0.0025768, "off_thr": 0.0012915, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.696, "level": 0.87, "amplitude": 0.080132, "on_thr": 0.0025842, "off_thr": 0.0012952, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 3.696, "duration_s": 0.37, "amplitude": 0.089755, "bpm_rolling": 91.46, "id": 9}
+{"event": "exhale", "timestamp": 3.696, "bpm_rolling": 91.46, "id": 10}
+{"event": "level", "timestamp": 3.744, "level": 1.431, "amplitude": 0.090723, "on_thr": 0.0025917, "off_thr": 0.0012989, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.792, "level": 0.952, "amplitude": 0.060824, "on_thr": 0.0025991, "off_thr": 0.0013027, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.84, "level": 0.568, "amplitude": 0.036798, "on_thr": 0.0026066, "off_thr": 0.0013064, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.888, "level": 0.367, "amplitude": 0.024233, "on_thr": 0.0026141, "off_thr": 0.0013102, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.936, "level": 0.164, "amplitude": 0.011582, "on_thr": 0.0026217, "off_thr": 0.0013139, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 3.984, "level": 0.086, "amplitude": 0.006682, "on_thr": 0.0026292, "off_thr": 0.0013177, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 4.016, "duration_s": 0.31, "amplitude": 0.094307, "bpm_rolling": 91.46, "id": 10}
+{"event": "cycle_end", "timestamp": 4.016, "duration_s": 0.688, "amplitude": 0.094307, "bpm_rolling": 91.46, "id": 9}
+{"event": "inhale", "timestamp": 4.016, "bpm_rolling": 89.22, "id": 11}
+{"event": "level", "timestamp": 4.048, "level": 0.125, "amplitude": 0.012557, "on_thr": 0.0026368, "off_thr": 0.0013215, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.096, "level": 0.134, "amplitude": 0.013337, "on_thr": 0.0026444, "off_thr": 0.0013253, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.144, "level": 0.085, "amplitude": 0.00902, "on_thr": 0.002652, "off_thr": 0.0013292, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.192, "level": 0.039, "amplitude": 0.0048, "on_thr": 0.0026597, "off_thr": 0.001333, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.24, "level": 0.009, "amplitude": 0.002183, "on_thr": 0.0026673, "off_thr": 0.0013368, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.288, "level": 0.015, "amplitude": 0.002677, "on_thr": 0.002675, "off_thr": 0.0013407, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.336, "level": 0.375, "amplitude": 0.035102, "on_thr": 0.0026827, "off_thr": 0.0013446, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.384, "level": 1.36, "amplitude": 0.123669, "on_thr": 0.0026905, "off_thr": 0.0013484, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.448, "level": 1.01, "amplitude": 0.092208, "on_thr": 0.0026982, "off_thr": 0.0013523, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.496, "level": 0.62, "amplitude": 0.057123, "on_thr": 0.002706, "off_thr": 0.0013562, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 4.528, "duration_s": 0.52, "amplitude": 0.123669, "bpm_rolling": 89.22, "id": 11}
+{"event": "exhale", "timestamp": 4.528, "bpm_rolling": 89.22, "id": 12}
+{"event": "level", "timestamp": 4.544, "level": 0.699, "amplitude": 0.051427, "on_thr": 0.0027138, "off_thr": 0.0013601, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.592, "level": 0.335, "amplitude": 0.025324, "on_thr": 0.0027216, "off_thr": 0.001364, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.64, "level": 0.115, "amplitude": 0.009593, "on_thr": 0.0027295, "off_thr": 0.001368, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 4.688, "duration_s": 0.15, "amplitude": 0.055257, "bpm_rolling": 89.22, "id": 12}
+{"event": "cycle_end", "timestamp": 4.688, "duration_s": 0.672, "amplitude": 0.123669, "bpm_rolling": 89.22, "id": 11}
+{"event": "inhale", "timestamp": 4.688, "bpm_rolling": 89.25, "id": 13}
+{"event": "level", "timestamp": 4.688, "level": 0.102, "amplitude": 0.011511, "on_thr": 0.0027373, "off_thr": 0.0013719, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.736, "level": 0.161, "amplitude": 0.017456, "on_thr": 0.0027452, "off_thr": 0.0013759, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.784, "level": 0.135, "amplitude": 0.014874, "on_thr": 0.0027531, "off_thr": 0.0013798, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.848, "level": 0.071, "amplitude": 0.008434, "on_thr": 0.0027611, "off_thr": 0.0013838, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.896, "level": 0.018, "amplitude": 0.003182, "on_thr": 0.002769, "off_thr": 0.0013878, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.944, "level": 0.029, "amplitude": 0.004288, "on_thr": 0.002777, "off_thr": 0.0013918, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 4.992, "level": 0.354, "amplitude": 0.036615, "on_thr": 0.002785, "off_thr": 0.0013958, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 5.008, "duration_s": 0.33, "amplitude": 0.048747, "bpm_rolling": 89.25, "id": 13}
+{"event": "exhale", "timestamp": 5.008, "bpm_rolling": 89.25, "id": 14}
+{"event": "level", "timestamp": 5.04, "level": 1.006, "amplitude": 0.068058, "on_thr": 0.002793, "off_thr": 0.0013998, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.088, "level": 1.174, "amplitude": 0.079152, "on_thr": 0.0028011, "off_thr": 0.0014039, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.136, "level": 0.778, "amplitude": 0.052951, "on_thr": 0.0028092, "off_thr": 0.0014079, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.184, "level": 0.555, "amplitude": 0.038152, "on_thr": 0.0028173, "off_thr": 0.001412, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.248, "level": 0.258, "amplitude": 0.018507, "on_thr": 0.0028254, "off_thr": 0.001416, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.296, "level": 0.12, "amplitude": 0.009363, "on_thr": 0.0028335, "off_thr": 0.0014201, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 5.328, "duration_s": 0.31, "amplitude": 0.079152, "bpm_rolling": 89.25, "id": 14}
+{"event": "cycle_end", "timestamp": 5.328, "duration_s": 0.64, "amplitude": 0.079152, "bpm_rolling": 89.25, "id": 13}
+{"event": "inhale", "timestamp": 5.328, "bpm_rolling": 91.46, "id": 15}
+{"event": "level", "timestamp": 5.344, "level": 0.109, "amplitude": 0.010586, "on_thr": 0.0028417, "off_thr": 0.0014242, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.392, "level": 0.196, "amplitude": 0.017909, "on_thr": 0.0028499, "off_thr": 0.0014283, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.44, "level": 0.155, "amplitude": 0.014463, "on_thr": 0.0028581, "off_thr": 0.0014324, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.488, "level": 0.101, "amplitude": 0.009897, "on_thr": 0.0028663, "off_thr": 0.0014366, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.536, "level": 0.038, "amplitude": 0.004647, "on_thr": 0.0028746, "off_thr": 0.0014407, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.584, "level": 0.021, "amplitude": 0.003242, "on_thr": 0.0028829, "off_thr": 0.0014449, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.648, "level": 0.382, "amplitude": 0.033497, "on_thr": 0.0028912, "off_thr": 0.001449, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 5.664, "duration_s": 0.35, "amplitude": 0.096702, "bpm_rolling": 91.46, "id": 15}
+{"event": "exhale", "timestamp": 5.664, "bpm_rolling": 91.46, "id": 16}
+{"event": "level", "timestamp": 5.696, "level": 1.539, "amplitude": 0.108628, "on_thr": 0.0028995, "off_thr": 0.0014532, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.744, "level": 1.314, "amplitude": 0.092938, "on_thr": 0.0029079, "off_thr": 0.0014574, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.792, "level": 1.356, "amplitude": 0.095853, "on_thr": 0.0029163, "off_thr": 0.0014616, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.84, "level": 0.652, "amplitude": 0.046875, "on_thr": 0.0029247, "off_thr": 0.0014658, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.888, "level": 0.3, "amplitude": 0.022361, "on_thr": 0.0029331, "off_thr": 0.00147, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.936, "level": 0.219, "amplitude": 0.016749, "on_thr": 0.0029416, "off_thr": 0.0014743, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 5.984, "level": 0.156, "amplitude": 0.012373, "on_thr": 0.00295, "off_thr": 0.0014785, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 6.0, "duration_s": 0.33, "amplitude": 0.120501, "bpm_rolling": 91.46, "id": 16}
+{"event": "cycle_end", "timestamp": 6.0, "duration_s": 0.672, "amplitude": 0.120501, "bpm_rolling": 91.46, "id": 15}
+{"event": "inhale", "timestamp": 6.0, "bpm_rolling": 90.36, "id": 17}
+{"event": "level", "timestamp": 6.048, "level": 0.152, "amplitude": 0.014785, "on_thr": 0.0029585, "off_thr": 0.0014828, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.096, "level": 0.133, "amplitude": 0.013122, "on_thr": 0.0029671, "off_thr": 0.0014871, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.144, "level": 0.088, "amplitude": 0.009139, "on_thr": 0.0029756, "off_thr": 0.0014913, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.192, "level": 0.048, "amplitude": 0.005699, "on_thr": 0.0029842, "off_thr": 0.0014956, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.24, "level": 0.009, "amplitude": 0.002242, "on_thr": 0.0029928, "off_thr": 0.0015, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.288, "level": 0.14, "amplitude": 0.013752, "on_thr": 0.0030014, "off_thr": 0.0015043, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.336, "level": 1.297, "amplitude": 0.114687, "on_thr": 0.0030101, "off_thr": 0.0015086, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 6.352, "duration_s": 0.35, "amplitude": 0.123734, "bpm_rolling": 90.36, "id": 17}
+{"event": "exhale", "timestamp": 6.352, "bpm_rolling": 90.36, "id": 18}
+{"event": "level", "timestamp": 6.384, "level": 2.0, "amplitude": 0.189871, "on_thr": 0.0030188, "off_thr": 0.001513, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.448, "level": 1.886, "amplitude": 0.160676, "on_thr": 0.0030275, "off_thr": 0.0015173, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.496, "level": 1.16, "amplitude": 0.099457, "on_thr": 0.0030362, "off_thr": 0.0015217, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.544, "level": 0.382, "amplitude": 0.033725, "on_thr": 0.0030449, "off_thr": 0.0015261, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.592, "level": 0.106, "amplitude": 0.010488, "on_thr": 0.0030537, "off_thr": 0.0015305, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 6.624, "duration_s": 0.28, "amplitude": 0.189871, "bpm_rolling": 90.36, "id": 18}
+{"event": "cycle_end", "timestamp": 6.624, "duration_s": 0.624, "amplitude": 0.189871, "bpm_rolling": 90.36, "id": 17}
+{"event": "inhale", "timestamp": 6.624, "bpm_rolling": 93.17, "id": 19}
+{"event": "level", "timestamp": 6.64, "level": 0.093, "amplitude": 0.010605, "on_thr": 0.0030625, "off_thr": 0.0015349, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.688, "level": 0.18, "amplitude": 0.019154, "on_thr": 0.0030713, "off_thr": 0.0015393, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.736, "level": 0.179, "amplitude": 0.019044, "on_thr": 0.0030802, "off_thr": 0.0015438, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.784, "level": 0.111, "amplitude": 0.012398, "on_thr": 0.0030891, "off_thr": 0.0015482, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.848, "level": 0.028, "amplitude": 0.004275, "on_thr": 0.003098, "off_thr": 0.0015527, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.896, "level": 0.001, "amplitude": 0.001607, "on_thr": 0.0031069, "off_thr": 0.0015571, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 6.928, "duration_s": 0.3, "amplitude": 0.021157, "bpm_rolling": 93.17, "id": 19}
+{"event": "exhale", "timestamp": 6.928, "bpm_rolling": 93.17, "id": 20}
+{"event": "level", "timestamp": 6.944, "level": 0.097, "amplitude": 0.012722, "on_thr": 0.0031159, "off_thr": 0.0015616, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 6.992, "level": 0.687, "amplitude": 0.080943, "on_thr": 0.0031248, "off_thr": 0.0015661, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.04, "level": 1.088, "amplitude": 0.127243, "on_thr": 0.0031339, "off_thr": 0.0015706, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.088, "level": 1.18, "amplitude": 0.1379, "on_thr": 0.0031429, "off_thr": 0.0015752, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.136, "level": 0.931, "amplitude": 0.109085, "on_thr": 0.0031519, "off_thr": 0.0015797, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.184, "level": 0.482, "amplitude": 0.057284, "on_thr": 0.003161, "off_thr": 0.0015843, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.248, "level": 0.1, "amplitude": 0.013112, "on_thr": 0.0031701, "off_thr": 0.0015888, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 7.296, "duration_s": 0.36, "amplitude": 0.143667, "bpm_rolling": 93.17, "id": 20}
+{"event": "cycle_end", "timestamp": 7.296, "duration_s": 0.672, "amplitude": 0.143667, "bpm_rolling": 93.17, "id": 19}
+{"event": "inhale", "timestamp": 7.296, "bpm_rolling": 91.18, "id": 21}
+{"event": "level", "timestamp": 7.296, "level": 0.105, "amplitude": 0.009404, "on_thr": 0.0031793, "off_thr": 0.0015934, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.344, "level": 0.221, "amplitude": 0.017975, "on_thr": 0.0031884, "off_thr": 0.001598, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.392, "level": 0.232, "amplitude": 0.018802, "on_thr": 0.0031976, "off_thr": 0.0016026, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.44, "level": 0.145, "amplitude": 0.012374, "on_thr": 0.0032068, "off_thr": 0.0016072, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.488, "level": 0.067, "amplitude": 0.006607, "on_thr": 0.0032161, "off_thr": 0.0016119, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.536, "level": 0.014, "amplitude": 0.002624, "on_thr": 0.0032254, "off_thr": 0.0016165, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.584, "level": 0.044, "amplitude": 0.004874, "on_thr": 0.0032347, "off_thr": 0.0016212, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 7.616, "duration_s": 0.32, "amplitude": 0.021372, "bpm_rolling": 91.18, "id": 21}
+{"event": "exhale", "timestamp": 7.616, "bpm_rolling": 91.18, "id": 22}
+{"event": "level", "timestamp": 7.648, "level": 0.432, "amplitude": 0.055016, "on_thr": 0.003244, "off_thr": 0.0016258, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.696, "level": 0.906, "amplitude": 0.113514, "on_thr": 0.0032533, "off_thr": 0.0016305, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.744, "level": 1.064, "amplitude": 0.133012, "on_thr": 0.0032627, "off_thr": 0.0016352, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.792, "level": 1.059, "amplitude": 0.132368, "on_thr": 0.0032721, "off_thr": 0.0016399, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.84, "level": 0.64, "amplitude": 0.080657, "on_thr": 0.0032815, "off_thr": 0.0016447, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.888, "level": 0.171, "amplitude": 0.022783, "on_thr": 0.003291, "off_thr": 0.0016494, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 7.936, "duration_s": 0.33, "amplitude": 0.160731, "bpm_rolling": 91.18, "id": 22}
+{"event": "cycle_end", "timestamp": 7.936, "duration_s": 0.64, "amplitude": 0.160731, "bpm_rolling": 91.18, "id": 21}
+{"event": "inhale", "timestamp": 7.936, "bpm_rolling": 92.46, "id": 23}
+{"event": "level", "timestamp": 7.936, "level": 0.218, "amplitude": 0.014276, "on_thr": 0.0033005, "off_thr": 0.0016542, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 7.984, "level": 0.27, "amplitude": 0.017243, "on_thr": 0.00331, "off_thr": 0.0016589, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.048, "level": 0.243, "amplitude": 0.015741, "on_thr": 0.0033195, "off_thr": 0.0016637, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.096, "level": 0.194, "amplitude": 0.012888, "on_thr": 0.0033291, "off_thr": 0.0016685, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.144, "level": 0.086, "amplitude": 0.006668, "on_thr": 0.0033387, "off_thr": 0.0016733, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.192, "level": 0.016, "amplitude": 0.002616, "on_thr": 0.0033483, "off_thr": 0.0016781, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.24, "level": 0.178, "amplitude": 0.011949, "on_thr": 0.003358, "off_thr": 0.001683, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.288, "level": 1.281, "amplitude": 0.075708, "on_thr": 0.0033677, "off_thr": 0.0016878, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 8.336, "duration_s": 0.4, "amplitude": 0.187852, "bpm_rolling": 92.46, "id": 23}
+{"event": "exhale", "timestamp": 8.336, "bpm_rolling": 92.46, "id": 24}
+{"event": "level", "timestamp": 8.336, "level": 1.326, "amplitude": 0.17942, "on_thr": 0.0033774, "off_thr": 0.0016927, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.384, "level": 0.973, "amplitude": 0.132172, "on_thr": 0.0033871, "off_thr": 0.0016976, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.448, "level": 0.855, "amplitude": 0.116356, "on_thr": 0.0033969, "off_thr": 0.0017025, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.496, "level": 0.461, "amplitude": 0.063453, "on_thr": 0.0034067, "off_thr": 0.0017074, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.544, "level": 0.193, "amplitude": 0.027534, "on_thr": 0.0034165, "off_thr": 0.0017123, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.592, "level": 0.065, "amplitude": 0.010466, "on_thr": 0.0034263, "off_thr": 0.0017172, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 8.608, "duration_s": 0.27, "amplitude": 0.184894, "bpm_rolling": 92.46, "id": 24}
+{"event": "cycle_end", "timestamp": 8.608, "duration_s": 0.672, "amplitude": 0.187852, "bpm_rolling": 92.46, "id": 23}
+{"event": "inhale", "timestamp": 8.608, "bpm_rolling": 90.83, "id": 25}
+{"event": "level", "timestamp": 8.64, "level": 0.169, "amplitude": 0.018002, "on_thr": 0.0034362, "off_thr": 0.0017222, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.688, "level": 0.228, "amplitude": 0.023717, "on_thr": 0.0034461, "off_thr": 0.0017271, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.736, "level": 0.168, "amplitude": 0.017865, "on_thr": 0.003456, "off_thr": 0.0017321, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.784, "level": 0.1, "amplitude": 0.011315, "on_thr": 0.003466, "off_thr": 0.0017371, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.848, "level": 0.018, "amplitude": 0.003459, "on_thr": 0.003476, "off_thr": 0.0017421, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.896, "level": 0.072, "amplitude": 0.008668, "on_thr": 0.003486, "off_thr": 0.0017471, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 8.944, "duration_s": 0.33, "amplitude": 0.068565, "bpm_rolling": 90.83, "id": 25}
+{"event": "exhale", "timestamp": 8.944, "bpm_rolling": 90.83, "id": 26}
+{"event": "level", "timestamp": 8.944, "level": 0.449, "amplitude": 0.068565, "on_thr": 0.0034961, "off_thr": 0.0017522, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 8.992, "level": 0.838, "amplitude": 0.126478, "on_thr": 0.0035061, "off_thr": 0.0017572, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.04, "level": 1.215, "amplitude": 0.182453, "on_thr": 0.0035162, "off_thr": 0.0017623, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.088, "level": 0.977, "amplitude": 0.147054, "on_thr": 0.0035264, "off_thr": 0.0017674, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.136, "level": 0.657, "amplitude": 0.099439, "on_thr": 0.0035365, "off_thr": 0.0017725, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.184, "level": 0.231, "amplitude": 0.036135, "on_thr": 0.0035467, "off_thr": 0.0017776, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.248, "level": 0.087, "amplitude": 0.014741, "on_thr": 0.003557, "off_thr": 0.0017827, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 9.248, "duration_s": 0.31, "amplitude": 0.183033, "bpm_rolling": 90.83, "id": 26}
+{"event": "cycle_end", "timestamp": 9.248, "duration_s": 0.64, "amplitude": 0.183033, "bpm_rolling": 90.83, "id": 25}
+{"event": "inhale", "timestamp": 9.248, "bpm_rolling": 92.27, "id": 27}
+{"event": "level", "timestamp": 9.296, "level": 0.192, "amplitude": 0.018575, "on_thr": 0.0035672, "off_thr": 0.0017878, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.344, "level": 0.228, "amplitude": 0.021687, "on_thr": 0.0035775, "off_thr": 0.001793, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.392, "level": 0.182, "amplitude": 0.017707, "on_thr": 0.0035878, "off_thr": 0.0017982, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.44, "level": 0.068, "amplitude": 0.007721, "on_thr": 0.0035981, "off_thr": 0.0018033, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.488, "level": 0.012, "amplitude": 0.002841, "on_thr": 0.0036085, "off_thr": 0.0018085, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.536, "level": 0.019, "amplitude": 0.00344, "on_thr": 0.0036189, "off_thr": 0.0018138, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.584, "level": 0.339, "amplitude": 0.031439, "on_thr": 0.0036293, "off_thr": 0.001819, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.648, "level": 1.626, "amplitude": 0.143865, "on_thr": 0.0036398, "off_thr": 0.0018242, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 9.696, "duration_s": 0.44, "amplitude": 0.199365, "bpm_rolling": 92.27, "id": 27}
+{"event": "exhale", "timestamp": 9.696, "bpm_rolling": 92.27, "id": 28}
+{"event": "level", "timestamp": 9.696, "level": 1.065, "amplitude": 0.170618, "on_thr": 0.0036503, "off_thr": 0.0018295, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.744, "level": 0.761, "amplitude": 0.122475, "on_thr": 0.0036608, "off_thr": 0.0018348, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.792, "level": 0.668, "amplitude": 0.107642, "on_thr": 0.0036714, "off_thr": 0.00184, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.84, "level": 0.31, "amplitude": 0.050897, "on_thr": 0.003682, "off_thr": 0.0018453, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.888, "level": 0.099, "amplitude": 0.017545, "on_thr": 0.0036926, "off_thr": 0.0018507, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 9.904, "duration_s": 0.22, "amplitude": 0.170618, "bpm_rolling": 92.27, "id": 28}
+{"event": "cycle_end", "timestamp": 9.904, "duration_s": 0.656, "amplitude": 0.199365, "bpm_rolling": 92.27, "id": 27}
+{"event": "inhale", "timestamp": 9.904, "bpm_rolling": 91.87, "id": 29}
+{"event": "level", "timestamp": 9.936, "level": 0.13, "amplitude": 0.017477, "on_thr": 0.0037032, "off_thr": 0.001856, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 9.984, "level": 0.162, "amplitude": 0.021403, "on_thr": 0.0037139, "off_thr": 0.0018614, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.048, "level": 0.164, "amplitude": 0.021554, "on_thr": 0.0037246, "off_thr": 0.0018667, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.096, "level": 0.091, "amplitude": 0.012803, "on_thr": 0.0037353, "off_thr": 0.0018721, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.144, "level": 0.021, "amplitude": 0.004419, "on_thr": 0.0037461, "off_thr": 0.0018775, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.192, "level": 0.041, "amplitude": 0.006768, "on_thr": 0.0037569, "off_thr": 0.0018829, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.24, "level": 0.441, "amplitude": 0.054909, "on_thr": 0.0037677, "off_thr": 0.0018883, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 10.288, "duration_s": 0.38, "amplitude": 0.144521, "bpm_rolling": 91.87, "id": 29}
+{"event": "exhale", "timestamp": 10.288, "bpm_rolling": 91.87, "id": 30}
+{"event": "level", "timestamp": 10.288, "level": 0.883, "amplitude": 0.144521, "on_thr": 0.0037786, "off_thr": 0.0018938, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.336, "level": 0.878, "amplitude": 0.143637, "on_thr": 0.0037895, "off_thr": 0.0018992, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.384, "level": 0.807, "amplitude": 0.13228, "on_thr": 0.0038004, "off_thr": 0.0019047, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.448, "level": 0.588, "amplitude": 0.096797, "on_thr": 0.0038113, "off_thr": 0.0019102, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.496, "level": 0.278, "amplitude": 0.046766, "on_thr": 0.0038223, "off_thr": 0.0019157, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.544, "level": 0.12, "amplitude": 0.021258, "on_thr": 0.0038333, "off_thr": 0.0019212, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 10.576, "duration_s": 0.29, "amplitude": 0.183425, "bpm_rolling": 91.87, "id": 30}
+{"event": "cycle_end", "timestamp": 10.576, "duration_s": 0.672, "amplitude": 0.183425, "bpm_rolling": 91.87, "id": 29}
+{"event": "inhale", "timestamp": 10.576, "bpm_rolling": 90.56, "id": 31}
+{"event": "level", "timestamp": 10.592, "level": 0.114, "amplitude": 0.016385, "on_thr": 0.0038444, "off_thr": 0.0019268, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.64, "level": 0.118, "amplitude": 0.01693, "on_thr": 0.0038555, "off_thr": 0.0019323, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.688, "level": 0.114, "amplitude": 0.016366, "on_thr": 0.0038666, "off_thr": 0.0019379, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.736, "level": 0.082, "amplitude": 0.012339, "on_thr": 0.0038777, "off_thr": 0.0019435, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.784, "level": 0.024, "amplitude": 0.004993, "on_thr": 0.0038889, "off_thr": 0.0019491, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.848, "level": 0.068, "amplitude": 0.01065, "on_thr": 0.0039001, "off_thr": 0.0019547, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 10.896, "duration_s": 0.31, "amplitude": 0.088472, "bpm_rolling": 90.56, "id": 31}
+{"event": "exhale", "timestamp": 10.896, "bpm_rolling": 90.56, "id": 32}
+{"event": "level", "timestamp": 10.896, "level": 0.517, "amplitude": 0.088472, "on_thr": 0.0039114, "off_thr": 0.0019603, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.944, "level": 0.924, "amplitude": 0.1566, "on_thr": 0.0039226, "off_thr": 0.001966, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 10.992, "level": 1.012, "amplitude": 0.171438, "on_thr": 0.0039339, "off_thr": 0.0019716, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.04, "level": 1.082, "amplitude": 0.183047, "on_thr": 0.0039453, "off_thr": 0.0019773, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.088, "level": 0.565, "amplitude": 0.096491, "on_thr": 0.0039567, "off_thr": 0.001983, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.136, "level": 0.197, "amplitude": 0.035045, "on_thr": 0.0039681, "off_thr": 0.0019887, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 11.184, "duration_s": 0.3, "amplitude": 0.214466, "bpm_rolling": 90.56, "id": 32}
+{"event": "cycle_end", "timestamp": 11.184, "duration_s": 0.608, "amplitude": 0.214466, "bpm_rolling": 90.56, "id": 31}
+{"event": "inhale", "timestamp": 11.184, "bpm_rolling": 94.45, "id": 33}
+{"event": "level", "timestamp": 11.184, "level": 0.12, "amplitude": 0.015803, "on_thr": 0.0039795, "off_thr": 0.0019945, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.248, "level": 0.153, "amplitude": 0.019549, "on_thr": 0.003991, "off_thr": 0.0020002, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.296, "level": 0.138, "amplitude": 0.017802, "on_thr": 0.0040025, "off_thr": 0.002006, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.344, "level": 0.137, "amplitude": 0.017748, "on_thr": 0.004014, "off_thr": 0.0020118, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.392, "level": 0.078, "amplitude": 0.010989, "on_thr": 0.0040256, "off_thr": 0.0020176, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.44, "level": 0.026, "amplitude": 0.005036, "on_thr": 0.0040372, "off_thr": 0.0020234, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.488, "level": 0.014, "amplitude": 0.003583, "on_thr": 0.0040488, "off_thr": 0.0020292, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.536, "level": 0.564, "amplitude": 0.066697, "on_thr": 0.0040605, "off_thr": 0.0020351, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 11.568, "duration_s": 0.37, "amplitude": 0.105331, "bpm_rolling": 94.45, "id": 33}
+{"event": "exhale", "timestamp": 11.568, "bpm_rolling": 94.45, "id": 34}
+{"event": "level", "timestamp": 11.584, "level": 1.031, "amplitude": 0.188555, "on_thr": 0.0040722, "off_thr": 0.0020409, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.648, "level": 1.203, "amplitude": 0.21967, "on_thr": 0.0040839, "off_thr": 0.0020468, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.696, "level": 0.945, "amplitude": 0.173039, "on_thr": 0.0040957, "off_thr": 0.0020527, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.744, "level": 0.842, "amplitude": 0.154346, "on_thr": 0.0041075, "off_thr": 0.0020586, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.792, "level": 0.407, "amplitude": 0.07572, "on_thr": 0.0041193, "off_thr": 0.0020646, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.84, "level": 0.127, "amplitude": 0.025043, "on_thr": 0.0041312, "off_thr": 0.0020705, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 11.856, "duration_s": 0.3, "amplitude": 0.254257, "bpm_rolling": 94.45, "id": 34}
+{"event": "cycle_end", "timestamp": 11.856, "duration_s": 0.672, "amplitude": 0.254257, "bpm_rolling": 94.45, "id": 33}
+{"event": "inhale", "timestamp": 11.856, "bpm_rolling": 91.8, "id": 35}
+{"event": "level", "timestamp": 11.888, "level": 0.171, "amplitude": 0.021054, "on_thr": 0.0041431, "off_thr": 0.0020765, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.936, "level": 0.175, "amplitude": 0.021498, "on_thr": 0.0041551, "off_thr": 0.0020825, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 11.984, "level": 0.138, "amplitude": 0.017471, "on_thr": 0.004167, "off_thr": 0.0020885, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.048, "level": 0.072, "amplitude": 0.010139, "on_thr": 0.0041791, "off_thr": 0.0020945, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.096, "level": 0.025, "amplitude": 0.004934, "on_thr": 0.0041911, "off_thr": 0.0021005, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.144, "level": 0.009, "amplitude": 0.003088, "on_thr": 0.0042032, "off_thr": 0.0021066, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.192, "level": 0.495, "amplitude": 0.057188, "on_thr": 0.0042153, "off_thr": 0.0021127, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.24, "level": 1.027, "amplitude": 0.11639, "on_thr": 0.0042274, "off_thr": 0.0021187, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.288, "level": 1.492, "amplitude": 0.168121, "on_thr": 0.0042396, "off_thr": 0.0021249, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.336, "level": 1.375, "amplitude": 0.155013, "on_thr": 0.0042519, "off_thr": 0.002131, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 12.352, "duration_s": 0.49, "amplitude": 0.168121, "bpm_rolling": 91.8, "id": 35}
+{"event": "exhale", "timestamp": 12.352, "bpm_rolling": 91.8, "id": 36}
+{"event": "level", "timestamp": 12.384, "level": 0.418, "amplitude": 0.086706, "on_thr": 0.0042641, "off_thr": 0.0021371, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.448, "level": 0.139, "amplitude": 0.030219, "on_thr": 0.0042764, "off_thr": 0.0021433, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.496, "level": 0.072, "amplitude": 0.016605, "on_thr": 0.0042887, "off_thr": 0.0021495, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 12.496, "duration_s": 0.15, "amplitude": 0.166547, "bpm_rolling": 91.8, "id": 36}
+{"event": "cycle_end", "timestamp": 12.496, "duration_s": 0.64, "amplitude": 0.168121, "bpm_rolling": 91.8, "id": 35}
+{"event": "inhale", "timestamp": 12.496, "bpm_rolling": 92.76, "id": 37}
+{"event": "level", "timestamp": 12.544, "level": 0.129, "amplitude": 0.018585, "on_thr": 0.0043011, "off_thr": 0.0021557, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.592, "level": 0.159, "amplitude": 0.022408, "on_thr": 0.0043135, "off_thr": 0.0021619, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.64, "level": 0.119, "amplitude": 0.017336, "on_thr": 0.0043259, "off_thr": 0.0021681, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.688, "level": 0.071, "amplitude": 0.011275, "on_thr": 0.0043384, "off_thr": 0.0021743, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.736, "level": 0.029, "amplitude": 0.005901, "on_thr": 0.0043509, "off_thr": 0.0021806, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.784, "level": 0.0, "amplitude": 0.002143, "on_thr": 0.0043634, "off_thr": 0.0021869, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 12.832, "duration_s": 0.33, "amplitude": 0.022778, "bpm_rolling": 92.76, "id": 37}
+{"event": "exhale", "timestamp": 12.832, "bpm_rolling": 92.76, "id": 38}
+{"event": "level", "timestamp": 12.848, "level": 0.165, "amplitude": 0.033617, "on_thr": 0.004376, "off_thr": 0.0021932, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.896, "level": 0.781, "amplitude": 0.151148, "on_thr": 0.0043886, "off_thr": 0.0021995, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.944, "level": 1.696, "amplitude": 0.325678, "on_thr": 0.0044013, "off_thr": 0.0022059, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 12.992, "level": 1.342, "amplitude": 0.258159, "on_thr": 0.004414, "off_thr": 0.0022122, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.04, "level": 0.925, "amplitude": 0.17877, "on_thr": 0.0044267, "off_thr": 0.0022186, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.088, "level": 0.385, "amplitude": 0.075658, "on_thr": 0.0044394, "off_thr": 0.002225, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.136, "level": 0.131, "amplitude": 0.027292, "on_thr": 0.0044522, "off_thr": 0.0022314, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 13.168, "duration_s": 0.34, "amplitude": 0.364684, "bpm_rolling": 92.76, "id": 38}
+{"event": "cycle_end", "timestamp": 13.168, "duration_s": 0.672, "amplitude": 0.364684, "bpm_rolling": 92.76, "id": 37}
+{"event": "inhale", "timestamp": 13.168, "bpm_rolling": 90.99, "id": 39}
+{"event": "level", "timestamp": 13.184, "level": 0.193, "amplitude": 0.020627, "on_thr": 0.0044651, "off_thr": 0.0022378, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.248, "level": 0.223, "amplitude": 0.023549, "on_thr": 0.0044779, "off_thr": 0.0022443, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.296, "level": 0.177, "amplitude": 0.019157, "on_thr": 0.0044908, "off_thr": 0.0022508, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.344, "level": 0.089, "amplitude": 0.010715, "on_thr": 0.0045038, "off_thr": 0.0022572, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.392, "level": 0.019, "amplitude": 0.004077, "on_thr": 0.0045168, "off_thr": 0.0022637, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.44, "level": 0.019, "amplitude": 0.004105, "on_thr": 0.0045298, "off_thr": 0.0022703, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 13.488, "duration_s": 0.32, "amplitude": 0.073905, "bpm_rolling": 90.99, "id": 39}
+{"event": "exhale", "timestamp": 13.488, "bpm_rolling": 90.99, "id": 40}
+{"event": "level", "timestamp": 13.488, "level": 0.296, "amplitude": 0.073905, "on_thr": 0.0045429, "off_thr": 0.0022768, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.536, "level": 0.918, "amplitude": 0.224552, "on_thr": 0.0045559, "off_thr": 0.0022834, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.584, "level": 0.814, "amplitude": 0.199334, "on_thr": 0.0045691, "off_thr": 0.00229, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.648, "level": 0.943, "amplitude": 0.230584, "on_thr": 0.0045822, "off_thr": 0.0022966, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.696, "level": 0.651, "amplitude": 0.160085, "on_thr": 0.0045955, "off_thr": 0.0023032, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.744, "level": 0.302, "amplitude": 0.075459, "on_thr": 0.0046087, "off_thr": 0.0023098, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.792, "level": 0.085, "amplitude": 0.02294, "on_thr": 0.004622, "off_thr": 0.0023165, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 13.808, "duration_s": 0.32, "amplitude": 0.301412, "bpm_rolling": 90.99, "id": 40}
+{"event": "cycle_end", "timestamp": 13.808, "duration_s": 0.64, "amplitude": 0.301412, "bpm_rolling": 90.99, "id": 39}
+{"event": "inhale", "timestamp": 13.808, "bpm_rolling": 92.35, "id": 41}
+{"event": "level", "timestamp": 13.84, "level": 0.253, "amplitude": 0.024654, "on_thr": 0.0046353, "off_thr": 0.0023232, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.888, "level": 0.305, "amplitude": 0.029232, "on_thr": 0.0046487, "off_thr": 0.0023299, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.936, "level": 0.238, "amplitude": 0.023365, "on_thr": 0.0046621, "off_thr": 0.0023366, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 13.984, "level": 0.092, "amplitude": 0.010421, "on_thr": 0.0046755, "off_thr": 0.0023433, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.048, "level": 0.01, "amplitude": 0.003194, "on_thr": 0.004689, "off_thr": 0.0023501, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 14.08, "duration_s": 0.27, "amplitude": 0.030147, "bpm_rolling": 92.35, "id": 41}
+{"event": "exhale", "timestamp": 14.08, "bpm_rolling": 92.35, "id": 42}
+{"event": "level", "timestamp": 14.096, "level": 0.089, "amplitude": 0.025429, "on_thr": 0.0047025, "off_thr": 0.0023568, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.144, "level": 0.389, "amplitude": 0.10323, "on_thr": 0.0047161, "off_thr": 0.0023636, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.192, "level": 0.82, "amplitude": 0.214945, "on_thr": 0.0047296, "off_thr": 0.0023704, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.24, "level": 1.116, "amplitude": 0.291731, "on_thr": 0.0047433, "off_thr": 0.0023773, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.288, "level": 0.915, "amplitude": 0.239576, "on_thr": 0.0047569, "off_thr": 0.0023841, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.336, "level": 0.464, "amplitude": 0.122671, "on_thr": 0.0047707, "off_thr": 0.002391, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.384, "level": 0.198, "amplitude": 0.053769, "on_thr": 0.0047844, "off_thr": 0.0023979, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.448, "level": 0.069, "amplitude": 0.020225, "on_thr": 0.0047982, "off_thr": 0.0024048, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 14.464, "duration_s": 0.38, "amplitude": 0.316661, "bpm_rolling": 92.35, "id": 42}
+{"event": "cycle_end", "timestamp": 14.464, "duration_s": 0.656, "amplitude": 0.316661, "bpm_rolling": 92.35, "id": 41}
+{"event": "inhale", "timestamp": 14.464, "bpm_rolling": 91.91, "id": 43}
+{"event": "level", "timestamp": 14.496, "level": 0.324, "amplitude": 0.025105, "on_thr": 0.004812, "off_thr": 0.0024117, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.544, "level": 0.378, "amplitude": 0.028852, "on_thr": 0.0048259, "off_thr": 0.0024187, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.592, "level": 0.291, "amplitude": 0.022791, "on_thr": 0.0048398, "off_thr": 0.0024257, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.64, "level": 0.123, "amplitude": 0.011035, "on_thr": 0.0048538, "off_thr": 0.0024326, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.688, "level": 0.009, "amplitude": 0.003093, "on_thr": 0.0048678, "off_thr": 0.0024397, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.736, "level": 0.258, "amplitude": 0.02048, "on_thr": 0.0048818, "off_thr": 0.0024467, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 14.752, "duration_s": 0.29, "amplitude": 0.047804, "bpm_rolling": 91.91, "id": 43}
+{"event": "exhale", "timestamp": 14.752, "bpm_rolling": 91.91, "id": 44}
+{"event": "level", "timestamp": 14.784, "level": 0.393, "amplitude": 0.110771, "on_thr": 0.0048959, "off_thr": 0.0024537, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.848, "level": 0.912, "amplitude": 0.253973, "on_thr": 0.00491, "off_thr": 0.0024608, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.896, "level": 1.289, "amplitude": 0.357758, "on_thr": 0.0049241, "off_thr": 0.0024679, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.944, "level": 0.72, "amplitude": 0.200926, "on_thr": 0.0049383, "off_thr": 0.002475, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 14.992, "level": 0.417, "amplitude": 0.117529, "on_thr": 0.0049525, "off_thr": 0.0024822, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.04, "level": 0.162, "amplitude": 0.047191, "on_thr": 0.0049668, "off_thr": 0.0024893, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.088, "level": 0.041, "amplitude": 0.013687, "on_thr": 0.0049811, "off_thr": 0.0024965, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 15.12, "duration_s": 0.37, "amplitude": 0.392927, "bpm_rolling": 91.91, "id": 44}
+{"event": "cycle_end", "timestamp": 15.12, "duration_s": 0.656, "amplitude": 0.392927, "bpm_rolling": 91.91, "id": 43}
+{"event": "inhale", "timestamp": 15.12, "bpm_rolling": 91.68, "id": 45}
+{"event": "level", "timestamp": 15.136, "level": 0.249, "amplitude": 0.01807, "on_thr": 0.0049955, "off_thr": 0.0025037, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.184, "level": 0.373, "amplitude": 0.025816, "on_thr": 0.0050099, "off_thr": 0.0025109, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.248, "level": 0.309, "amplitude": 0.021841, "on_thr": 0.0050243, "off_thr": 0.0025181, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.296, "level": 0.14, "amplitude": 0.011308, "on_thr": 0.0050388, "off_thr": 0.0025254, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.344, "level": 0.016, "amplitude": 0.003504, "on_thr": 0.0050533, "off_thr": 0.0025327, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.392, "level": 0.2, "amplitude": 0.015019, "on_thr": 0.0050679, "off_thr": 0.00254, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 15.408, "duration_s": 0.28, "amplitude": 0.025816, "bpm_rolling": 91.68, "id": 45}
+{"event": "exhale", "timestamp": 15.408, "bpm_rolling": 91.68, "id": 46}
+{"event": "level", "timestamp": 15.44, "level": 0.173, "amplitude": 0.056051, "on_thr": 0.0050825, "off_thr": 0.0025473, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.488, "level": 0.302, "amplitude": 0.096128, "on_thr": 0.0050972, "off_thr": 0.0025546, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.536, "level": 0.65, "amplitude": 0.204028, "on_thr": 0.0051119, "off_thr": 0.002562, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.584, "level": 0.662, "amplitude": 0.207798, "on_thr": 0.0051266, "off_thr": 0.0025694, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.648, "level": 0.424, "amplitude": 0.13401, "on_thr": 0.0051414, "off_thr": 0.0025768, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.696, "level": 0.211, "amplitude": 0.06808, "on_thr": 0.0051562, "off_thr": 0.0025842, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.744, "level": 0.065, "amplitude": 0.022794, "on_thr": 0.005171, "off_thr": 0.0025917, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 15.792, "duration_s": 0.39, "amplitude": 0.215727, "bpm_rolling": 91.68, "id": 46}
+{"event": "cycle_end", "timestamp": 15.792, "duration_s": 0.672, "amplitude": 0.215727, "bpm_rolling": 91.68, "id": 45}
+{"event": "inhale", "timestamp": 15.792, "bpm_rolling": 90.47, "id": 47}
+{"event": "level", "timestamp": 15.792, "level": 0.296, "amplitude": 0.01759, "on_thr": 0.005186, "off_thr": 0.0025991, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.84, "level": 0.315, "amplitude": 0.018549, "on_thr": 0.0052009, "off_thr": 0.0026066, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.888, "level": 0.45, "amplitude": 0.025413, "on_thr": 0.0052159, "off_thr": 0.0026141, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.936, "level": 0.329, "amplitude": 0.019295, "on_thr": 0.0052309, "off_thr": 0.0026217, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 15.984, "level": 0.103, "amplitude": 0.007828, "on_thr": 0.005246, "off_thr": 0.0026292, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.048, "level": 0.016, "amplitude": 0.003437, "on_thr": 0.0052611, "off_thr": 0.0026368, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.096, "level": 0.448, "amplitude": 0.025308, "on_thr": 0.0052763, "off_thr": 0.0026444, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.144, "level": 1.449, "amplitude": 0.076002, "on_thr": 0.0052915, "off_thr": 0.002652, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.192, "level": 2.0, "amplitude": 0.120099, "on_thr": 0.0053067, "off_thr": 0.0026597, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.24, "level": 2.0, "amplitude": 0.239109, "on_thr": 0.005322, "off_thr": 0.0026673, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.288, "level": 2.0, "amplitude": 0.152504, "on_thr": 0.0053374, "off_thr": 0.002675, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 16.304, "duration_s": 0.52, "amplitude": 0.239109, "bpm_rolling": 90.47, "id": 47}
+{"event": "exhale", "timestamp": 16.304, "bpm_rolling": 90.47, "id": 48}
+{"event": "level", "timestamp": 16.336, "level": 0.366, "amplitude": 0.105534, "on_thr": 0.0053528, "off_thr": 0.0026827, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.384, "level": 0.131, "amplitude": 0.039511, "on_thr": 0.0053682, "off_thr": 0.0026905, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.448, "level": 0.045, "amplitude": 0.015258, "on_thr": 0.0053837, "off_thr": 0.0026982, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 16.464, "duration_s": 0.15, "amplitude": 0.139356, "bpm_rolling": 90.47, "id": 48}
+{"event": "cycle_end", "timestamp": 16.464, "duration_s": 0.672, "amplitude": 0.239109, "bpm_rolling": 90.47, "id": 47}
+{"event": "inhale", "timestamp": 16.464, "bpm_rolling": 89.87, "id": 49}
+{"event": "level", "timestamp": 16.496, "level": 0.165, "amplitude": 0.020263, "on_thr": 0.0053992, "off_thr": 0.002706, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.544, "level": 0.186, "amplitude": 0.022485, "on_thr": 0.0054148, "off_thr": 0.0027138, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.592, "level": 0.125, "amplitude": 0.01604, "on_thr": 0.0054304, "off_thr": 0.0027216, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.64, "level": 0.048, "amplitude": 0.007873, "on_thr": 0.005446, "off_thr": 0.0027295, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.688, "level": 0.0, "amplitude": 0.00266, "on_thr": 0.0054617, "off_thr": 0.0027373, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.736, "level": 0.113, "amplitude": 0.014766, "on_thr": 0.0054774, "off_thr": 0.0027452, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 16.752, "duration_s": 0.29, "amplitude": 0.022979, "bpm_rolling": 89.87, "id": 49}
+{"event": "exhale", "timestamp": 16.752, "bpm_rolling": 89.87, "id": 50}
+{"event": "level", "timestamp": 16.784, "level": 0.293, "amplitude": 0.072389, "on_thr": 0.0054932, "off_thr": 0.0027531, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.848, "level": 0.487, "amplitude": 0.11836, "on_thr": 0.0055091, "off_thr": 0.0027611, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.896, "level": 0.605, "amplitude": 0.146443, "on_thr": 0.005525, "off_thr": 0.002769, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.944, "level": 0.502, "amplitude": 0.122059, "on_thr": 0.0055409, "off_thr": 0.002777, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 16.992, "level": 0.346, "amplitude": 0.084842, "on_thr": 0.0055568, "off_thr": 0.002785, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.04, "level": 0.141, "amplitude": 0.036158, "on_thr": 0.0055729, "off_thr": 0.002793, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.088, "level": 0.055, "amplitude": 0.015948, "on_thr": 0.0055889, "off_thr": 0.0028011, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 17.104, "duration_s": 0.35, "amplitude": 0.164549, "bpm_rolling": 89.87, "id": 50}
+{"event": "cycle_end", "timestamp": 17.104, "duration_s": 0.64, "amplitude": 0.164549, "bpm_rolling": 89.87, "id": 49}
+{"event": "inhale", "timestamp": 17.104, "bpm_rolling": 91.77, "id": 51}
+{"event": "level", "timestamp": 17.136, "level": 0.257, "amplitude": 0.023497, "on_thr": 0.005605, "off_thr": 0.0028092, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.184, "level": 0.261, "amplitude": 0.023764, "on_thr": 0.0056212, "off_thr": 0.0028173, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.248, "level": 0.19, "amplitude": 0.018076, "on_thr": 0.0056374, "off_thr": 0.0028254, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.296, "level": 0.083, "amplitude": 0.009518, "on_thr": 0.0056536, "off_thr": 0.0028335, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.344, "level": 0.002, "amplitude": 0.002998, "on_thr": 0.0056699, "off_thr": 0.0028417, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 17.392, "duration_s": 0.29, "amplitude": 0.028566, "bpm_rolling": 91.77, "id": 51}
+{"event": "exhale", "timestamp": 17.392, "bpm_rolling": 91.77, "id": 52}
+{"event": "level", "timestamp": 17.392, "level": 0.12, "amplitude": 0.028566, "on_thr": 0.0056863, "off_thr": 0.0028499, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.44, "level": 0.343, "amplitude": 0.076498, "on_thr": 0.0057027, "off_thr": 0.0028581, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.488, "level": 0.511, "amplitude": 0.11255, "on_thr": 0.0057191, "off_thr": 0.0028663, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.536, "level": 0.62, "amplitude": 0.135988, "on_thr": 0.0057356, "off_thr": 0.0028746, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.584, "level": 0.888, "amplitude": 0.193599, "on_thr": 0.0057521, "off_thr": 0.0028829, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.648, "level": 0.541, "amplitude": 0.118913, "on_thr": 0.0057687, "off_thr": 0.0028912, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.696, "level": 0.186, "amplitude": 0.042925, "on_thr": 0.0057853, "off_thr": 0.0028995, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 17.744, "duration_s": 0.35, "amplitude": 0.193599, "bpm_rolling": 91.77, "id": 52}
+{"event": "cycle_end", "timestamp": 17.744, "duration_s": 0.64, "amplitude": 0.193599, "bpm_rolling": 91.77, "id": 51}
+{"event": "inhale", "timestamp": 17.744, "bpm_rolling": 92.75, "id": 53}
+{"event": "level", "timestamp": 17.744, "level": 0.198, "amplitude": 0.015531, "on_thr": 0.005802, "off_thr": 0.0029079, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.792, "level": 0.322, "amplitude": 0.023502, "on_thr": 0.0058187, "off_thr": 0.0029163, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.84, "level": 0.3, "amplitude": 0.022085, "on_thr": 0.0058355, "off_thr": 0.0029247, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.888, "level": 0.263, "amplitude": 0.01976, "on_thr": 0.0058523, "off_thr": 0.0029331, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.936, "level": 0.161, "amplitude": 0.013239, "on_thr": 0.0058692, "off_thr": 0.0029416, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 17.984, "level": 0.034, "amplitude": 0.005096, "on_thr": 0.0058861, "off_thr": 0.00295, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.048, "level": 0.002, "amplitude": 0.003093, "on_thr": 0.0059031, "off_thr": 0.0029585, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 18.08, "duration_s": 0.34, "amplitude": 0.028147, "bpm_rolling": 92.75, "id": 53}
+{"event": "exhale", "timestamp": 18.08, "bpm_rolling": 92.75, "id": 54}
+{"event": "level", "timestamp": 18.096, "level": 0.151, "amplitude": 0.034353, "on_thr": 0.0059201, "off_thr": 0.0029671, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.144, "level": 0.63, "amplitude": 0.133602, "on_thr": 0.0059372, "off_thr": 0.0029756, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.192, "level": 1.025, "amplitude": 0.215484, "on_thr": 0.0059543, "off_thr": 0.0029842, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.24, "level": 0.879, "amplitude": 0.185237, "on_thr": 0.0059714, "off_thr": 0.0029928, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.288, "level": 0.432, "amplitude": 0.092509, "on_thr": 0.0059886, "off_thr": 0.0030014, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.336, "level": 0.161, "amplitude": 0.036448, "on_thr": 0.0060059, "off_thr": 0.0030101, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 18.384, "duration_s": 0.31, "amplitude": 0.24469, "bpm_rolling": 92.75, "id": 54}
+{"event": "cycle_end", "timestamp": 18.384, "duration_s": 0.64, "amplitude": 0.24469, "bpm_rolling": 92.75, "id": 53}
+{"event": "inhale", "timestamp": 18.384, "bpm_rolling": 93.25, "id": 55}
+{"event": "level", "timestamp": 18.384, "level": 0.277, "amplitude": 0.017462, "on_thr": 0.0060232, "off_thr": 0.0030188, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.448, "level": 0.373, "amplitude": 0.022498, "on_thr": 0.0060406, "off_thr": 0.0030275, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.496, "level": 0.353, "amplitude": 0.02145, "on_thr": 0.006058, "off_thr": 0.0030362, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.544, "level": 0.284, "amplitude": 0.017881, "on_thr": 0.0060754, "off_thr": 0.0030449, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.592, "level": 0.157, "amplitude": 0.011265, "on_thr": 0.006093, "off_thr": 0.0030537, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.64, "level": 0.037, "amplitude": 0.004991, "on_thr": 0.0061105, "off_thr": 0.0030625, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.688, "level": 0.127, "amplitude": 0.009691, "on_thr": 0.0061281, "off_thr": 0.0030713, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.736, "level": 1.546, "amplitude": 0.083693, "on_thr": 0.0061458, "off_thr": 0.0030802, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 18.768, "duration_s": 0.37, "amplitude": 0.167813, "bpm_rolling": 93.25, "id": 55}
+{"event": "exhale", "timestamp": 18.768, "bpm_rolling": 93.25, "id": 56}
+{"event": "level", "timestamp": 18.784, "level": 0.957, "amplitude": 0.211271, "on_thr": 0.0061635, "off_thr": 0.0030891, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.848, "level": 1.063, "amplitude": 0.234447, "on_thr": 0.0061813, "off_thr": 0.003098, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.896, "level": 0.902, "amplitude": 0.199393, "on_thr": 0.0061991, "off_thr": 0.0031069, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.944, "level": 0.419, "amplitude": 0.094233, "on_thr": 0.006217, "off_thr": 0.0031159, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 18.992, "level": 0.088, "amplitude": 0.022178, "on_thr": 0.0062349, "off_thr": 0.0031248, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 19.04, "duration_s": 0.28, "amplitude": 0.256059, "bpm_rolling": 93.25, "id": 56}
+{"event": "cycle_end", "timestamp": 19.04, "duration_s": 0.656, "amplitude": 0.256059, "bpm_rolling": 93.25, "id": 55}
+{"event": "inhale", "timestamp": 19.04, "bpm_rolling": 92.35, "id": 57}
+{"event": "level", "timestamp": 19.04, "level": 0.142, "amplitude": 0.015345, "on_thr": 0.0062529, "off_thr": 0.0031339, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.088, "level": 0.235, "amplitude": 0.023352, "on_thr": 0.0062709, "off_thr": 0.0031429, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.136, "level": 0.222, "amplitude": 0.022224, "on_thr": 0.006289, "off_thr": 0.0031519, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.184, "level": 0.204, "amplitude": 0.020677, "on_thr": 0.0063071, "off_thr": 0.003161, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.248, "level": 0.09, "amplitude": 0.010893, "on_thr": 0.0063253, "off_thr": 0.0031701, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.296, "level": 0.008, "amplitude": 0.00387, "on_thr": 0.0063435, "off_thr": 0.0031793, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.344, "level": 0.065, "amplitude": 0.008724, "on_thr": 0.0063618, "off_thr": 0.0031884, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 19.376, "duration_s": 0.33, "amplitude": 0.049306, "bpm_rolling": 92.35, "id": 57}
+{"event": "exhale", "timestamp": 19.376, "bpm_rolling": 92.35, "id": 58}
+{"event": "level", "timestamp": 19.392, "level": 0.448, "amplitude": 0.1053, "on_thr": 0.0063801, "off_thr": 0.0031976, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.44, "level": 1.069, "amplitude": 0.246986, "on_thr": 0.0063985, "off_thr": 0.0032068, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.488, "level": 1.284, "amplitude": 0.295965, "on_thr": 0.0064169, "off_thr": 0.0032161, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.536, "level": 1.0, "amplitude": 0.231212, "on_thr": 0.0064354, "off_thr": 0.0032254, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.584, "level": 0.491, "amplitude": 0.115311, "on_thr": 0.006454, "off_thr": 0.0032347, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.648, "level": 0.136, "amplitude": 0.034341, "on_thr": 0.0064726, "off_thr": 0.003244, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.696, "level": 0.034, "amplitude": 0.011106, "on_thr": 0.0064913, "off_thr": 0.0032533, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 19.728, "duration_s": 0.35, "amplitude": 0.295965, "bpm_rolling": 92.35, "id": 58}
+{"event": "cycle_end", "timestamp": 19.728, "duration_s": 0.688, "amplitude": 0.295965, "bpm_rolling": 92.35, "id": 57}
+{"event": "inhale", "timestamp": 19.728, "bpm_rolling": 89.7, "id": 59}
+{"event": "level", "timestamp": 19.744, "level": 0.256, "amplitude": 0.022176, "on_thr": 0.00651, "off_thr": 0.0032627, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.792, "level": 0.409, "amplitude": 0.033471, "on_thr": 0.0065287, "off_thr": 0.0032721, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.84, "level": 0.308, "amplitude": 0.026032, "on_thr": 0.0065475, "off_thr": 0.0032815, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.888, "level": 0.129, "amplitude": 0.012795, "on_thr": 0.0065664, "off_thr": 0.003291, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.936, "level": 0.015, "amplitude": 0.004376, "on_thr": 0.0065853, "off_thr": 0.0033005, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 19.984, "level": 0.0, "amplitude": 0.00191, "on_thr": 0.0060408, "off_thr": 0.0030276, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 20.0, "duration_s": 0.27, "amplitude": 0.033471, "bpm_rolling": 89.7, "id": 59}
+{"event": "level", "timestamp": 20.048, "level": 0.387, "amplitude": 0.026636, "on_thr": 0.0060582, "off_thr": 0.0030363, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "exhale", "timestamp": 20.096, "bpm_rolling": 89.7, "id": 60}
+{"event": "level", "timestamp": 20.096, "level": 0.999, "amplitude": 0.250423, "on_thr": 0.0060757, "off_thr": 0.003045, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.144, "level": 1.294, "amplitude": 0.323552, "on_thr": 0.0060932, "off_thr": 0.0030538, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.192, "level": 0.933, "amplitude": 0.23399, "on_thr": 0.0061107, "off_thr": 0.0030626, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.24, "level": 0.449, "amplitude": 0.114159, "on_thr": 0.0061284, "off_thr": 0.0030715, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.288, "level": 0.191, "amplitude": 0.050376, "on_thr": 0.006146, "off_thr": 0.0030803, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.336, "level": 0.059, "amplitude": 0.017719, "on_thr": 0.0061637, "off_thr": 0.0030892, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 20.352, "duration_s": 0.3, "amplitude": 0.351033, "bpm_rolling": 89.7, "id": 60}
+{"event": "cycle_end", "timestamp": 20.352, "duration_s": 0.624, "amplitude": 0.351033, "bpm_rolling": 89.7, "id": 59}
+{"event": "inhale", "timestamp": 20.352, "bpm_rolling": 92.82, "id": 61}
+{"event": "level", "timestamp": 20.384, "level": 0.268, "amplitude": 0.019433, "on_thr": 0.0061815, "off_thr": 0.0030981, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.448, "level": 0.261, "amplitude": 0.018999, "on_thr": 0.0061993, "off_thr": 0.003107, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.496, "level": 0.215, "amplitude": 0.016179, "on_thr": 0.0062172, "off_thr": 0.003116, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.544, "level": 0.179, "amplitude": 0.014048, "on_thr": 0.0062351, "off_thr": 0.003125, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.592, "level": 0.061, "amplitude": 0.006854, "on_thr": 0.0062531, "off_thr": 0.003134, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.64, "level": 0.0, "amplitude": 0.003119, "on_thr": 0.0062711, "off_thr": 0.003143, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 20.688, "duration_s": 0.33, "amplitude": 0.020354, "bpm_rolling": 92.82, "id": 61}
+{"event": "exhale", "timestamp": 20.688, "bpm_rolling": 92.82, "id": 62}
+{"event": "level", "timestamp": 20.688, "level": 0.092, "amplitude": 0.028556, "on_thr": 0.0062892, "off_thr": 0.0031521, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.736, "level": 0.397, "amplitude": 0.113332, "on_thr": 0.0063073, "off_thr": 0.0031611, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.784, "level": 0.945, "amplitude": 0.265558, "on_thr": 0.0063255, "off_thr": 0.0031703, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.848, "level": 0.917, "amplitude": 0.257673, "on_thr": 0.0063437, "off_thr": 0.0031794, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.896, "level": 0.628, "amplitude": 0.177419, "on_thr": 0.006362, "off_thr": 0.0031886, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.944, "level": 0.449, "amplitude": 0.12785, "on_thr": 0.0063803, "off_thr": 0.0031977, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 20.992, "level": 0.14, "amplitude": 0.042033, "on_thr": 0.0063987, "off_thr": 0.003207, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 21.024, "duration_s": 0.35, "amplitude": 0.296164, "bpm_rolling": 92.82, "id": 62}
+{"event": "cycle_end", "timestamp": 21.024, "duration_s": 0.672, "amplitude": 0.296164, "bpm_rolling": 92.82, "id": 61}
+{"event": "inhale", "timestamp": 21.024, "bpm_rolling": 91.02, "id": 63}
+{"event": "level", "timestamp": 21.04, "level": 0.408, "amplitude": 0.022692, "on_thr": 0.0064172, "off_thr": 0.0032162, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.088, "level": 0.492, "amplitude": 0.026703, "on_thr": 0.0064357, "off_thr": 0.0032255, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.136, "level": 0.486, "amplitude": 0.026407, "on_thr": 0.0064542, "off_thr": 0.0032348, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.184, "level": 0.303, "amplitude": 0.017683, "on_thr": 0.0064728, "off_thr": 0.0032441, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.248, "level": 0.089, "amplitude": 0.007495, "on_thr": 0.0064915, "off_thr": 0.0032534, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.296, "level": 0.0, "amplitude": 0.002544, "on_thr": 0.0065102, "off_thr": 0.0032628, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.344, "level": 0.279, "amplitude": 0.016556, "on_thr": 0.006529, "off_thr": 0.0032722, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 21.344, "duration_s": 0.32, "amplitude": 0.028437, "bpm_rolling": 91.02, "id": 63}
+{"event": "exhale", "timestamp": 21.344, "bpm_rolling": 91.02, "id": 64}
+{"event": "level", "timestamp": 21.392, "level": 0.367, "amplitude": 0.106837, "on_thr": 0.0065478, "off_thr": 0.0032817, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.44, "level": 0.774, "amplitude": 0.221689, "on_thr": 0.0065666, "off_thr": 0.0032911, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.488, "level": 0.827, "amplitude": 0.236554, "on_thr": 0.0065856, "off_thr": 0.0033006, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.536, "level": 0.656, "amplitude": 0.188448, "on_thr": 0.0066046, "off_thr": 0.0033101, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.584, "level": 0.318, "amplitude": 0.093069, "on_thr": 0.0066236, "off_thr": 0.0033197, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.648, "level": 0.074, "amplitude": 0.024239, "on_thr": 0.0066427, "off_thr": 0.0033292, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.696, "level": 0.026, "amplitude": 0.010694, "on_thr": 0.0066618, "off_thr": 0.0033388, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 21.728, "duration_s": 0.37, "amplitude": 0.244544, "bpm_rolling": 91.02, "id": 64}
+{"event": "cycle_end", "timestamp": 21.728, "duration_s": 0.704, "amplitude": 0.244544, "bpm_rolling": 91.02, "id": 63}
+{"event": "inhale", "timestamp": 21.728, "bpm_rolling": 88.02, "id": 65}
+{"event": "level", "timestamp": 21.744, "level": 0.264, "amplitude": 0.014109, "on_thr": 0.006681, "off_thr": 0.0033484, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.792, "level": 0.398, "amplitude": 0.019616, "on_thr": 0.0067003, "off_thr": 0.0033581, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.84, "level": 0.286, "amplitude": 0.015053, "on_thr": 0.0067196, "off_thr": 0.0033678, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.888, "level": 0.115, "amplitude": 0.008061, "on_thr": 0.006739, "off_thr": 0.0033775, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.936, "level": 0.0, "amplitude": 0.003068, "on_thr": 0.0067584, "off_thr": 0.0033872, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 21.984, "level": 0.293, "amplitude": 0.015347, "on_thr": 0.0067779, "off_thr": 0.003397, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 22.032, "duration_s": 0.31, "amplitude": 0.1025, "bpm_rolling": 88.02, "id": 65}
+{"event": "exhale", "timestamp": 22.032, "bpm_rolling": 88.02, "id": 66}
+{"event": "level", "timestamp": 22.048, "level": 0.451, "amplitude": 0.125038, "on_thr": 0.0067974, "off_thr": 0.0034068, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.096, "level": 0.982, "amplitude": 0.268279, "on_thr": 0.006817, "off_thr": 0.0034166, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.144, "level": 0.983, "amplitude": 0.268601, "on_thr": 0.0068367, "off_thr": 0.0034264, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.192, "level": 0.96, "amplitude": 0.262237, "on_thr": 0.0068564, "off_thr": 0.0034363, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.24, "level": 0.662, "amplitude": 0.181986, "on_thr": 0.0068761, "off_thr": 0.0034462, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.288, "level": 0.196, "amplitude": 0.05643, "on_thr": 0.0068959, "off_thr": 0.0034562, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.336, "level": 0.042, "amplitude": 0.014855, "on_thr": 0.0069158, "off_thr": 0.0034661, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 22.368, "duration_s": 0.34, "amplitude": 0.295622, "bpm_rolling": 88.02, "id": 66}
+{"event": "cycle_end", "timestamp": 22.368, "duration_s": 0.64, "amplitude": 0.295622, "bpm_rolling": 88.02, "id": 65}
+{"event": "inhale", "timestamp": 22.368, "bpm_rolling": 90.8, "id": 67}
+{"event": "level", "timestamp": 22.384, "level": 0.197, "amplitude": 0.014913, "on_thr": 0.0069358, "off_thr": 0.0034761, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.448, "level": 0.272, "amplitude": 0.019316, "on_thr": 0.0069557, "off_thr": 0.0034861, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.496, "level": 0.243, "amplitude": 0.017631, "on_thr": 0.0069758, "off_thr": 0.0034962, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.544, "level": 0.123, "amplitude": 0.010668, "on_thr": 0.0069959, "off_thr": 0.0035063, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.592, "level": 0.02, "amplitude": 0.00469, "on_thr": 0.0070161, "off_thr": 0.0035164, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.64, "level": 0.0, "amplitude": 0.00272, "on_thr": 0.0070363, "off_thr": 0.0035265, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 22.688, "duration_s": 0.31, "amplitude": 0.022154, "bpm_rolling": 90.8, "id": 67}
+{"event": "exhale", "timestamp": 22.688, "bpm_rolling": 90.8, "id": 68}
+{"event": "level", "timestamp": 22.688, "level": 0.094, "amplitude": 0.029571, "on_thr": 0.0070566, "off_thr": 0.0035367, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.736, "level": 0.75, "amplitude": 0.210724, "on_thr": 0.0070769, "off_thr": 0.0035469, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.784, "level": 1.208, "amplitude": 0.337316, "on_thr": 0.0070973, "off_thr": 0.0035571, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.848, "level": 0.91, "amplitude": 0.255001, "on_thr": 0.0071178, "off_thr": 0.0035673, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.896, "level": 0.92, "amplitude": 0.257881, "on_thr": 0.0071383, "off_thr": 0.0035776, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.944, "level": 0.521, "amplitude": 0.147497, "on_thr": 0.0071589, "off_thr": 0.0035879, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 22.992, "level": 0.104, "amplitude": 0.032357, "on_thr": 0.0071795, "off_thr": 0.0035983, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 23.04, "duration_s": 0.36, "amplitude": 0.390526, "bpm_rolling": 90.8, "id": 68}
+{"event": "cycle_end", "timestamp": 23.04, "duration_s": 0.672, "amplitude": 0.390526, "bpm_rolling": 90.8, "id": 67}
+{"event": "inhale", "timestamp": 23.04, "bpm_rolling": 90.03, "id": 69}
+{"event": "level", "timestamp": 23.04, "level": 0.263, "amplitude": 0.015782, "on_thr": 0.0072002, "off_thr": 0.0036086, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.088, "level": 0.257, "amplitude": 0.015488, "on_thr": 0.0072209, "off_thr": 0.003619, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.136, "level": 0.382, "amplitude": 0.021257, "on_thr": 0.0072418, "off_thr": 0.0036295, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.184, "level": 0.309, "amplitude": 0.017926, "on_thr": 0.0072626, "off_thr": 0.0036399, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.248, "level": 0.134, "amplitude": 0.009823, "on_thr": 0.0072836, "off_thr": 0.0036504, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.296, "level": 0.0, "amplitude": 0.003144, "on_thr": 0.0073046, "off_thr": 0.0036609, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 23.344, "duration_s": 0.3, "amplitude": 0.021915, "bpm_rolling": 90.03, "id": 69}
+{"event": "exhale", "timestamp": 23.344, "bpm_rolling": 90.03, "id": 70}
+{"event": "level", "timestamp": 23.344, "level": 0.052, "amplitude": 0.019703, "on_thr": 0.0073256, "off_thr": 0.0036715, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.392, "level": 0.479, "amplitude": 0.151768, "on_thr": 0.0073467, "off_thr": 0.0036821, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.44, "level": 1.033, "amplitude": 0.323166, "on_thr": 0.0073679, "off_thr": 0.0036927, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.488, "level": 1.063, "amplitude": 0.332669, "on_thr": 0.0073891, "off_thr": 0.0037033, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.536, "level": 1.121, "amplitude": 0.350411, "on_thr": 0.0074104, "off_thr": 0.003714, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.584, "level": 0.693, "amplitude": 0.218196, "on_thr": 0.0074318, "off_thr": 0.0037247, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.648, "level": 0.304, "amplitude": 0.097912, "on_thr": 0.0074532, "off_thr": 0.0037355, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.696, "level": 0.062, "amplitude": 0.023004, "on_thr": 0.0074747, "off_thr": 0.0037462, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 23.728, "duration_s": 0.39, "amplitude": 0.410833, "bpm_rolling": 90.03, "id": 70}
+{"event": "cycle_end", "timestamp": 23.728, "duration_s": 0.688, "amplitude": 0.410833, "bpm_rolling": 90.03, "id": 69}
+{"event": "inhale", "timestamp": 23.728, "bpm_rolling": 88.59, "id": 71}
+{"event": "level", "timestamp": 23.744, "level": 0.315, "amplitude": 0.015631, "on_thr": 0.0074962, "off_thr": 0.003757, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.792, "level": 0.331, "amplitude": 0.016241, "on_thr": 0.0075178, "off_thr": 0.0037678, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.84, "level": 0.343, "amplitude": 0.016705, "on_thr": 0.0075395, "off_thr": 0.0037787, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.888, "level": 0.169, "amplitude": 0.010165, "on_thr": 0.0075612, "off_thr": 0.0037896, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 23.936, "level": 0.0, "amplitude": 0.003504, "on_thr": 0.007583, "off_thr": 0.0038005, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 23.984, "duration_s": 0.24, "amplitude": 0.016812, "bpm_rolling": 88.59, "id": 71}
+{"event": "level", "timestamp": 23.984, "level": 0.0, "amplitude": 0.003193, "on_thr": 0.0073876, "off_thr": 0.0037026, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.048, "level": 1.438, "amplitude": 0.047349, "on_thr": 0.0074089, "off_thr": 0.0037132, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "exhale", "timestamp": 24.08, "bpm_rolling": 88.59, "id": 72}
+{"event": "level", "timestamp": 24.096, "level": 0.514, "amplitude": 0.177835, "on_thr": 0.0074303, "off_thr": 0.003724, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.144, "level": 0.757, "amplitude": 0.260223, "on_thr": 0.0074517, "off_thr": 0.0037347, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.192, "level": 0.748, "amplitude": 0.256989, "on_thr": 0.0074732, "off_thr": 0.0037455, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.24, "level": 0.768, "amplitude": 0.263866, "on_thr": 0.0074947, "off_thr": 0.0037562, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.288, "level": 0.318, "amplitude": 0.111317, "on_thr": 0.0075163, "off_thr": 0.0037671, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.336, "level": 0.073, "amplitude": 0.028422, "on_thr": 0.007538, "off_thr": 0.0037779, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.384, "level": 0.027, "amplitude": 0.012811, "on_thr": 0.0075597, "off_thr": 0.0037888, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 24.416, "duration_s": 0.37, "amplitude": 0.304291, "bpm_rolling": 88.59, "id": 72}
+{"event": "cycle_end", "timestamp": 24.416, "duration_s": 0.688, "amplitude": 0.304291, "bpm_rolling": 88.59, "id": 71}
+{"event": "inhale", "timestamp": 24.416, "bpm_rolling": 87.89, "id": 73}
+{"event": "level", "timestamp": 24.448, "level": 0.364, "amplitude": 0.014827, "on_thr": 0.0075815, "off_thr": 0.0037997, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.496, "level": 0.456, "amplitude": 0.017587, "on_thr": 0.0076033, "off_thr": 0.0038107, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.544, "level": 0.336, "amplitude": 0.013967, "on_thr": 0.0076253, "off_thr": 0.0038217, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.592, "level": 0.14, "amplitude": 0.00805, "on_thr": 0.0076472, "off_thr": 0.0038327, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.64, "level": 0.0, "amplitude": 0.003246, "on_thr": 0.0076693, "off_thr": 0.0038437, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.688, "level": 0.151, "amplitude": 0.008413, "on_thr": 0.0076914, "off_thr": 0.0038548, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.736, "level": 2.0, "amplitude": 0.120751, "on_thr": 0.0077135, "off_thr": 0.0038659, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 24.752, "duration_s": 0.34, "amplitude": 0.143299, "bpm_rolling": 87.89, "id": 73}
+{"event": "exhale", "timestamp": 24.752, "bpm_rolling": 87.89, "id": 74}
+{"event": "level", "timestamp": 24.784, "level": 0.63, "amplitude": 0.209914, "on_thr": 0.0077358, "off_thr": 0.0038771, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.848, "level": 0.973, "amplitude": 0.322299, "on_thr": 0.0077581, "off_thr": 0.0038882, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.896, "level": 1.118, "amplitude": 0.369595, "on_thr": 0.0077804, "off_thr": 0.0038995, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.944, "level": 0.717, "amplitude": 0.23825, "on_thr": 0.0078029, "off_thr": 0.0039107, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 24.992, "level": 0.203, "amplitude": 0.070166, "on_thr": 0.0078254, "off_thr": 0.003922, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.04, "level": 0.062, "amplitude": 0.024264, "on_thr": 0.0078479, "off_thr": 0.0039333, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.088, "level": 0.03, "amplitude": 0.013702, "on_thr": 0.0078705, "off_thr": 0.0039446, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 25.104, "duration_s": 0.35, "amplitude": 0.434834, "bpm_rolling": 87.89, "id": 74}
+{"event": "cycle_end", "timestamp": 25.104, "duration_s": 0.688, "amplitude": 0.434834, "bpm_rolling": 87.89, "id": 73}
+{"event": "inhale", "timestamp": 25.104, "bpm_rolling": 87.54, "id": 75}
+{"event": "level", "timestamp": 25.136, "level": 0.22, "amplitude": 0.017779, "on_thr": 0.0078932, "off_thr": 0.003956, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.184, "level": 0.169, "amplitude": 0.014595, "on_thr": 0.007916, "off_thr": 0.0039674, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.248, "level": 0.1, "amplitude": 0.010287, "on_thr": 0.0079388, "off_thr": 0.0039788, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.296, "level": 0.008, "amplitude": 0.004474, "on_thr": 0.0079617, "off_thr": 0.0039903, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 25.344, "duration_s": 0.23, "amplitude": 0.017779, "bpm_rolling": 87.54, "id": 75}
+{"event": "level", "timestamp": 25.344, "level": 0.0, "amplitude": 0.002055, "on_thr": 0.006499, "off_thr": 0.0032572, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.392, "level": 0.733, "amplitude": 0.039085, "on_thr": 0.0065177, "off_thr": 0.0032666, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "exhale", "timestamp": 25.44, "bpm_rolling": 87.54, "id": 76}
+{"event": "level", "timestamp": 25.44, "level": 0.669, "amplitude": 0.243186, "on_thr": 0.0065365, "off_thr": 0.003276, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.488, "level": 0.872, "amplitude": 0.316061, "on_thr": 0.0065554, "off_thr": 0.0032855, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.536, "level": 0.779, "amplitude": 0.282918, "on_thr": 0.0065743, "off_thr": 0.0032949, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.584, "level": 0.675, "amplitude": 0.245585, "on_thr": 0.0065932, "off_thr": 0.0033044, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.648, "level": 0.299, "amplitude": 0.110704, "on_thr": 0.0066122, "off_thr": 0.003314, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.696, "level": 0.095, "amplitude": 0.037243, "on_thr": 0.0066313, "off_thr": 0.0033235, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.744, "level": 0.026, "amplitude": 0.012491, "on_thr": 0.0066504, "off_thr": 0.0033331, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 25.76, "duration_s": 0.36, "amplitude": 0.342888, "bpm_rolling": 87.54, "id": 76}
+{"event": "cycle_end", "timestamp": 25.76, "duration_s": 0.656, "amplitude": 0.342888, "bpm_rolling": 87.54, "id": 75}
+{"event": "inhale", "timestamp": 25.76, "bpm_rolling": 89.46, "id": 77}
+{"event": "level", "timestamp": 25.792, "level": 0.238, "amplitude": 0.014927, "on_thr": 0.0066695, "off_thr": 0.0033427, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.84, "level": 0.251, "amplitude": 0.015615, "on_thr": 0.0066888, "off_thr": 0.0033523, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.888, "level": 0.194, "amplitude": 0.012803, "on_thr": 0.0067081, "off_thr": 0.003362, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.936, "level": 0.105, "amplitude": 0.00848, "on_thr": 0.0067274, "off_thr": 0.0033717, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 25.984, "level": 0.004, "amplitude": 0.003591, "on_thr": 0.0067468, "off_thr": 0.0033814, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.048, "level": 0.073, "amplitude": 0.006967, "on_thr": 0.0067662, "off_thr": 0.0033911, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 26.08, "duration_s": 0.32, "amplitude": 0.065158, "bpm_rolling": 89.46, "id": 77}
+{"event": "exhale", "timestamp": 26.08, "bpm_rolling": 89.46, "id": 78}
+{"event": "level", "timestamp": 26.096, "level": 0.294, "amplitude": 0.107296, "on_thr": 0.0067857, "off_thr": 0.0034009, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.144, "level": 0.627, "amplitude": 0.224757, "on_thr": 0.0068053, "off_thr": 0.0034107, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.192, "level": 0.742, "amplitude": 0.265419, "on_thr": 0.0068249, "off_thr": 0.0034206, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.24, "level": 0.567, "amplitude": 0.203518, "on_thr": 0.0068446, "off_thr": 0.0034304, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.288, "level": 0.425, "amplitude": 0.153497, "on_thr": 0.0068643, "off_thr": 0.0034403, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.336, "level": 0.131, "amplitude": 0.049593, "on_thr": 0.0068841, "off_thr": 0.0034502, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.384, "level": 0.019, "amplitude": 0.010139, "on_thr": 0.0069039, "off_thr": 0.0034602, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.448, "level": 0.013, "amplitude": 0.008113, "on_thr": 0.0069238, "off_thr": 0.0034701, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 26.464, "duration_s": 0.38, "amplitude": 0.312055, "bpm_rolling": 89.46, "id": 78}
+{"event": "cycle_end", "timestamp": 26.464, "duration_s": 0.704, "amplitude": 0.312055, "bpm_rolling": 89.46, "id": 77}
+{"event": "inhale", "timestamp": 26.464, "bpm_rolling": 87.28, "id": 79}
+{"event": "level", "timestamp": 26.496, "level": 0.274, "amplitude": 0.017901, "on_thr": 0.0069438, "off_thr": 0.0034801, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.544, "level": 0.33, "amplitude": 0.020851, "on_thr": 0.0069638, "off_thr": 0.0034902, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.592, "level": 0.246, "amplitude": 0.01643, "on_thr": 0.0069839, "off_thr": 0.0035002, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.64, "level": 0.118, "amplitude": 0.009692, "on_thr": 0.007004, "off_thr": 0.0035103, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.688, "level": 0.0, "amplitude": 0.003322, "on_thr": 0.0070242, "off_thr": 0.0035204, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.736, "level": 0.748, "amplitude": 0.04282, "on_thr": 0.0070444, "off_thr": 0.0035306, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 26.752, "duration_s": 0.29, "amplitude": 0.081452, "bpm_rolling": 87.28, "id": 79}
+{"event": "exhale", "timestamp": 26.752, "bpm_rolling": 87.28, "id": 80}
+{"event": "level", "timestamp": 26.784, "level": 0.427, "amplitude": 0.148386, "on_thr": 0.0070647, "off_thr": 0.0035408, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.848, "level": 0.967, "amplitude": 0.331906, "on_thr": 0.0070851, "off_thr": 0.003551, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.896, "level": 0.8, "amplitude": 0.27517, "on_thr": 0.0071055, "off_thr": 0.0035612, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.944, "level": 0.748, "amplitude": 0.257675, "on_thr": 0.007126, "off_thr": 0.0035715, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 26.992, "level": 0.245, "amplitude": 0.086908, "on_thr": 0.0071465, "off_thr": 0.0035818, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.04, "level": 0.04, "amplitude": 0.017254, "on_thr": 0.0071671, "off_thr": 0.0035921, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.088, "level": 0.023, "amplitude": 0.011333, "on_thr": 0.0071878, "off_thr": 0.0036024, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 27.104, "duration_s": 0.35, "amplitude": 0.361605, "bpm_rolling": 87.28, "id": 80}
+{"event": "cycle_end", "timestamp": 27.104, "duration_s": 0.64, "amplitude": 0.361605, "bpm_rolling": 87.28, "id": 79}
+{"event": "inhale", "timestamp": 27.104, "bpm_rolling": 90.41, "id": 81}
+{"event": "level", "timestamp": 27.136, "level": 0.206, "amplitude": 0.016004, "on_thr": 0.0072085, "off_thr": 0.0036128, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.184, "level": 0.244, "amplitude": 0.018256, "on_thr": 0.0072293, "off_thr": 0.0036232, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.248, "level": 0.158, "amplitude": 0.013127, "on_thr": 0.0072501, "off_thr": 0.0036337, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.296, "level": 0.063, "amplitude": 0.007424, "on_thr": 0.007271, "off_thr": 0.0036442, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.344, "level": 0.0, "amplitude": 0.002897, "on_thr": 0.007292, "off_thr": 0.0036547, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 27.392, "duration_s": 0.29, "amplitude": 0.023368, "bpm_rolling": 90.41, "id": 81}
+{"event": "exhale", "timestamp": 27.392, "bpm_rolling": 90.41, "id": 82}
+{"event": "level", "timestamp": 27.392, "level": 0.057, "amplitude": 0.023368, "on_thr": 0.007313, "off_thr": 0.0036652, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.44, "level": 0.332, "amplitude": 0.118246, "on_thr": 0.0073341, "off_thr": 0.0036758, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.488, "level": 0.795, "amplitude": 0.278041, "on_thr": 0.0073552, "off_thr": 0.0036863, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.536, "level": 1.255, "amplitude": 0.436425, "on_thr": 0.0073764, "off_thr": 0.003697, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.584, "level": 0.819, "amplitude": 0.286247, "on_thr": 0.0073977, "off_thr": 0.0037076, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.648, "level": 0.527, "amplitude": 0.185364, "on_thr": 0.007419, "off_thr": 0.0037183, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.696, "level": 0.147, "amplitude": 0.054522, "on_thr": 0.0074404, "off_thr": 0.003729, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.744, "level": 0.038, "amplitude": 0.016687, "on_thr": 0.0074618, "off_thr": 0.0037398, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 27.776, "duration_s": 0.38, "amplitude": 0.436425, "bpm_rolling": 90.41, "id": 82}
+{"event": "cycle_end", "timestamp": 27.776, "duration_s": 0.672, "amplitude": 0.436425, "bpm_rolling": 90.41, "id": 81}
+{"event": "inhale", "timestamp": 27.776, "bpm_rolling": 89.85, "id": 83}
+{"event": "level", "timestamp": 27.792, "level": 0.326, "amplitude": 0.019318, "on_thr": 0.0074834, "off_thr": 0.0037506, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.84, "level": 0.348, "amplitude": 0.020396, "on_thr": 0.0075049, "off_thr": 0.0037614, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.888, "level": 0.238, "amplitude": 0.015159, "on_thr": 0.0075266, "off_thr": 0.0037722, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.936, "level": 0.084, "amplitude": 0.007775, "on_thr": 0.0075483, "off_thr": 0.0037831, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 27.984, "level": 0.0, "amplitude": 0.002924, "on_thr": 0.00757, "off_thr": 0.003794, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 28.016, "duration_s": 0.24, "amplitude": 0.023534, "bpm_rolling": 89.85, "id": 83}
+{"event": "level", "timestamp": 28.048, "level": 0.097, "amplitude": 0.00691, "on_thr": 0.0060509, "off_thr": 0.0030326, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.096, "level": 2.0, "amplitude": 0.112759, "on_thr": 0.0060683, "off_thr": 0.0030414, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "exhale", "timestamp": 28.128, "bpm_rolling": 89.85, "id": 84}
+{"event": "level", "timestamp": 28.144, "level": 0.528, "amplitude": 0.199482, "on_thr": 0.0060858, "off_thr": 0.0030501, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.192, "level": 0.863, "amplitude": 0.324201, "on_thr": 0.0061034, "off_thr": 0.0030589, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.24, "level": 0.895, "amplitude": 0.335864, "on_thr": 0.006121, "off_thr": 0.0030677, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.288, "level": 0.571, "amplitude": 0.215319, "on_thr": 0.0061386, "off_thr": 0.0030766, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.336, "level": 0.123, "amplitude": 0.04892, "on_thr": 0.0061563, "off_thr": 0.0030855, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.384, "level": 0.034, "amplitude": 0.015698, "on_thr": 0.006174, "off_thr": 0.0030943, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 28.416, "duration_s": 0.33, "amplitude": 0.335864, "bpm_rolling": 89.85, "id": 84}
+{"event": "cycle_end", "timestamp": 28.416, "duration_s": 0.64, "amplitude": 0.335864, "bpm_rolling": 89.85, "id": 83}
+{"event": "inhale", "timestamp": 28.416, "bpm_rolling": 91.76, "id": 85}
+{"event": "level", "timestamp": 28.448, "level": 0.326, "amplitude": 0.016146, "on_thr": 0.0061918, "off_thr": 0.0031033, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.496, "level": 0.438, "amplitude": 0.020646, "on_thr": 0.0062097, "off_thr": 0.0031122, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.544, "level": 0.317, "amplitude": 0.015821, "on_thr": 0.0062276, "off_thr": 0.0031212, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.592, "level": 0.171, "amplitude": 0.009964, "on_thr": 0.0062455, "off_thr": 0.0031302, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.64, "level": 0.036, "amplitude": 0.004595, "on_thr": 0.0062635, "off_thr": 0.0031392, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.688, "level": 0.066, "amplitude": 0.005771, "on_thr": 0.0062816, "off_thr": 0.0031482, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 28.72, "duration_s": 0.31, "amplitude": 0.03786, "bpm_rolling": 91.76, "id": 85}
+{"event": "exhale", "timestamp": 28.72, "bpm_rolling": 91.76, "id": 86}
+{"event": "level", "timestamp": 28.736, "level": 0.166, "amplitude": 0.062828, "on_thr": 0.0062997, "off_thr": 0.0031573, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.784, "level": 0.499, "amplitude": 0.182968, "on_thr": 0.0063178, "off_thr": 0.0031664, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.848, "level": 0.704, "amplitude": 0.256741, "on_thr": 0.0063361, "off_thr": 0.0031755, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.896, "level": 0.848, "amplitude": 0.308657, "on_thr": 0.0063543, "off_thr": 0.0031847, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.944, "level": 0.789, "amplitude": 0.287225, "on_thr": 0.0063726, "off_thr": 0.0031939, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 28.992, "level": 0.339, "amplitude": 0.125286, "on_thr": 0.006391, "off_thr": 0.0032031, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.04, "level": 0.052, "amplitude": 0.022085, "on_thr": 0.0064094, "off_thr": 0.0032123, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.088, "level": 0.028, "amplitude": 0.013135, "on_thr": 0.0064279, "off_thr": 0.0032216, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 29.104, "duration_s": 0.38, "amplitude": 0.38878, "bpm_rolling": 91.76, "id": 86}
+{"event": "cycle_end", "timestamp": 29.104, "duration_s": 0.688, "amplitude": 0.38878, "bpm_rolling": 91.76, "id": 85}
+{"event": "inhale", "timestamp": 29.104, "bpm_rolling": 89.42, "id": 87}
+{"event": "level", "timestamp": 29.136, "level": 0.389, "amplitude": 0.018134, "on_thr": 0.0064464, "off_thr": 0.0032309, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.184, "level": 0.365, "amplitude": 0.017242, "on_thr": 0.006465, "off_thr": 0.0032402, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.248, "level": 0.254, "amplitude": 0.012971, "on_thr": 0.0064836, "off_thr": 0.0032495, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.296, "level": 0.101, "amplitude": 0.007116, "on_thr": 0.0065023, "off_thr": 0.0032589, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.344, "level": 0.0, "amplitude": 0.002532, "on_thr": 0.0065211, "off_thr": 0.0032683, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 29.376, "duration_s": 0.28, "amplitude": 0.044586, "bpm_rolling": 89.42, "id": 87}
+{"event": "exhale", "timestamp": 29.376, "bpm_rolling": 89.42, "id": 88}
+{"event": "level", "timestamp": 29.392, "level": 0.193, "amplitude": 0.074375, "on_thr": 0.0065399, "off_thr": 0.0032777, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.44, "level": 0.7, "amplitude": 0.260656, "on_thr": 0.0065587, "off_thr": 0.0032871, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.488, "level": 0.921, "amplitude": 0.341931, "on_thr": 0.0065776, "off_thr": 0.0032966, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.536, "level": 1.055, "amplitude": 0.39122, "on_thr": 0.0065966, "off_thr": 0.0033061, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.584, "level": 0.641, "amplitude": 0.239023, "on_thr": 0.0066156, "off_thr": 0.0033157, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.648, "level": 0.265, "amplitude": 0.100595, "on_thr": 0.0066347, "off_thr": 0.0033252, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.696, "level": 0.043, "amplitude": 0.019172, "on_thr": 0.0066538, "off_thr": 0.0033348, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.744, "level": 0.028, "amplitude": 0.013766, "on_thr": 0.006673, "off_thr": 0.0033444, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 29.744, "duration_s": 0.37, "amplitude": 0.394644, "bpm_rolling": 89.42, "id": 88}
+{"event": "cycle_end", "timestamp": 29.744, "duration_s": 0.64, "amplitude": 0.394644, "bpm_rolling": 89.42, "id": 87}
+{"event": "inhale", "timestamp": 29.744, "bpm_rolling": 91.54, "id": 89}
+{"event": "level", "timestamp": 29.792, "level": 0.398, "amplitude": 0.018916, "on_thr": 0.0066922, "off_thr": 0.003354, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.84, "level": 0.413, "amplitude": 0.019528, "on_thr": 0.0067115, "off_thr": 0.0033637, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.888, "level": 0.291, "amplitude": 0.014745, "on_thr": 0.0067308, "off_thr": 0.0033734, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.936, "level": 0.162, "amplitude": 0.009723, "on_thr": 0.0067502, "off_thr": 0.0033831, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 29.984, "level": 0.012, "amplitude": 0.003877, "on_thr": 0.0067697, "off_thr": 0.0033929, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.048, "level": 0.915, "amplitude": 0.039134, "on_thr": 0.0067892, "off_thr": 0.0034027, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.096, "level": 2.0, "amplitude": 0.19389, "on_thr": 0.0068088, "off_thr": 0.0034125, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.144, "level": 2.0, "amplitude": 0.421821, "on_thr": 0.0068284, "off_thr": 0.0034223, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.192, "level": 2.0, "amplitude": 0.33943, "on_thr": 0.0068481, "off_thr": 0.0034322, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 30.208, "duration_s": 0.45, "amplitude": 0.421821, "bpm_rolling": 91.54, "id": 89}
+{"event": "exhale", "timestamp": 30.208, "bpm_rolling": 91.54, "id": 90}
+{"event": "level", "timestamp": 30.24, "level": 0.536, "amplitude": 0.204159, "on_thr": 0.0068678, "off_thr": 0.0034421, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.288, "level": 0.39, "amplitude": 0.149612, "on_thr": 0.0068876, "off_thr": 0.003452, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.336, "level": 0.066, "amplitude": 0.028048, "on_thr": 0.0069075, "off_thr": 0.0034619, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.384, "level": 0.027, "amplitude": 0.013526, "on_thr": 0.0069274, "off_thr": 0.0034719, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 30.4, "duration_s": 0.2, "amplitude": 0.323076, "bpm_rolling": 91.54, "id": 90}
+{"event": "cycle_end", "timestamp": 30.4, "duration_s": 0.656, "amplitude": 0.421821, "bpm_rolling": 91.54, "id": 89}
+{"event": "inhale", "timestamp": 30.4, "bpm_rolling": 91.51, "id": 91}
+{"event": "level", "timestamp": 30.448, "level": 0.073, "amplitude": 0.014571, "on_thr": 0.0069473, "off_thr": 0.0034819, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.496, "level": 0.076, "amplitude": 0.015077, "on_thr": 0.0069674, "off_thr": 0.003492, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.544, "level": 0.063, "amplitude": 0.013064, "on_thr": 0.0069875, "off_thr": 0.003502, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.592, "level": 0.035, "amplitude": 0.008894, "on_thr": 0.0070076, "off_thr": 0.0035121, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.64, "level": 0.002, "amplitude": 0.003846, "on_thr": 0.0070278, "off_thr": 0.0035222, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.688, "level": 0.108, "amplitude": 0.020093, "on_thr": 0.007048, "off_thr": 0.0035324, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.736, "level": 0.83, "amplitude": 0.13026, "on_thr": 0.0070684, "off_thr": 0.0035426, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.784, "level": 2.0, "amplitude": 0.363471, "on_thr": 0.0070887, "off_thr": 0.0035528, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 30.8, "duration_s": 0.4, "amplitude": 0.40888, "bpm_rolling": 91.51, "id": 91}
+{"event": "exhale", "timestamp": 30.8, "bpm_rolling": 91.51, "id": 92}
+{"event": "level", "timestamp": 30.848, "level": 1.118, "amplitude": 0.403756, "on_thr": 0.0071092, "off_thr": 0.003563, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.896, "level": 0.78, "amplitude": 0.282952, "on_thr": 0.0071297, "off_thr": 0.0035733, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.944, "level": 0.532, "amplitude": 0.194106, "on_thr": 0.0071502, "off_thr": 0.0035836, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 30.992, "level": 0.169, "amplitude": 0.063976, "on_thr": 0.0071708, "off_thr": 0.0035939, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.04, "level": 0.032, "amplitude": 0.015152, "on_thr": 0.0071915, "off_thr": 0.0036043, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 31.072, "duration_s": 0.27, "amplitude": 0.40888, "bpm_rolling": 91.51, "id": 92}
+{"event": "cycle_end", "timestamp": 31.072, "duration_s": 0.672, "amplitude": 0.40888, "bpm_rolling": 91.51, "id": 91}
+{"event": "inhale", "timestamp": 31.072, "bpm_rolling": 90.38, "id": 93}
+{"event": "level", "timestamp": 31.088, "level": 0.049, "amplitude": 0.014886, "on_thr": 0.0072122, "off_thr": 0.0036147, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.136, "level": 0.051, "amplitude": 0.01533, "on_thr": 0.007233, "off_thr": 0.0036251, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.184, "level": 0.039, "amplitude": 0.012605, "on_thr": 0.0072539, "off_thr": 0.0036355, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.248, "level": 0.02, "amplitude": 0.008245, "on_thr": 0.0072748, "off_thr": 0.003646, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.296, "level": 0.0, "amplitude": 0.003649, "on_thr": 0.0072957, "off_thr": 0.0036565, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.344, "level": 0.055, "amplitude": 0.016318, "on_thr": 0.0073168, "off_thr": 0.0036671, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.392, "level": 0.493, "amplitude": 0.116268, "on_thr": 0.0073379, "off_thr": 0.0036776, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.44, "level": 1.355, "amplitude": 0.313125, "on_thr": 0.007359, "off_thr": 0.0036882, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.488, "level": 1.456, "amplitude": 0.336095, "on_thr": 0.0073802, "off_thr": 0.0036989, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.536, "level": 1.527, "amplitude": 0.352391, "on_thr": 0.0074015, "off_thr": 0.0037095, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 31.568, "duration_s": 0.49, "amplitude": 0.369751, "bpm_rolling": 90.38, "id": 93}
+{"event": "exhale", "timestamp": 31.568, "bpm_rolling": 90.38, "id": 94}
+{"event": "level", "timestamp": 31.584, "level": 0.536, "amplitude": 0.203078, "on_thr": 0.0074228, "off_thr": 0.0037202, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.648, "level": 0.183, "amplitude": 0.071959, "on_thr": 0.0074442, "off_thr": 0.0037309, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.696, "level": 0.043, "amplitude": 0.019874, "on_thr": 0.0074657, "off_thr": 0.0037417, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 31.728, "duration_s": 0.17, "amplitude": 0.306354, "bpm_rolling": 90.38, "id": 94}
+{"event": "cycle_end", "timestamp": 31.728, "duration_s": 0.656, "amplitude": 0.369751, "bpm_rolling": 90.38, "id": 93}
+{"event": "inhale", "timestamp": 31.728, "bpm_rolling": 90.92, "id": 95}
+{"event": "level", "timestamp": 31.744, "level": 0.05, "amplitude": 0.01725, "on_thr": 0.0074872, "off_thr": 0.0037525, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.792, "level": 0.056, "amplitude": 0.018921, "on_thr": 0.0075088, "off_thr": 0.0037633, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.84, "level": 0.039, "amplitude": 0.014173, "on_thr": 0.0075304, "off_thr": 0.0037741, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.888, "level": 0.022, "amplitude": 0.009743, "on_thr": 0.0075521, "off_thr": 0.003785, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.936, "level": 0.006, "amplitude": 0.005462, "on_thr": 0.0075739, "off_thr": 0.0037959, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 31.984, "level": 0.0, "amplitude": 0.002809, "on_thr": 0.0075957, "off_thr": 0.0038069, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.048, "level": 0.287, "amplitude": 0.081104, "on_thr": 0.0076176, "off_thr": 0.0038179, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 32.048, "duration_s": 0.32, "amplitude": 0.123414, "bpm_rolling": 90.92, "id": 95}
+{"event": "exhale", "timestamp": 32.048, "bpm_rolling": 90.92, "id": 96}
+{"event": "level", "timestamp": 32.096, "level": 0.769, "amplitude": 0.273759, "on_thr": 0.0076396, "off_thr": 0.0038289, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.144, "level": 0.966, "amplitude": 0.342943, "on_thr": 0.0076616, "off_thr": 0.0038399, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.192, "level": 1.183, "amplitude": 0.419284, "on_thr": 0.0076837, "off_thr": 0.003851, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.24, "level": 0.637, "amplitude": 0.22737, "on_thr": 0.0077058, "off_thr": 0.0038621, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.288, "level": 0.234, "amplitude": 0.086151, "on_thr": 0.007728, "off_thr": 0.0038732, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.336, "level": 0.049, "amplitude": 0.020923, "on_thr": 0.0077503, "off_thr": 0.0038844, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 32.384, "duration_s": 0.33, "amplitude": 0.470398, "bpm_rolling": 90.92, "id": 96}
+{"event": "cycle_end", "timestamp": 32.384, "duration_s": 0.656, "amplitude": 0.470398, "bpm_rolling": 90.92, "id": 95}
+{"event": "inhale", "timestamp": 32.384, "bpm_rolling": 91.2, "id": 97}
+{"event": "level", "timestamp": 32.384, "level": 0.063, "amplitude": 0.018051, "on_thr": 0.0077726, "off_thr": 0.0038956, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.448, "level": 0.072, "amplitude": 0.01996, "on_thr": 0.007795, "off_thr": 0.0039068, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.496, "level": 0.056, "amplitude": 0.016432, "on_thr": 0.0078175, "off_thr": 0.003918, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.544, "level": 0.038, "amplitude": 0.012416, "on_thr": 0.0078401, "off_thr": 0.0039293, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.592, "level": 0.016, "amplitude": 0.007463, "on_thr": 0.0078626, "off_thr": 0.0039407, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.64, "level": 0.0, "amplitude": 0.002771, "on_thr": 0.0078853, "off_thr": 0.003952, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.688, "level": 0.291, "amplitude": 0.069377, "on_thr": 0.007908, "off_thr": 0.0039634, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.736, "level": 1.015, "amplitude": 0.231825, "on_thr": 0.0079308, "off_thr": 0.0039748, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.784, "level": 1.756, "amplitude": 0.398068, "on_thr": 0.0079537, "off_thr": 0.0039863, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.848, "level": 1.306, "amplitude": 0.296931, "on_thr": 0.0079766, "off_thr": 0.0039978, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.896, "level": 1.086, "amplitude": 0.247745, "on_thr": 0.0079996, "off_thr": 0.0040093, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 32.912, "duration_s": 0.53, "amplitude": 0.398068, "bpm_rolling": 91.2, "id": 97}
+{"event": "exhale", "timestamp": 32.912, "bpm_rolling": 91.2, "id": 98}
+{"event": "level", "timestamp": 32.944, "level": 0.24, "amplitude": 0.096668, "on_thr": 0.0080227, "off_thr": 0.0040209, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 32.992, "level": 0.039, "amplitude": 0.018926, "on_thr": 0.0080458, "off_thr": 0.0040324, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.04, "level": 0.031, "amplitude": 0.016026, "on_thr": 0.008069, "off_thr": 0.0040441, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 33.056, "duration_s": 0.15, "amplitude": 0.174834, "bpm_rolling": 91.2, "id": 98}
+{"event": "cycle_end", "timestamp": 33.056, "duration_s": 0.672, "amplitude": 0.398068, "bpm_rolling": 91.2, "id": 97}
+{"event": "inhale", "timestamp": 33.056, "bpm_rolling": 90.23, "id": 99}
+{"event": "level", "timestamp": 33.088, "level": 0.051, "amplitude": 0.017997, "on_thr": 0.0080922, "off_thr": 0.0040557, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.136, "level": 0.043, "amplitude": 0.015931, "on_thr": 0.0081156, "off_thr": 0.0040674, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.184, "level": 0.029, "amplitude": 0.011966, "on_thr": 0.008139, "off_thr": 0.0040791, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.248, "level": 0.008, "amplitude": 0.006228, "on_thr": 0.0081624, "off_thr": 0.0040909, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.296, "level": 0.0, "amplitude": 0.002699, "on_thr": 0.0081859, "off_thr": 0.0041027, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 33.312, "duration_s": 0.24, "amplitude": 0.018264, "bpm_rolling": 90.23, "id": 99}
+{"event": "level", "timestamp": 33.344, "level": 0.098, "amplitude": 0.022685, "on_thr": 0.0065193, "off_thr": 0.0032674, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.392, "level": 0.678, "amplitude": 0.137374, "on_thr": 0.0065381, "off_thr": 0.0032768, "active": false, "phase": "inhale", "held": false, "speech": false}
+{"event": "exhale", "timestamp": 33.408, "bpm_rolling": 90.23, "id": 100}
+{"event": "level", "timestamp": 33.44, "level": 0.885, "amplitude": 0.288074, "on_thr": 0.006557, "off_thr": 0.0032863, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.488, "level": 0.949, "amplitude": 0.308589, "on_thr": 0.0065759, "off_thr": 0.0032957, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.536, "level": 0.68, "amplitude": 0.222069, "on_thr": 0.0065948, "off_thr": 0.0033052, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.584, "level": 0.504, "amplitude": 0.165445, "on_thr": 0.0066138, "off_thr": 0.0033148, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.648, "level": 0.121, "amplitude": 0.042131, "on_thr": 0.0066329, "off_thr": 0.0033243, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 33.696, "duration_s": 0.33, "amplitude": 0.321318, "bpm_rolling": 90.23, "id": 100}
+{"event": "cycle_end", "timestamp": 33.696, "duration_s": 0.64, "amplitude": 0.321318, "bpm_rolling": 90.23, "id": 99}
+{"event": "inhale", "timestamp": 33.696, "bpm_rolling": 91.96, "id": 101}
+{"event": "level", "timestamp": 33.696, "level": 0.08, "amplitude": 0.019158, "on_thr": 0.006652, "off_thr": 0.0033339, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.744, "level": 0.081, "amplitude": 0.019412, "on_thr": 0.0066712, "off_thr": 0.0033435, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.792, "level": 0.077, "amplitude": 0.018506, "on_thr": 0.0066904, "off_thr": 0.0033531, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.84, "level": 0.054, "amplitude": 0.014059, "on_thr": 0.0067097, "off_thr": 0.0033628, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.888, "level": 0.027, "amplitude": 0.008779, "on_thr": 0.006729, "off_thr": 0.0033725, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.936, "level": 0.0, "amplitude": 0.003218, "on_thr": 0.0067484, "off_thr": 0.0033822, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 33.984, "level": 0.176, "amplitude": 0.038125, "on_thr": 0.0067679, "off_thr": 0.003392, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 34.032, "duration_s": 0.34, "amplitude": 0.186413, "bpm_rolling": 91.96, "id": 101}
+{"event": "exhale", "timestamp": 34.032, "bpm_rolling": 91.96, "id": 102}
+{"event": "level", "timestamp": 34.048, "level": 0.782, "amplitude": 0.254148, "on_thr": 0.0067874, "off_thr": 0.0034018, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.096, "level": 0.828, "amplitude": 0.268741, "on_thr": 0.006807, "off_thr": 0.0034116, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.144, "level": 0.776, "amplitude": 0.252062, "on_thr": 0.0068266, "off_thr": 0.0034214, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.192, "level": 0.701, "amplitude": 0.228189, "on_thr": 0.0068463, "off_thr": 0.0034313, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.24, "level": 0.208, "amplitude": 0.070101, "on_thr": 0.006866, "off_thr": 0.0034411, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.288, "level": 0.038, "amplitude": 0.015754, "on_thr": 0.0068858, "off_thr": 0.0034511, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 34.32, "duration_s": 0.29, "amplitude": 0.313965, "bpm_rolling": 91.96, "id": 102}
+{"event": "cycle_end", "timestamp": 34.32, "duration_s": 0.624, "amplitude": 0.313965, "bpm_rolling": 91.96, "id": 101}
+{"event": "inhale", "timestamp": 34.32, "bpm_rolling": 94.01, "id": 103}
+{"event": "level", "timestamp": 34.336, "level": 0.059, "amplitude": 0.014945, "on_thr": 0.0069056, "off_thr": 0.003461, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.384, "level": 0.091, "amplitude": 0.020957, "on_thr": 0.0069255, "off_thr": 0.003471, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.448, "level": 0.077, "amplitude": 0.018404, "on_thr": 0.0069455, "off_thr": 0.003481, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.496, "level": 0.051, "amplitude": 0.013335, "on_thr": 0.0069655, "off_thr": 0.003491, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.544, "level": 0.038, "amplitude": 0.010921, "on_thr": 0.0069856, "off_thr": 0.0035011, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.592, "level": 0.017, "amplitude": 0.006796, "on_thr": 0.0070057, "off_thr": 0.0035112, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.64, "level": 0.139, "amplitude": 0.030338, "on_thr": 0.0070259, "off_thr": 0.0035213, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.688, "level": 0.776, "amplitude": 0.153298, "on_thr": 0.0070462, "off_thr": 0.0035314, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.736, "level": 1.144, "amplitude": 0.224316, "on_thr": 0.0070665, "off_thr": 0.0035416, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.784, "level": 2.0, "amplitude": 0.391415, "on_thr": 0.0070868, "off_thr": 0.0035518, "active": true, "phase": "inhale", "held": false, "speech": false}
+{"event": "inhale_end", "timestamp": 34.832, "duration_s": 0.51, "amplitude": 0.391415, "bpm_rolling": 94.01, "id": 103}
+{"event": "exhale", "timestamp": 34.832, "bpm_rolling": 94.01, "id": 104}
+{"event": "level", "timestamp": 34.848, "level": 0.764, "amplitude": 0.245957, "on_thr": 0.0071073, "off_thr": 0.0035621, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.896, "level": 0.431, "amplitude": 0.14038, "on_thr": 0.0071278, "off_thr": 0.0035723, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.944, "level": 0.146, "amplitude": 0.050003, "on_thr": 0.0071483, "off_thr": 0.0035826, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 34.992, "level": 0.057, "amplitude": 0.021759, "on_thr": 0.0071689, "off_thr": 0.003593, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.04, "level": 0.017, "amplitude": 0.009048, "on_thr": 0.0071896, "off_thr": 0.0036033, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.088, "level": 0.011, "amplitude": 0.007135, "on_thr": 0.0072103, "off_thr": 0.0036137, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.136, "level": 0.002, "amplitude": 0.004139, "on_thr": 0.0072311, "off_thr": 0.0036241, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.184, "level": 0.0, "amplitude": 0.00283, "on_thr": 0.0072519, "off_thr": 0.0036346, "active": true, "phase": "exhale", "held": false, "speech": false}
+{"event": "exhale_end", "timestamp": 35.2, "duration_s": 0.36, "amplitude": 0.289238, "bpm_rolling": 94.01, "id": 104}
+{"event": "level", "timestamp": 35.248, "level": 0.0, "amplitude": 0.002387, "on_thr": 0.0072728, "off_thr": 0.003645, "active": false, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.296, "level": 0.003, "amplitude": 0.004499, "on_thr": 0.0071866, "off_thr": 0.0036018, "active": false, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.344, "level": 0.013, "amplitude": 0.007593, "on_thr": 0.0072073, "off_thr": 0.0036122, "active": false, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.392, "level": 0.008, "amplitude": 0.006229, "on_thr": 0.007228, "off_thr": 0.0036226, "active": false, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.44, "level": 0.004, "amplitude": 0.004852, "on_thr": 0.0072489, "off_thr": 0.003633, "active": false, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.488, "level": 0.004, "amplitude": 0.004908, "on_thr": 0.0072698, "off_thr": 0.0036435, "active": false, "phase": "exhale", "held": false, "speech": false}
+{"event": "level", "timestamp": 35.536, "level": 0.0, "amplitude": 0.003623, "on_thr": 0.0072907, "off_thr": 0.003654, "active": false, "phase": "exhale", "held": false, "speech": false}
