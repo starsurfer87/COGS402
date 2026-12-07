@@ -244,6 +244,7 @@ def _err(st):
 
 
 def format_report(res: dict, show_confusion: bool = True) -> str:
+    W = 28          # first column of the frame and segment tables; fits every row label
     L = []
     L.append(f"=== {res.get('name', res['detector'])}  |  log: {os.path.basename(res['log'])}  |  "
              f"labels: {os.path.basename(res['labels'])}")
@@ -254,36 +255,29 @@ def format_report(res: dict, show_confusion: bool = True) -> str:
         r = res[tl]
         L.append("")
         L.append(f"--- {title}")
-        L.append("Frame level            support_s  prec    rec     F1     IoU")
+        L.append(f"{'Frame level':<{W}}{'support_s':>9} {'prec':>6} {'rec':>6} "
+                 f"{'F1':>6} {'IoU':>6}")
         fm = r["frame"]
-        for name, m in fm["per_label"].items():
-            L.append(f"  {name:<20}{m['support_s']:8.1f} {_f(m['precision'])} "
-                     f"{_f(m['recall'])} {_f(m['f1'])} {_f(m['iou'])}")
-        for name, m in (("macro (4 labels)", fm["macro"]), ("micro (pooled)", fm["micro"])):
-            L.append(f"  {name:<20}{'':8} {_f(m['precision'])} {_f(m['recall'])} "
-                     f"{_f(m['f1'])} {_f(m['iou'])}")
-        for name, mm in r["merged"].items():
-            m = mm["frame"]
-            L.append(f"  {name:<20}{m['support_s']:8.1f} {_f(m['precision'])} "
+        merged = [(name, mm["frame"]) for name, mm in r["merged"].items()]
+        for name, m in [*fm["per_label"].items(), ("macro (4 labels)", fm["macro"]),
+                        ("micro (pooled)", fm["micro"]), *merged]:
+            support = f"{m['support_s']:9.1f}" if "support_s" in m else " " * 9
+            L.append(f"{'  ' + name:<{W}}{support} {_f(m['precision'])} "
                      f"{_f(m['recall'])} {_f(m['f1'])} {_f(m['iou'])}")
         L.append("")
-        L.append(f"Segment level (IoU >= {IOU_THRESHOLD:g})   true pred  TP  FP  FN spur "
-                 f" prec    rec     F1   onset err s (median [IQR])")
+        title = f"Segment level (IoU >= {IOU_THRESHOLD:g})"
+        L.append(f"{title:<{W}}{'true':>6}{'pred':>6}{'TP':>5}{'FP':>5}{'FN':>5}{'spur':>6} "
+                 f"{'prec':>6} {'rec':>6} {'F1':>6}  onset err s (median [IQR])")
         sm = r["segment"]
-        for name, m in sm["per_label"].items():
-            L.append(f"  {name:<20}{m['n_true']:6d}{m['n_pred']:5d}{int(m['tp']):4d}"
-                     f"{int(m['fp']):4d}{int(m['fn']):4d}{m['spurious']:5d} "
-                     f"{_f(m['precision'])} {_f(m['recall'])} {_f(m['f1'])}  "
-                     f"{_err(m['onset_err_s'])}")
-        for name, m in (("macro (4 labels)", sm["macro"]), ("micro (pooled)", sm["micro"])):
-            L.append(f"  {name:<20}{'':6}{'':5}{'':4}{'':4}{'':4}{'':5} "
-                     f"{_f(m['precision'])} {_f(m['recall'])} {_f(m['f1'])}")
-        for name, mm in r["merged"].items():
-            m = mm["segment"]
-            L.append(f"  {name:<20}{m['n_true']:6d}{m['n_pred']:5d}{int(m['tp']):4d}"
-                     f"{int(m['fp']):4d}{int(m['fn']):4d}{m['spurious']:5d} "
-                     f"{_f(m['precision'])} {_f(m['recall'])} {_f(m['f1'])}  "
-                     f"{_err(m['onset_err_s'])}")
+        merged = [(name, mm["segment"]) for name, mm in r["merged"].items()]
+        for name, m in [*sm["per_label"].items(), ("macro (4 labels)", sm["macro"]),
+                        ("micro (pooled)", sm["micro"]), *merged]:
+            counted = "n_true" in m          # macro / micro rows have no counts
+            counts = (f"{m['n_true']:6d}{m['n_pred']:6d}{int(m['tp']):5d}{int(m['fp']):5d}"
+                      f"{int(m['fn']):5d}{m['spurious']:6d}") if counted else " " * 33
+            onset = f"  {_err(m['onset_err_s'])}" if counted else ""
+            L.append(f"{'  ' + name:<{W}}{counts} {_f(m['precision'])} "
+                     f"{_f(m['recall'])} {_f(m['f1'])}{onset}")
         if show_confusion:
             L.append("")
             L.append("Confusion (seconds; rows = truth, columns = reported)")
@@ -294,7 +288,7 @@ def format_report(res: dict, show_confusion: bool = True) -> str:
     L.append("")
     L.append("--- RECOGNITION LATENCY (strict timeline): seconds from the start of a true "
              "segment to the first correct report")
-    L.append("  label                 true  missed   median   [IQR]          mean")
+    L.append("  label                 true  missed   median   [IQR]            mean")
     for name, m in res["latency"].items():
         st = m["latency_s"]
         iqr = f"[{st['p25']:.2f},{st['p75']:.2f}]" if st else ""
