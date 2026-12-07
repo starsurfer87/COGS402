@@ -248,6 +248,14 @@ later or missed).
 (`level_weight_db` stays 0). The "Results at the default settings" table above and the first four grid rows
 were measured with the earlier defaults (3 frames, 8 dB) and have not been re-run.
 
+**Later change:** `on_db` is now 10 (`onset_confirm_frames` stays 8). On the three primary recordings, with
+`off_db=4`:
+
+| on_db | seg F1 strict | seg F1 corr | spurious | missed | lat in / ex | flips/100 |
+|---|---|---|---|---|---|---|
+| 10 (default) | 0.673 | 0.882 | 18 | 1 | 0.070 / 0.070 | 0.9 |
+| 12 | 0.596 | 0.856 | 16 | 4 | 0.085 / 0.080 | 0.9 |
+
 ## Loudness as a second cue (`level_weight_db`, off by default)
 
 Added after the first results, so the label does not rest on the spectrum alone. Once both labels have finished

@@ -52,7 +52,7 @@ class BandParams:
     warmup_s: float = 0.2               # no events while the floor is set (median of this much signal)
     digital_silence_db: float = -85     # frames quieter than this are treated as digital zero
     floor_rise_db_per_s: float = 0.5    # how fast the floor may creep up
-    on_db: float = 12.0                 # envelope this far above the floor = sound
+    on_db: float = 10.0                 # envelope this far above the floor = sound
     off_db: float = 4.0                 # ... and below this = silence
     onset_confirm_frames: int = 8       # frames above `on` before a phase starts
     offset_confirm_frames: int = 5      # frames below `off` before it ends
