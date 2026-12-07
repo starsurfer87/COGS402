@@ -9,6 +9,11 @@ Usage (from the breath/ folder):
         --detector energy --detector doheny --exclude-start 10
     python evaluation/evaluate.py --audio rec.wav --labels rec.labels.txt \
         --param hold_min_s=1.0          # try a different hold threshold
+    python evaluation/evaluate.py --audio rec.wav --labels rec.labels.txt \
+        --param-file detectors/band_mouth_breathing_defaults.json
+
+A --param-file is applied only to detectors that have every parameter in it;
+--param values override it.
 
 Run logs are written to data/logs/ (git-ignored) so they can be re-scored
 later with score.py, for example with a different --exclude-start.
@@ -34,7 +39,7 @@ from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors import accepts                                             # noqa: E402
+from detectors import accepts, load_param_file                            # noqa: E402
 from evaluation.plot import (DEFAULT_PLOT_DIR, DEFAULT_WINDOW,            # noqa: E402
                              load_plot_audio, plot_run)
 from evaluation.replay import parse_commands, parse_overrides, replay_file  # noqa: E402
@@ -49,12 +54,14 @@ DEFAULT_RESULTS_DIR = os.path.join(os.path.dirname(HERE), "data", "results")
 def write_results(path: str, args, detectors: list, overrides: dict, body: str):
     """Save a printed report with a header saying what produced it.
 
-    `overrides` maps each detector name to the --param values it accepted."""
+    `overrides` maps each detector name to the parameter values it was given."""
     header = [f"recording:     {args.audio}",
               f"labels:        {args.labels}"]
     for name in detectors:
         params = ", ".join(f"{k}={v}" for k, v in overrides[name].items())
         header.append(f"detector:      {name} (parameters: {params or 'defaults'})")
+        if name in args.takes_file:
+            header.append(f"param file:    {args.param_file}")
     if args.cmd:
         header.append(f"commands:      {', '.join(args.cmd)}")
     header.append(f"exclude start: {args.exclude_start:g} s")
@@ -73,6 +80,8 @@ def main():
                     help="detector to run (repeatable; default: band)")
     ap.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
                     help="override a parameter for every detector that has it")
+    ap.add_argument("--param-file", metavar="FILE",
+                    help="load parameters from a JSON file (--param overrides it)")
     ap.add_argument("--cmd", action="append", default=[], metavar="TIME:CMD")
     ap.add_argument("--exclude-start", type=float, default=10.0, metavar="SECONDS")
     ap.add_argument("--log-dir", default=DEFAULT_LOG_DIR)
@@ -93,6 +102,14 @@ def main():
     detectors = args.detector or ["band"]
     overrides = parse_overrides(args.param)
     commands = parse_commands(args.cmd)
+    try:
+        from_file = load_param_file(args.param_file) if args.param_file else {}
+    except ValueError as e:
+        ap.error(str(e))
+    takes_file = {n for n in detectors if all(accepts(n, k) for k in from_file)}
+    args.takes_file = takes_file if from_file else set()
+    if from_file and not takes_file:
+        ap.error(f"no detector here has every parameter in {args.param_file}")
 
     os.makedirs(args.log_dir, exist_ok=True)
     os.makedirs(args.results_dir, exist_ok=True)
@@ -102,8 +119,14 @@ def main():
     plot_audio = None
     used = {}                                  # detector -> overrides it accepted
     for name in detectors:
-        mine = used[name] = {k: v for k, v in overrides.items() if accepts(name, k)}
+        mine = {k: v for k, v in overrides.items() if accepts(name, k)}
         skipped = sorted(set(overrides) - set(mine))
+        if name in takes_file:
+            mine = {**from_file, **mine}
+        elif from_file:
+            print(f"[evaluate] {name}: not using {args.param_file} (it has parameters "
+                  f"{name} does not)", file=sys.stderr)
+        used[name] = mine
         if skipped:
             print(f"[evaluate] {name}: ignoring parameters it does not have: "
                   f"{', '.join(skipped)}", file=sys.stderr)

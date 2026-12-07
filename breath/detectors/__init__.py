@@ -8,6 +8,7 @@ in DETECTORS below.
 from __future__ import annotations
 
 import dataclasses
+import json
 
 
 def _energy(overrides: dict):
@@ -59,6 +60,19 @@ def parse_overrides(items) -> dict:
         k, v = item.split("=", 1)
         out[k.strip()] = v.strip()
     return out
+
+
+def load_param_file(path: str) -> dict:
+    """A JSON object of {"key": value} -> overrides (values are cast by `_apply`)."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            params = json.load(f)
+    except (OSError, ValueError) as e:
+        raise ValueError(f"cannot read parameter file {path!r}: {e}") from e
+    if not (isinstance(params, dict)
+            and all(isinstance(v, (bool, int, float, str)) for v in params.values())):
+        raise ValueError(f"parameter file {path!r} must be a JSON object of key: value pairs")
+    return params
 
 
 def make_detector(name: str, overrides: dict | None = None):

@@ -8,6 +8,7 @@ Tests for detectors/band.py on synthetic audio with known timings.
     python -m unittest discover -s breath/tests -v
 """
 
+import dataclasses
 import os
 import sys
 import unittest
@@ -19,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from core.model import Assertion                          # noqa: E402
-from detectors import make_detector                       # noqa: E402
+from detectors import load_param_file, make_detector      # noqa: E402
 from evaluation.replay import replay                      # noqa: E402
 
 SR = 16000
@@ -212,6 +213,18 @@ class TestPlumbing(unittest.TestCase):
     def test_every_parameter_can_be_overridden_from_the_command_line_form(self):
         det = make_detector("band", {"on_db": "10", "spectral_label": "false", "onset_confirm_frames": "2"})
         self.assertEqual((det.p.on_db, det.p.spectral_label, det.p.onset_confirm_frames), (10.0, False, 2))
+
+    def test_saved_parameter_file_loads_and_covers_every_field(self):
+        path = os.path.join(os.path.dirname(__file__), "..", "detectors",
+                            "band_mouth_breathing_defaults.json")
+        saved = load_param_file(path)
+        det = make_detector("band", saved)
+        self.assertEqual(dataclasses.asdict(det.p), saved)
+        self.assertEqual(set(saved), {f.name for f in dataclasses.fields(det.p)})
+
+    def test_float_parameters_keep_their_decimals(self):
+        det = make_detector("band", {"attack_ms": "22.5", "low_lo": 90.5})
+        self.assertEqual((det.p.attack_ms, det.p.low_lo), (22.5, 90.5))
 
 
 if __name__ == "__main__":

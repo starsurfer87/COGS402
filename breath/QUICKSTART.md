@@ -13,7 +13,9 @@ python -m http.server 3000                    # terminal 2
 
 - `<DETECTOR>`: `band` (default), `energy`, `threshold`
 - `<VISUALIZER>`: `wave.html`, `mandala.html`, `breathcurve.html`
-- Optional: `--param KEY=VALUE` (repeatable) to override a detector setting,
+- Optional: `--param-file FILE` to load detector settings from a JSON file, e.g.
+  `--param-file detectors/band_mouth_breathing_defaults.json`,
+  `--param KEY=VALUE` (repeatable) to override a detector setting (wins over the file),
   `--wav FILE` to use a recording instead of the mic, `--osc` to also send OSC.
 - Pacer (off by default): `--pacer <SEQUENCE>` to start one, **P** to toggle.
   `band` follows a running pacer unless `--no-pacer-prior`. `<SEQUENCE>`: `a52`, `box`
@@ -54,4 +56,6 @@ python evaluation/evaluate.py --audio <AUDIO> --labels <LABELS> --detector <DETE
 - `<AUDIO>`: recording, e.g. `data/recordings/set1_fm.wav`
 - `<LABELS>`: its label file, e.g. `data/recordings/set1_fm.labels.txt`
 - `<DETECTOR>`: `band` (default if omitted), `energy`, `threshold`; repeat `--detector` to compare several
+- Optional: `--param-file FILE` scores a saved set of parameters (also works with
+  `evaluation/sweep.py`).
 - Plots are saved to `data/plots/` by default, text reports to `data/results/` and run logs to `data/logs/`.

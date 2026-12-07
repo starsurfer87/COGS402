@@ -32,7 +32,7 @@ import numpy as np
 import sounddevice as sd
 
 from derive import Derive
-from detectors import DETECTORS, make_detector, parse_overrides
+from detectors import DETECTORS, load_param_file, make_detector, parse_overrides
 from detectors.energy import EnergyParams       # for --calibrate (energy-specific)
 from pacer.control import PacerController, parse_cmd
 from pacer.sequences import SequenceError
@@ -119,6 +119,9 @@ def main() -> None:
         help="Which breath detector to use (default: band)")
     parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
         help="Override a detector parameter, e.g. --param hold_min_s=1.0 (repeatable)")
+    parser.add_argument("--param-file", metavar="FILE",
+        help="Load detector parameters from a JSON file, e.g. "
+             "detectors/band_mouth_breathing_defaults.json (--param overrides it)")
     parser.add_argument("--pacer", metavar="ID",
         help="Start with this pacer sequence running (P toggles it; see --pacer-list)")
     parser.add_argument("--pacer-file", metavar="FILE",
@@ -159,7 +162,9 @@ def main() -> None:
 
     # ── Detector → derive → sinks ─────────────────────────────────────────────
     try:
-        det = make_detector(args.detector, parse_overrides(args.param))
+        params = load_param_file(args.param_file) if args.param_file else {}
+        params.update(parse_overrides(args.param))
+        det = make_detector(args.detector, params)
     except ValueError as e:
         parser.error(str(e))
     # Event timestamps: seconds from the start of the file, or Unix time live.
@@ -208,6 +213,8 @@ def main() -> None:
           file=sys.stderr)
     for line in getattr(det, "describe", lambda: [])():
         print(f"[breath] {line}", file=sys.stderr)
+    if args.param_file:
+        print(f"[breath] Parameters ← {args.param_file}", file=sys.stderr)
     print(f"[breath] Events → stdout (JSON)  +  {CSV_PATH}", file=sys.stderr)
     if args.ws:
         print(f"[breath] WebSocket → ws://localhost:{WS_PORT}  (open mandala.html)", file=sys.stderr)

@@ -8,10 +8,13 @@ Usage (from the breath/ folder):
     python evaluation/sweep.py --detector band \
         --grid onset_confirm_frames=1,2,3,5 --grid on_db=6,8,10
     python evaluation/sweep.py --detector band --param spectral_label=false
+    python evaluation/sweep.py --param-file detectors/band_mouth_breathing_defaults.json \
+        --grid on_db=8,10,12
     python evaluation/sweep.py --grid on_db=6,8 --per-recording --json sweep.json
 
 Every combination of the --grid values is one *setting* (the cartesian
-product); --param values apply to every setting. Recordings default to every
+product); --param-file and --param values apply to every setting (--param
+overrides the file, --grid overrides both). Recordings default to every
 data/recordings/*.wav that has a .labels.txt next to it. The headline numbers
 pool the --primary recordings (default set1_fm, set1_mm, set1_sm); every other
 recording gets its own table. Each setting is replayed and scored exactly as
@@ -49,7 +52,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors import parse_overrides                                      # noqa: E402
+from detectors import load_param_file, make_detector, parse_overrides      # noqa: E402
 from evaluation.replay import replay_file                                  # noqa: E402
 from evaluation.runlog import read_log                                     # noqa: E402
 from evaluation.score import LABEL_CODES, runs, score_log                  # noqa: E402
@@ -249,6 +252,8 @@ def main():
                     help="parameter values to sweep (repeatable; all combinations are run)")
     ap.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
                     help="fixed override for every setting (repeatable)")
+    ap.add_argument("--param-file", metavar="FILE",
+                    help="load parameters for every setting from a JSON file")
     ap.add_argument("--recordings-dir", default=DEFAULT_RECORDINGS)
     ap.add_argument("--primary", default=DEFAULT_PRIMARY,
                     help=f"comma-separated recordings pooled for the headline table (default {DEFAULT_PRIMARY})")
@@ -264,9 +269,22 @@ def main():
     args = ap.parse_args()
 
     grid = parse_grid(args.grid)
-    base = parse_overrides(args.param)
+    cli = parse_overrides(args.param)
+    try:
+        base = load_param_file(args.param_file) if args.param_file else {}
+        base.update(cli)
+        make_detector(args.detector, base)      # fail now, not in a worker process
+    except ValueError as e:
+        ap.error(str(e))
     settings = expand(grid, base)
     grid_keys = [k for k, _ in grid]
+    # without a grid, name the one setting after --param only: a file can hold dozens of values
+    if grid:
+        names = [setting_label(ov, grid_keys) for ov in settings]
+    elif args.param_file and not cli:
+        names = ["(param file)"]
+    else:
+        names = [setting_label(cli, [])]
     recs = find_recordings(args.recordings_dir)
     if not recs:
         raise SystemExit(f"no recordings with .labels.txt in {args.recordings_dir}")
@@ -277,8 +295,7 @@ def main():
 
     os.makedirs(args.log_dir, exist_ok=True)
     tasks = []
-    for ov in settings:
-        label = setting_label(ov, grid_keys)
+    for ov, label in zip(settings, names):
         for name, wav, labels in recs:
             tasks.append({"rec": name, "audio": wav, "labels": labels, "detector": args.detector,
                           "overrides": ov, "setting": label, "exclude_start": args.exclude_start,
@@ -292,7 +309,6 @@ def main():
     else:
         results = [run_task(t) for t in tasks]
 
-    labels_in_order = [setting_label(ov, grid_keys) for ov in settings]
     by = {(r["rec"], r["setting"]): r for r in results}
 
     groups = [(f"PRIMARY pooled: {', '.join(primary)}", [by_rec for by_rec in primary])]
@@ -302,9 +318,12 @@ def main():
         elif args.per_recording:
             groups.append((f"{name} (primary)", [name]))
 
-    report = {"detector": args.detector, "exclude_start_s": args.exclude_start, "groups": {}}
+    report = {"detector": args.detector, "exclude_start_s": args.exclude_start,
+              "param_file": args.param_file, "groups": {}}
+    if args.param_file:
+        print(f"\nparameter file: {args.param_file}")
     for title, members in groups:
-        items = [(lbl, pool([by[(m, lbl)] for m in members])) for lbl in labels_in_order]
+        items = [(lbl, pool([by[(m, lbl)] for m in members])) for lbl in names]
         print()
         print(format_table(title, items))
         report["groups"][title] = {lbl: s for lbl, s in items}

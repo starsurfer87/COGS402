@@ -41,16 +41,16 @@ class BandParams:
     chunk_size: int = 256               # samples per call (~16 ms)
     frame_ms: float = 10.0              # analysis frame
     # bands (Hz)
-    low_lo: float = 80
-    low_hi: float = 800
-    high_lo: float = 800
-    high_hi: float = 4000
+    low_lo: float = 80.0
+    low_hi: float = 800.0
+    high_lo: float = 800.0
+    high_hi: float = 4000.0
     # envelope (on the dB value of the summed band energy)
-    attack_ms: float = 20               # rises fast ...
-    release_ms: float = 60              # ... falls slower (offsets, frames)
+    attack_ms: float = 20.0             # rises fast ...
+    release_ms: float = 60.0            # ... falls slower (offsets, frames)
     # noise floor and breath/pause hysteresis
     warmup_s: float = 0.2               # no events while the floor is set (median of this much signal)
-    digital_silence_db: float = -85     # frames quieter than this are treated as digital zero
+    digital_silence_db: float = -85.0   # frames quieter than this are treated as digital zero
     floor_rise_db_per_s: float = 0.5    # how fast the floor may creep up
     on_db: float = 10.0                 # envelope this far above the floor = sound
     off_db: float = 4.0                 # ... and below this = silence
@@ -89,7 +89,7 @@ class BandParams:
     switch_frames: int = 4              # consecutive loud frames that must look like the other phase
     switch_margin_db: float = 6.0       # ... by this much beyond the ratio boundary
     # diagnostics
-    level_hz: float = 20
+    level_hz: float = 20.0
     level_peak_alpha: float = 0.3
     meter_scale: float = 0.005
 
