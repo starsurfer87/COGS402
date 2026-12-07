@@ -16,6 +16,12 @@ later with score.py, for example with a different --exclude-start.
 A plot of detected vs true labels over the audio (and the detector's envelope,
 if it emits frames) is saved for each detector to data/plots/ (see plot.py);
 pass --no-plot to skip it.
+
+The printed report for each detector is also saved to
+data/results/<recording>.<detector>.txt, headed by the recording, labels,
+detector and run settings. With more than one detector, the comparison table
+goes to <recording>.<detector>+<detector>.comparison.txt. A rerun with the same
+names overwrites the file.
 """
 
 from __future__ import annotations
@@ -24,6 +30,7 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -36,6 +43,25 @@ from evaluation.score import (_jsonable, format_comparison,                # noq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_LOG_DIR = os.path.join(os.path.dirname(HERE), "data", "logs")
+DEFAULT_RESULTS_DIR = os.path.join(os.path.dirname(HERE), "data", "results")
+
+
+def write_results(path: str, args, detectors: list, overrides: dict, body: str):
+    """Save a printed report with a header saying what produced it.
+
+    `overrides` maps each detector name to the --param values it accepted."""
+    header = [f"recording:     {args.audio}",
+              f"labels:        {args.labels}"]
+    for name in detectors:
+        params = ", ".join(f"{k}={v}" for k, v in overrides[name].items())
+        header.append(f"detector:      {name} (parameters: {params or 'defaults'})")
+    if args.cmd:
+        header.append(f"commands:      {', '.join(args.cmd)}")
+    header.append(f"exclude start: {args.exclude_start:g} s")
+    header.append(f"run at:        {datetime.now():%Y-%m-%d %H:%M:%S}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(header) + "\n\n" + body + "\n")
+    print(f"[evaluate] wrote {path}", file=sys.stderr)
 
 
 def main():
@@ -51,6 +77,8 @@ def main():
     ap.add_argument("--exclude-start", type=float, default=10.0, metavar="SECONDS")
     ap.add_argument("--log-dir", default=DEFAULT_LOG_DIR)
     ap.add_argument("--json", help="write all scores to this JSON file")
+    ap.add_argument("--results-dir", default=DEFAULT_RESULTS_DIR,
+                    help="where to save the text reports (default data/results/)")
     ap.add_argument("--no-confusion", action="store_true")
     ap.add_argument("--no-plot", action="store_true",
                     help="do not save the detected-vs-true plots")
@@ -67,12 +95,14 @@ def main():
     commands = parse_commands(args.cmd)
 
     os.makedirs(args.log_dir, exist_ok=True)
+    os.makedirs(args.results_dir, exist_ok=True)
 
     base = os.path.splitext(os.path.basename(args.audio))[0]
     results = []
     plot_audio = None
+    used = {}                                  # detector -> overrides it accepted
     for name in detectors:
-        mine = {k: v for k, v in overrides.items() if accepts(name, k)}
+        mine = used[name] = {k: v for k, v in overrides.items() if accepts(name, k)}
         skipped = sorted(set(overrides) - set(mine))
         if skipped:
             print(f"[evaluate] {name}: ignoring parameters it does not have: "
@@ -89,10 +119,16 @@ def main():
                               args.plot_window, audio=plot_audio, gain=args.plot_gain):
                 print(f"[evaluate] wrote {p}", file=sys.stderr)
 
-    for r in results:
-        print(format_report(r, show_confusion=not args.no_confusion))
+    for name, r in zip(detectors, results):
+        report = format_report(r, show_confusion=not args.no_confusion)
+        print(report)
+        write_results(os.path.join(args.results_dir, f"{base}.{name}.txt"),
+                      args, [name], used, report)
     if len(results) > 1:
-        print(format_comparison(results))
+        comparison = format_comparison(results)
+        print(comparison)
+        out = os.path.join(args.results_dir, f"{base}.{'+'.join(detectors)}.comparison.txt")
+        write_results(out, args, detectors, used, comparison)
     if args.json:
         with open(args.json, "w") as f:
             json.dump(_jsonable(results), f, indent=1)

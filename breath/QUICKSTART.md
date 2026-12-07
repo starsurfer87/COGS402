@@ -54,4 +54,4 @@ python evaluation/evaluate.py --audio <AUDIO> --labels <LABELS> --detector <DETE
 - `<AUDIO>`: recording, e.g. `data/recordings/set1_fm.wav`
 - `<LABELS>`: its label file, e.g. `data/recordings/set1_fm.labels.txt`
 - `<DETECTOR>`: `energy` (default if omitted), `band`, `threshold`; repeat `--detector` to compare several
-- Plots are saved to `data/plots/` by default and run logs to `data/logs/`.
+- Plots are saved to `data/plots/` by default, text reports to `data/results/` and run logs to `data/logs/`.

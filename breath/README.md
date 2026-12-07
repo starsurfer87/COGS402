@@ -632,7 +632,9 @@ counts against it) and *corrected* (its final belief after all revisions).
 Hold recognition latency is reported separately. `--exclude-start SECONDS`
 (default 10) drops the start of every recording for every detector. Run logs
 are saved in `data/logs/` (git-ignored) and can be rescored with
-`evaluation/score.py`.
+`evaluation/score.py`. `evaluate.py` also saves each printed report to
+`data/results/<recording>.<detector>.txt` (plus a `.comparison.txt` file when
+comparing detectors); `--results-dir` changes the folder.
 
 ### Sweeping parameters (latency vs. false starts)
 
