@@ -27,9 +27,10 @@ def row(rec, tp, fp, fn, spurious, lat_in, lat_ex, starts=10, flips=1, scored=60
     r.update(rec=rec, setting="s", detector="band", scored_s=scored, duration_s=scored,
              starts=starts, flips=flips)
     for tl in ("strict", "corrected"):
-        for label in ("inhale", "exhale"):
+        for label, missed in (("inhale", 1), ("exhale", 0)):
             r[tl]["segment"]["per_label"][label].update(
-                tp=tp, fp=fp, fn=fn, spurious=spurious, n_true=tp + fn, n_pred=tp + fp)
+                tp=tp, fp=fp, fn=fn, spurious=spurious, missed=missed,
+                n_true=tp + fn, n_pred=tp + fp)
         if holds:
             r[tl]["segment"]["per_label"]["hold_in"].update(holds)
     for label, values, missed in (("inhale", lat_in, 1), ("exhale", lat_ex, 0)):

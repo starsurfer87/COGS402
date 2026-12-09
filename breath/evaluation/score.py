@@ -169,6 +169,10 @@ def segment_metrics(Tm, Pm, dt, label_codes=LABEL_CODES) -> dict:
         m["spurious"] = sum(
             1 for ps_, pe_ in ps
             if not any(min(te, pe_) > max(ts_, ps_) for ts_, te in ts))
+        # True segments that overlap no predicted segment of this label at all
+        m["missed"] = sum(
+            1 for ts_, te in ts
+            if not any(min(te, pe_) > max(ts_, ps_) for ps_, pe_ in ps))
         # the raw values are kept so that recordings can be pooled
         m["onset_errs"] = [ps[j][0] - ts[i][0] for i, j in pairs]
         m["offset_errs"] = [ps[j][1] - ts[i][1] for i, j in pairs]
@@ -269,7 +273,7 @@ def _pool_frame(items: list) -> dict:
 
 def _pool_segment(items: list) -> dict:
     m = prf(*(sum(i[k] for i in items) for k in ("tp", "fp", "fn")))
-    for k in ("n_true", "n_pred", "spurious"):
+    for k in ("n_true", "n_pred", "spurious", "missed"):
         m[k] = sum(i[k] for i in items)
     for raw, stat in (("onset_errs", "onset_err_s"), ("offset_errs", "offset_err_s")):
         m[raw] = [x for i in items for x in i[raw]]
@@ -325,6 +329,9 @@ def summarize(res: dict) -> dict:
     def total(labels, key):
         return int(sum(res["latency"][l][key] for l in labels))
 
+    def missed(labels):                  # strict timeline, segment overlap (as spurious)
+        return count(labels, "missed")
+
     scored, starts = res["scored_s"], res["starts"]
     spurious = count(PHASES, "spurious")
     s = {
@@ -335,7 +342,7 @@ def summarize(res: dict) -> dict:
         "spur_strict": spurious,
         "spur_per_min": spurious / (scored / 60.0) if scored > 0 else NAN,
         "lat_inhale": median(("inhale",)), "lat_exhale": median(("exhale",)),
-        "missed": total(PHASES, "n_missed"),
+        "missed": missed(PHASES),
         "n_true_phases": total(PHASES, "n_true"),
         "flips_per_100": 100.0 * res["flips"] / starts if starts else NAN,
         "scored_s": scored,
@@ -345,7 +352,7 @@ def summarize(res: dict) -> dict:
         s["hold_f1"] = f1("strict", "segment", HOLDS)
         s["hold_f1_corr"] = f1("corrected", "segment", HOLDS)
         s["lat_hold"] = median(HOLDS)
-        s["hold_missed"] = total(HOLDS, "n_missed")
+        s["hold_missed"] = missed(HOLDS)
     return s
 
 
@@ -429,14 +436,14 @@ def format_report(res: dict, show_confusion: bool = True) -> str:
                      f"{_f(m['recall'])} {_f(m['f1'])} {_f(m['iou'])}")
         L.append("")
         title = f"Segment level (IoU >= {IOU_THRESHOLD:g})"
-        L.append(f"{title:<{W}}{'true':>6}{'pred':>6}{'TP':>5}{'FP':>5}{'FN':>5}{'spur':>6} "
+        L.append(f"{title:<{W}}{'true':>6}{'pred':>6}{'TP':>5}{'FP':>5}{'FN':>5}{'spur':>6}{'miss':>5} "
                  f"{'prec':>6} {'rec':>6} {'F1':>6}  onset err s (median [IQR])")
         sm = r["segment"]
         for name, m in [*sm["per_label"].items(), ("macro (4 labels)", sm["macro"]),
                         ("micro (pooled)", sm["micro"])]:
             counted = "n_true" in m          # macro / micro rows have no counts
             counts = (f"{m['n_true']:6d}{m['n_pred']:6d}{int(m['tp']):5d}{int(m['fp']):5d}"
-                      f"{int(m['fn']):5d}{m['spurious']:6d}") if counted else " " * 33
+                      f"{int(m['fn']):5d}{m['spurious']:6d}{m['missed']:5d}") if counted else " " * 38
             onset = f"  {_err(m['onset_err_s'])}" if counted else ""
             L.append(f"{'  ' + name:<{W}}{counts} {_f(m['precision'])} "
                      f"{_f(m['recall'])} {_f(m['f1'])}{onset}")
