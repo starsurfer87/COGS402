@@ -1,70 +1,76 @@
-recording:     .\data\recordings\set1_mm.wav
-labels:        .\data\recordings\set1_mm.labels.txt
-detector:      band (parameters: defaults)
-exclude start: 10 s
-run at:        2026-12-06 18:46:13
+recording:     data/recordings/set1_mm.wav
+labels:        data/recordings/set1_mm.labels.txt
+detector:      band (parameters: sample_rate=16000, chunk_size=256, frame_ms=10.0, low_lo=80.0, low_hi=800.0, high_lo=800.0, high_hi=4000.0, attack_ms=20.0, release_ms=60.0, warmup_s=0.2, digital_silence_db=-85.0, floor_rise_db_per_s=0.5, on_db=10.0, off_db=4.0, onset_confirm_frames=8, offset_confirm_frames=5, onset_lead_ms=0.0, offset_lead_ms=0.0, hold_min_s=0.5, bridge_gap_s=0.15, spectral_label=True, ratio_boundary_db=12.0, onset_bias_db=3.0, prior_bias_db=3.0, pacer_bias_db=3.0, label_frames=15, flip_margin_db=3.0, flip_until_end=True, level_weight_db=0.0, level_min_frames=5, level_min_gap_db=6.0, level_in_switch=True, direct_switch=True, switch_frames=4, switch_margin_db=6.0, level_hz=20.0, level_peak_alpha=0.3, meter_scale=0.005)
+param file:    detectors/band_mouth_breathing_defaults.json
+exclude start: 0.2 s
+run at:        2026-12-08 21:55:19
 
-=== band  |  log: set1_mm.band.jsonl  |  labels: set1_mm.labels.txt
-    scoring from t = 10 s; 54.1 s scored of 67.8 s
+=== band (sample_rate=16000, chunk_size=256, frame_ms=10.0, low_lo=80.0, low_hi=800.0, high_lo=800.0, high_hi=4000.0, attack_ms=20.0, release_ms=60.0, warmup_s=0.2, digital_silence_db=-85.0, floor_rise_db_per_s=0.5, on_db=10.0, off_db=4.0, onset_confirm_frames=8, offset_confirm_frames=5, onset_lead_ms=0.0, offset_lead_ms=0.0, hold_min_s=0.5, bridge_gap_s=0.15, spectral_label=True, ratio_boundary_db=12.0, onset_bias_db=3.0, prior_bias_db=3.0, pacer_bias_db=3.0, label_frames=15, flip_margin_db=3.0, flip_until_end=True, level_weight_db=0.0, level_min_frames=5, level_min_gap_db=6.0, level_in_switch=True, direct_switch=True, switch_frames=4, switch_margin_db=6.0, level_hz=20.0, level_peak_alpha=0.3, meter_scale=0.005)  |  log: set1_mm.band.jsonl  |  labels: set1_mm.labels.txt
+    scoring from t = 0.2 s; 63.5 s scored of 67.8 s
+
+### SUMMARY, inhale + exhale (holds in their own columns)  (84 true phases, 63 s scored)
+setting | segF1 str segF1 cor   frmF1 |   FP spur spur/min |  lat in  lat ex  miss | flip/100
+---------------------------------------------------------------------------------------------
+band    |     0.840     0.970   0.795 |   14    1     0.95 |   0.130   0.000     0 |      0.0
 
 --- STRICT REALTIME timeline (late recognition counts)
 Frame level                 support_s   prec    rec     F1    IoU
-  inhale                         18.1  0.663  0.679  0.671  0.505
-  exhale                         21.1  0.590  0.897  0.712  0.552
+  inhale                         21.7  0.739  0.764  0.751  0.602
+  exhale                         24.5  0.603  0.930  0.731  0.576
   hold_in                         0.0      -      -      -      -
   hold_out                        0.0      -      -      -      -
-  macro (4 labels)                     0.626  0.788  0.691  0.528
-  micro (pooled)                       0.617  0.796  0.695  0.532
-  breath (inhale|exhale)         39.2  0.736  0.950  0.830  0.709
+  macro (4 labels)                     0.671  0.847  0.741  0.589
+  micro (pooled)                       0.653  0.852  0.740  0.587
+  breath (inhale|exhale)         46.1  0.735  0.959  0.832  0.712
   hold (hold_in|hold_out)         0.0      -      -      -      -
 
-Segment level (IoU >= 0.5)    true  pred   TP   FP   FN  spur   prec    rec     F1  onset err s (median [IQR])
-  inhale                        36    33   21   12   15     0  0.636  0.583  0.609  +0.13 [+0.12,+0.14] n=21
-  exhale                        36    35   27    8    9     0  0.771  0.750  0.761  +0.04 [-0.09,+0.10] n=27
-  hold_in                        0     0    0    0    0     0      -      -      -  -
-  hold_out                       0     0    0    0    0     0      -      -      -  -
-  macro (4 labels)                                             0.704  0.667  0.685
-  micro (pooled)                                               0.706  0.667  0.686
+Segment level (IoU >= 0.5)    true  pred   TP   FP   FN  spur miss   prec    rec     F1  onset err s (median [IQR])
+  inhale                        42    42   35    7    7     0    0  0.833  0.833  0.833  +0.13 [+0.08,+0.14] n=35
+  exhale                        42    43   36    7    6     1    0  0.837  0.857  0.847  -0.09 [-0.13,+0.08] n=36
+  hold_in                        0     0    0    0    0     0    0      -      -      -  -
+  hold_out                       0     0    0    0    0     0    0      -      -      -  -
+  macro (4 labels)                                                  0.835  0.845  0.840
+  micro (pooled)                                                    0.835  0.845  0.840
 
 Confusion (seconds; rows = truth, columns = reported)
                   none    inhale    exhale   hold_in  hold_out
-  none             1.5       5.6       7.7       0.0       0.0
-  inhale           0.4      12.3       5.4       0.0       0.0
-  exhale           1.6       0.6      18.9       0.0       0.0
+  none             1.4       5.5      10.4       0.0       0.0
+  inhale           0.5      16.6       4.6       0.0       0.0
+  exhale           1.4       0.3      22.8       0.0       0.0
   hold_in          0.0       0.0       0.0       0.0       0.0
   hold_out         0.0       0.0       0.0       0.0       0.0
 
 --- CORRECTED timeline (final belief)
 Frame level                 support_s   prec    rec     F1    IoU
-  inhale                         18.1  0.749  0.762  0.755  0.607
-  exhale                         21.1  0.629  0.976  0.765  0.619
+  inhale                         21.7  0.820  0.851  0.835  0.717
+  exhale                         24.5  0.628  0.984  0.767  0.622
   hold_in                         0.0      -      -      -      -
   hold_out                        0.0      -      -      -      -
-  macro (4 labels)                     0.689  0.869  0.760  0.613
-  micro (pooled)                       0.672  0.877  0.761  0.614
-  breath (inhale|exhale)         39.2  0.752  0.982  0.852  0.742
+  macro (4 labels)                     0.724  0.918  0.801  0.670
+  micro (pooled)                       0.699  0.922  0.795  0.660
+  breath (inhale|exhale)         46.1  0.748  0.986  0.850  0.740
   hold (hold_in|hold_out)         0.0      -      -      -      -
 
-Segment level (IoU >= 0.5)    true  pred   TP   FP   FN  spur   prec    rec     F1  onset err s (median [IQR])
-  inhale                        36    33   33    0    3     0  1.000  0.917  0.957  +0.08 [+0.06,+0.10] n=33
-  exhale                        36    35   30    5    6     0  0.857  0.833  0.845  +0.00 [-0.13,+0.03] n=30
-  hold_in                        0     0    0    0    0     0      -      -      -  -
-  hold_out                       0     0    0    0    0     0      -      -      -  -
-  macro (4 labels)                                             0.929  0.875  0.901
-  micro (pooled)                                               0.926  0.875  0.900
+Segment level (IoU >= 0.5)    true  pred   TP   FP   FN  spur miss   prec    rec     F1  onset err s (median [IQR])
+  inhale                        42    42   42    0    0     0    0  1.000  1.000  1.000  +0.08 [+0.04,+0.10] n=42
+  exhale                        42    43   40    3    2     1    0  0.930  0.952  0.941  -0.09 [-0.18,+0.02] n=40
+  hold_in                        0     0    0    0    0     0    0      -      -      -  -
+  hold_out                       0     0    0    0    0     0    0      -      -      -  -
+  macro (4 labels)                                                  0.965  0.976  0.971
+  micro (pooled)                                                    0.965  0.976  0.970
 
 Confusion (seconds; rows = truth, columns = reported)
                   none    inhale    exhale   hold_in  hold_out
-  none             2.2       4.5       8.2       0.0       0.0
-  inhale           0.3      13.8       4.0       0.0       0.0
-  exhale           0.4       0.1      20.6       0.0       0.0
+  none             2.0       4.0      11.4       0.0       0.0
+  inhale           0.3      18.4       2.9       0.0       0.0
+  exhale           0.3       0.1      24.1       0.0       0.0
   hold_in          0.0       0.0       0.0       0.0       0.0
   hold_out         0.0       0.0       0.0       0.0       0.0
 
 --- RECOGNITION LATENCY (strict timeline): seconds from the start of a true segment to the first correct report
   label                 true  missed   median   [IQR]            mean
-  inhale                  36       3     0.13   [0.12,0.14]      0.13
-  exhale                  36       0     0.07   [0.00,0.11]      0.06
+  inhale                  42       0     0.13   [0.09,0.14]      0.12
+  exhale                  42       0     0.00   [0.00,0.10]      0.04
   hold_in                  0       0        -                       -
   hold_out                 0       0        -                       -
 
