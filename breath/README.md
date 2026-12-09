@@ -621,7 +621,7 @@ line: `start  end  label` (seconds), where label is `inhale`, `exhale`,
 ```bash
 # Replay a recording through one or more detectors and score them
 python evaluation/evaluate.py --audio rec.m4a --labels rec.labels.txt \
-    --detector energy --detector threshold --exclude-start 10
+    --detector energy --detector threshold
 
 # Try a different parameter value
 python evaluation/evaluate.py --audio rec.m4a --labels rec.labels.txt --param hold_min_s=1.0
@@ -631,8 +631,13 @@ Each detector is scored for `inhale`, `exhale`, `hold_in` and `hold_out`
 separately and combined, at frame level and segment level, on two timelines:
 *strict realtime* (what it was reporting at each moment, so late recognition
 counts against it) and *corrected* (its final belief after all revisions).
-Hold recognition latency is reported separately. `--exclude-start SECONDS`
-(default 10) drops the start of every recording for every detector. Run logs
+`--param` and `--param-file` apply to every detector and setting; naming a
+parameter that a detector does not have is an error. Hold recognition latency
+is reported separately. The start of each recording is
+left out for the detector's warm-up time (`band` 0.2 s, `energy` 2.5 s,
+`threshold` none), as are `ignore` regions in the labels. `--exclude-start
+SECONDS` sets one start time for every detector instead, for example to compare
+detectors over exactly the same audio. Run logs
 are saved in `data/logs/` (git-ignored) and can be rescored with
 `evaluation/score.py`. `evaluate.py` also saves each printed report to
 `data/results/<recording>.<detector>.txt` (plus a `.comparison.txt` file when
@@ -653,9 +658,11 @@ Columns are segment F1 (strict and corrected timelines), false starts (`FP`,
 `spur`, `spur/min`), recognition latency per phase (`lat in` / `lat ex`),
 label corrections per 100 phases (`flip/100`) and hold scores. The headline
 table pools `--primary` recordings (default `set1_fm,set1_mm,set1_sm`); every
-other recording gets its own table. `--exclude-start` defaults to 3 s here
-(evaluate.py uses 10 s, which is most of a short fast-breathing file).
-`--per-recording` also prints each primary recording, `--json FILE` saves
+other recording gets its own table. The excluded start is the same as in
+`evaluate.py`.
+Its tables and detailed reports are produced by the same code as `evaluate.py`'s,
+and it saves them to `data/results/sweep.<detector>[.<grid keys>].txt`.
+ also prints each primary recording, `--json FILE` saves
 everything. Run logs go to `data/logs/sweep/`.
 
 ### Making labels (labeling tool)

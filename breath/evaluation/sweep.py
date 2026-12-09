@@ -21,7 +21,14 @@ recording gets its own table. Each setting is replayed and scored exactly as
 evaluate.py does (same replay_file / score_log); run logs go to
 data/logs/sweep/ (git-ignored with the other logs).
 
-Columns (per label group, "phases" = inhale + exhale):
+The tables and the detailed reports come from score.py, as in evaluate.py.
+The tables are printed; the saved report (data/results/sweep.<detector>.txt,
+with the grid keys in the name if there is a grid) holds the tables and the full
+evaluate-style report of every setting on the pooled primary recordings, and
+with --per-recording of each recording too. A rerun with the same names
+overwrites it.
+
+Table columns ("phases" = inhale + exhale):
   seg F1 strict   segment-level F1 on the strict realtime timeline
   seg F1 corr     segment-level F1 on the corrected timeline
   frame F1        frame-level F1, corrected timeline
@@ -44,30 +51,22 @@ import concurrent.futures
 import glob
 import itertools
 import json
-import math
 import os
 import sys
 
-import numpy as np
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors import load_param_file, make_detector, parse_overrides      # noqa: E402
-from evaluation.replay import replay_file                                  # noqa: E402
-from evaluation.runlog import read_log                                     # noqa: E402
-from evaluation.score import LABEL_CODES, runs, score_log                  # noqa: E402
-from evaluation.timeline import (DT, n_frames, strict_timeline,           # noqa: E402
-                                 truth_arrays)
-from annotations import load_labels                                        # noqa: E402
+from detectors import parse_overrides                                      # noqa: E402
+from evaluation.replay import load_overrides, replay_file                  # noqa: E402
+from evaluation.score import (_jsonable, format_report, format_table,     # noqa: E402
+                              pool_results, score_log, summarize, write_report)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BREATH = os.path.dirname(HERE)
 DEFAULT_RECORDINGS = os.path.join(BREATH, "data", "recordings")
 DEFAULT_LOG_DIR = os.path.join(BREATH, "data", "logs", "sweep")
+DEFAULT_RESULTS_DIR = os.path.join(BREATH, "data", "results")
 DEFAULT_PRIMARY = "set1_fm,set1_mm,set1_sm"
-PHASES = ("inhale", "exhale")
-HOLDS = ("hold_in", "hold_out")
-NAN = float("nan")
 
 
 # ── grid ──────────────────────────────────────────────────────────────────────
@@ -108,129 +107,18 @@ def slug(text: str) -> str:
 
 # ── one (recording, setting) run ──────────────────────────────────────────────
 
-def raw_latencies(log_path, labels_path, exclude_start, dt=DT) -> dict:
-    """Per label: list of recognition latencies (s) and the number of true
-    segments never recognised, on the strict timeline. Same definition as
-    score.latency_metrics, but the raw values so they can be pooled."""
-    log = read_log(log_path)
-    n = n_frames(log["duration_s"], dt)
-    segs = load_labels(labels_path, log["duration_s"])
-    truth, ignore = truth_arrays(segs, n, dt)
-    strict = strict_timeline(log["assertions"], n, dt)
-    tau = (np.arange(n) + 0.5) * dt
-    valid = (tau >= exclude_start) & ~ignore
-    Tm = np.where(valid, truth, -1).astype(np.int8)
-    Sm = np.where(valid, strict, -1).astype(np.int8)
-    out = {}
-    for name, c in LABEL_CODES.items():
-        lat, missed, total = [], 0, 0
-        for _cc, s, e in runs(Tm, {c}):
-            total += 1
-            hit = np.nonzero(Sm[s:e] == c)[0]
-            if len(hit):
-                lat.append(float(hit[0]) * dt)
-            else:
-                missed += 1
-        out[name] = {"lat": lat, "missed": missed, "n_true": total}
-    return out
-
-
 def run_task(task: dict) -> dict:
-    """Replay one recording through one setting and return poolable numbers."""
+    """Replay one recording through one setting and score it, as evaluate.py does."""
     replay_file(task["audio"], task["detector"], task["overrides"], (), task["log"])
     res = score_log(task["log"], task["labels"], task["exclude_start"])
-    log = read_log(task["log"])
-    kinds = [a.get("kind") for a in log["assertions"]]
-    out = {"rec": task["rec"], "setting": task["setting"], "scored_s": res["scored_s"],
-           "starts": kinds.count("start"), "flips": kinds.count("flip"),
-           "latency": raw_latencies(task["log"], task["labels"], task["exclude_start"])}
-    for tl in ("strict", "corrected"):
-        seg = res[tl]["segment"]["per_label"]
-        frm = res[tl]["frame"]["per_label"]
-        out[tl] = {
-            "segment": {l: {k: seg[l][k] for k in ("tp", "fp", "fn", "spurious", "n_true", "n_pred")}
-                        for l in seg},
-            "frame": {l: {k: frm[l][k] for k in ("tp", "fp", "fn")} for l in frm}}
-    return out
+    res.update(rec=task["rec"], setting=task["setting"])
+    return res
 
 
-# ── pooling ───────────────────────────────────────────────────────────────────
-
-def _f1(tp, fp, fn) -> float:
-    return 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else NAN
-
-
-def _med(values) -> float:
-    return float(np.median(values)) if len(values) else NAN
-
-
-def pool(rows: list[dict]) -> dict:
-    """Combine the per-recording results of one setting into one summary."""
-    def seg(tl, labels, key):
-        return sum(r[tl]["segment"][l][key] for r in rows for l in labels)
-
-    def frm(tl, labels, key):
-        return sum(r[tl]["frame"][l][key] for r in rows for l in labels)
-
-    def lat(label):
-        return [x for r in rows for x in r["latency"][label]["lat"]]
-
-    scored = sum(r["scored_s"] for r in rows)
-    starts = sum(r["starts"] for r in rows)
-    n_hold = sum(r["latency"][l]["n_true"] for r in rows for l in HOLDS)
-    s = {
-        "seg_f1_strict": _f1(seg("strict", PHASES, "tp"), seg("strict", PHASES, "fp"), seg("strict", PHASES, "fn")),
-        "seg_f1_corr": _f1(seg("corrected", PHASES, "tp"), seg("corrected", PHASES, "fp"), seg("corrected", PHASES, "fn")),
-        "frame_f1_corr": _f1(frm("corrected", PHASES, "tp"), frm("corrected", PHASES, "fp"), frm("corrected", PHASES, "fn")),
-        "fp_strict": int(seg("strict", PHASES, "fp")),
-        "spur_strict": int(seg("strict", PHASES, "spurious")),
-        "spur_per_min": seg("strict", PHASES, "spurious") / (scored / 60.0) if scored > 0 else NAN,
-        "lat_inhale": _med(lat("inhale")), "lat_exhale": _med(lat("exhale")),
-        "missed": int(sum(r["latency"][l]["missed"] for r in rows for l in PHASES)),
-        "n_true_phases": int(sum(r["latency"][l]["n_true"] for r in rows for l in PHASES)),
-        "flips_per_100": 100.0 * sum(r["flips"] for r in rows) / starts if starts else NAN,
-        "scored_s": scored,
-        "has_holds": n_hold > 0,
-    }
-    if n_hold:
-        s["hold_f1"] = _f1(seg("strict", HOLDS, "tp"), seg("strict", HOLDS, "fp"), seg("strict", HOLDS, "fn"))
-        s["hold_f1_corr"] = _f1(seg("corrected", HOLDS, "tp"), seg("corrected", HOLDS, "fp"),
-                                seg("corrected", HOLDS, "fn"))
-        s["lat_hold"] = _med(lat("hold_in") + lat("hold_out"))
-        s["hold_missed"] = int(sum(r["latency"][l]["missed"] for r in rows for l in HOLDS))
-    return s
-
-
-# ── report ────────────────────────────────────────────────────────────────────
-
-def _n(x, nd=3, w=7):
-    return "-".rjust(w) if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:{w}.{nd}f}"
-
-
-def format_table(title: str, items: list[tuple[str, dict]]) -> str:
-    """items: [(setting label, pooled summary)]"""
-    width = max([len(lbl) for lbl, _ in items] + [7])
-    has_holds = any(s["has_holds"] for _, s in items)
-    head = (f"{'setting':<{width}} | {'segF1 str':>9} {'segF1 cor':>9} {'frmF1':>7} | {'FP':>4} {'spur':>4} "
-            f"{'spur/min':>8} | {'lat in':>7} {'lat ex':>7} {'miss':>5} | {'flip/100':>8}")
-    if has_holds:
-        head += f" | {'holdF1 s':>8} {'holdF1 c':>8} {'lat hold':>8} {'miss':>5}"
-    first = items[0][1]
-    lines = [f"### {title}  ({first['n_true_phases']} true phases, {first['scored_s']:.0f} s scored)",
-             head, "-" * len(head)]
-    for lbl, s in items:
-        line = (f"{lbl:<{width}} | {_n(s['seg_f1_strict'], w=9)} {_n(s['seg_f1_corr'], w=9)} "
-                f"{_n(s['frame_f1_corr'])} | {s['fp_strict']:4d} {s['spur_strict']:4d} "
-                f"{_n(s['spur_per_min'], 2, 8)} | {_n(s['lat_inhale'], 3)} {_n(s['lat_exhale'], 3)} "
-                f"{s['missed']:5d} | {_n(s['flips_per_100'], 1, 8)}")
-        if has_holds:
-            if s["has_holds"]:
-                line += (f" | {_n(s['hold_f1'], w=8)} {_n(s['hold_f1_corr'], w=8)} "
-                         f"{_n(s['lat_hold'], 3, 8)} {s['hold_missed']:5d}")
-            else:
-                line += f" | {'-':>8} {'-':>8} {'-':>8} {'-':>5}"
-        lines.append(line)
-    return "\n".join(lines)
+def pool(rows: list[dict], title: str = "pooled") -> dict:
+    """The per-recording results of one setting as one result (see score.py)."""
+    return pool_results(rows, rows[0].get("setting", rows[0]["detector"]),
+                        f"{title}: {len(rows)} recording(s)")
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -257,26 +145,28 @@ def main():
     ap.add_argument("--recordings-dir", default=DEFAULT_RECORDINGS)
     ap.add_argument("--primary", default=DEFAULT_PRIMARY,
                     help=f"comma-separated recordings pooled for the headline table (default {DEFAULT_PRIMARY})")
-    ap.add_argument("--exclude-start", type=float, default=3.0, metavar="SECONDS",
-                    help="skip the start of every recording (default 3; evaluate.py uses 10, "
-                         "which is most of the short fast-breathing files)")
+    ap.add_argument("--exclude-start", type=float, metavar="SECONDS",
+                    help="skip the start of every recording (default: the detector's "
+                         "warm-up time, as in evaluate.py)")
     ap.add_argument("--per-recording", action="store_true",
                     help="also print a table for each primary recording")
     ap.add_argument("--log-dir", default=DEFAULT_LOG_DIR)
     ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1),
                     help="recordings/settings replayed in parallel")
-    ap.add_argument("--json", help="write every pooled and per-recording result to this file")
+    ap.add_argument("--json", help="write every pooled and per-recording summary to this file")
+    ap.add_argument("--results-dir", default=DEFAULT_RESULTS_DIR,
+                    help="where to save the text report (default data/results/)")
+    ap.add_argument("--no-confusion", action="store_true")
     args = ap.parse_args()
 
     grid = parse_grid(args.grid)
     cli = parse_overrides(args.param)
     try:
-        base = load_param_file(args.param_file) if args.param_file else {}
-        base.update(cli)
-        make_detector(args.detector, base)      # fail now, not in a worker process
+        base = load_overrides(args.param_file, cli, [args.detector])[0]
+        # checked here so a bad grid key fails now, not in a worker process
+        settings = load_overrides(args.param_file, cli, [args.detector], expand(grid, {}))
     except ValueError as e:
         ap.error(str(e))
-    settings = expand(grid, base)
     grid_keys = [k for k, _ in grid]
     # without a grid, name the one setting after --param only: a file can hold dozens of values
     if grid:
@@ -293,6 +183,8 @@ def main():
     if missing:
         raise SystemExit(f"--primary names not found: {', '.join(missing)}")
 
+    start = ("detector warm-up" if args.exclude_start is None
+             else f"{args.exclude_start:g} s")
     os.makedirs(args.log_dir, exist_ok=True)
     tasks = []
     for ov, label in zip(settings, names):
@@ -301,7 +193,7 @@ def main():
                           "overrides": ov, "setting": label, "exclude_start": args.exclude_start,
                           "log": os.path.join(args.log_dir, f"{name}.{args.detector}.{slug(label)}.jsonl")})
     print(f"[sweep] {args.detector}: {len(settings)} setting(s) x {len(recs)} recording(s) = "
-          f"{len(tasks)} runs, exclude-start {args.exclude_start:g} s, {args.jobs} job(s)", file=sys.stderr)
+          f"{len(tasks)} runs, exclude-start {start}, {args.jobs} job(s)", file=sys.stderr)
 
     if args.jobs > 1:
         with concurrent.futures.ProcessPoolExecutor(max_workers=args.jobs) as ex:
@@ -320,16 +212,36 @@ def main():
 
     report = {"detector": args.detector, "exclude_start_s": args.exclude_start,
               "param_file": args.param_file, "groups": {}}
+    tables, details = [], []
     if args.param_file:
-        print(f"\nparameter file: {args.param_file}")
+        tables.append(f"parameter file: {args.param_file}")
     for title, members in groups:
-        items = [(lbl, pool([by[(m, lbl)] for m in members])) for lbl in names]
-        print()
-        print(format_table(title, items))
-        report["groups"][title] = {lbl: s for lbl, s in items}
+        pooled = [(lbl, pool([by[(m, lbl)] for m in members], title)) for lbl in names]
+        items = [(lbl, summarize(res)) for lbl, res in pooled]
+        tables.append(format_table(title, items))
+        report["groups"][title] = dict(items)
+        if args.per_recording or title.startswith("PRIMARY"):
+            details += [format_report(res, show_confusion=not args.no_confusion)
+                        for _, res in pooled]
+    print("\n" + "\n\n".join(tables))
+
+    os.makedirs(args.results_dir, exist_ok=True)
+    name = ".".join(["sweep", args.detector] + (["+".join(grid_keys)] if grid else []))
+    fixed = ", ".join(f"{k}={v}" for k, v in base.items())
+    starts = sorted({r["exclude_start_s"] for r in results})
+    header = [("recordings", ", ".join(r[0] for r in recs)),
+              ("pooled", ", ".join(primary)),
+              ("detector", f"{args.detector} (parameters: {fixed or 'defaults'})")]
+    if args.param_file:
+        header.append(("param file", args.param_file))
+    if grid:
+        header.append(("grid", "  ".join(f"{k}={','.join(v)}" for k, v in grid)))
+    header.append(("exclude start", ", ".join(f"{s:g} s" for s in starts)))
+    write_report(os.path.join(args.results_dir, name + ".txt"), header,
+                 "\n\n".join(tables + details), "sweep")
     if args.json:
         with open(args.json, "w") as f:
-            json.dump(report, f, indent=1)
+            json.dump(_jsonable(report), f, indent=1)
         print(f"\n[sweep] wrote {args.json}", file=sys.stderr)
 
 

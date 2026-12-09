@@ -190,7 +190,9 @@ Files: `detectors/band.py` (registered as `band`), `evaluation/sweep.py`, `tests
 - **Two prior strengths:** `onset_bias_db` (3) when the label is first chosen from about 30 ms of evidence, and
   `prior_bias_db` (3) when it is re-checked. A strong prior was worse on the primary recordings (flips per 100
   phases rose from 2.6 to 7.7 as it went from 6 to 25 dB), because unlabelled sounds break alternation.
-- **Sweep tool defaults:** `--exclude-start` is 3 s (evaluate.py uses 10 s, which is most of a 32 s file), and
+- **Later change:** `sweep.py` and `evaluate.py` now both exclude the detector's warm-up time by
+  default (`band` 0.2 s) plus `ignore` regions. The numbers in this file were measured before that.
+- **Sweep tool defaults (at the time):** `--exclude-start` was 3 s (evaluate.py uses 10 s, which is most of a 32 s file), and
   the table also reports hold F1 on the corrected timeline, since a hold can only be recognised after
   `hold_min_s` of silence, so the strict hold score is bounded by that.
 

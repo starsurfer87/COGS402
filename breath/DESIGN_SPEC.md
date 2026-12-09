@@ -272,9 +272,11 @@ event is about.**
 
 ## 7. Scoring
 
-Run on saved assertion logs, not live detectors. Scoring takes an
-`--exclude-start SECONDS` option (default 10), identical for every detector,
-and the value is printed in every report.
+Run on saved assertion logs, not live detectors. By default the start of the
+recording is excluded for the detector's warm-up time (`startup_mute_s` for
+`energy`, otherwise a `warmup_s` parameter, 0 if there is none). An
+`--exclude-start SECONDS` option sets one value for every detector instead.
+The value used is printed in every report.
 
 Scored for each label separately (`inhale`, `exhale`, `hold_in`, `hold_out`),
 then combined, on both the strict and corrected timelines. Regions inside

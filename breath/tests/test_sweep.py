@@ -10,30 +10,37 @@ import os
 import sys
 import unittest
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 
 from evaluation import sweep                              # noqa: E402
+from evaluation.replay import load_overrides              # noqa: E402
+from evaluation.score import format_report, score_arrays, summarize  # noqa: E402
 
 
 def row(rec, tp, fp, fn, spurious, lat_in, lat_ex, starts=10, flips=1, scored=60.0, holds=None):
-    labels = ("inhale", "exhale", "hold_in", "hold_out")
+    """A score_log result with the given counts in place of an empty recording's."""
+    empty = np.zeros(10, dtype=np.int8)
+    r = score_arrays(empty, empty.astype(bool), empty, empty)
+    r.update(rec=rec, setting="s", detector="band", scored_s=scored, duration_s=scored,
+             starts=starts, flips=flips)
+    for tl in ("strict", "corrected"):
+        for label in ("inhale", "exhale"):
+            r[tl]["segment"]["per_label"][label].update(
+                tp=tp, fp=fp, fn=fn, spurious=spurious, n_true=tp + fn, n_pred=tp + fp)
+        if holds:
+            r[tl]["segment"]["per_label"]["hold_in"].update(holds)
+    for label, values, missed in (("inhale", lat_in, 1), ("exhale", lat_ex, 0)):
+        r["latency"][label].update(values=values, n_missed=missed, n_true=tp + fn)
+    if holds:
+        r["latency"]["hold_in"]["n_true"] = holds["n_true"]
+    return r
 
-    def seg(t, f, n, sp):
-        return {"tp": t, "fp": f, "fn": n, "spurious": sp, "n_true": t + n, "n_pred": t + f}
 
-    z = {"tp": 0, "fp": 0, "fn": 0, "spurious": 0, "n_true": 0, "n_pred": 0}
-    per = {"inhale": seg(tp, fp, fn, spurious), "exhale": seg(tp, fp, fn, spurious),
-           "hold_in": dict(holds or z), "hold_out": z}
-    frame = {l: {"tp": per[l]["tp"], "fp": per[l]["fp"], "fn": per[l]["fn"]} for l in labels}
-    lat = {"inhale": {"lat": lat_in, "missed": 1, "n_true": tp + fn},
-           "exhale": {"lat": lat_ex, "missed": 0, "n_true": tp + fn},
-           "hold_in": {"lat": [], "missed": 0, "n_true": (holds or z)["n_true"]},
-           "hold_out": {"lat": [], "missed": 0, "n_true": 0}}
-    return {"rec": rec, "setting": "s", "scored_s": scored, "starts": starts, "flips": flips,
-            "latency": lat,
-            "strict": {"segment": per, "frame": frame},
-            "corrected": {"segment": per, "frame": frame}}
+def pooled(rows):
+    return summarize(sweep.pool(rows))
 
 
 class TestGrid(unittest.TestCase):
@@ -62,11 +69,24 @@ class TestGrid(unittest.TestCase):
         self.assertNotIn("(", sweep.slug("a=1 b=(x)"))
 
 
+class TestOverrides(unittest.TestCase):
+    def test_a_parameter_any_detector_lacks_is_an_error(self):
+        for detectors, params, grid in ((["band", "energy"], {"on_db": "10"}, ()),
+                                        (["band"], {"nope": "1"}, ()),
+                                        (["band"], {}, [{"nope": "1"}])):
+            with self.assertRaises(ValueError):
+                load_overrides(None, params, detectors, grid)
+
+    def test_grid_values_go_over_the_fixed_params(self):
+        got = load_overrides(None, {"on_db": "8"}, ["band"], [{"on_db": "9"}, {"off_db": "5"}])
+        self.assertEqual(got, [{"on_db": "9"}, {"on_db": "8", "off_db": "5"}])
+
+
 class TestPool(unittest.TestCase):
     def test_counts_are_pooled_not_averaged(self):
         a = row("a", tp=8, fp=2, fn=0, spurious=1, lat_in=[0.1, 0.2], lat_ex=[0.0])
         b = row("b", tp=2, fp=0, fn=0, spurious=0, lat_in=[0.3], lat_ex=[0.1])
-        s = sweep.pool([a, b])
+        s = pooled([a, b])
         # phases = inhale + exhale: tp 20, fp 4, fn 0
         self.assertAlmostEqual(s["seg_f1_strict"], 2 * 20 / (2 * 20 + 4 + 0))
         self.assertEqual(s["fp_strict"], 4)
@@ -76,32 +96,40 @@ class TestPool(unittest.TestCase):
     def test_latency_is_the_median_of_all_the_raw_values(self):
         a = row("a", 1, 0, 0, 0, lat_in=[0.1, 0.2], lat_ex=[0.0])
         b = row("b", 1, 0, 0, 0, lat_in=[0.9], lat_ex=[0.0])
-        self.assertAlmostEqual(sweep.pool([a, b])["lat_inhale"], 0.2)      # median of 0.1, 0.2, 0.9
+        self.assertAlmostEqual(pooled([a, b])["lat_inhale"], 0.2)      # median of 0.1, 0.2, 0.9
 
     def test_flips_are_per_100_phase_starts(self):
-        s = sweep.pool([row("a", 1, 0, 0, 0, [0.1], [0.1], starts=20, flips=1),
+        s = pooled([row("a", 1, 0, 0, 0, [0.1], [0.1], starts=20, flips=1),
                         row("b", 1, 0, 0, 0, [0.1], [0.1], starts=30, flips=2)])
         self.assertAlmostEqual(s["flips_per_100"], 100 * 3 / 50)
 
     def test_hold_scores_only_appear_when_the_recordings_have_holds(self):
-        none = sweep.pool([row("a", 1, 0, 0, 0, [0.1], [0.1])])
+        none = pooled([row("a", 1, 0, 0, 0, [0.1], [0.1])])
         self.assertFalse(none["has_holds"])
         self.assertNotIn("hold_f1", none)
         holds = {"tp": 3, "fp": 1, "fn": 1, "spurious": 0, "n_true": 4, "n_pred": 4}
-        some = sweep.pool([row("a", 1, 0, 0, 0, [0.1], [0.1], holds=holds)])
+        some = pooled([row("a", 1, 0, 0, 0, [0.1], [0.1], holds=holds)])
         self.assertTrue(some["has_holds"])
         self.assertAlmostEqual(some["hold_f1"], 2 * 3 / (2 * 3 + 1 + 1))
 
     def test_undefined_scores_are_nan_not_an_error(self):
-        s = sweep.pool([row("a", 0, 0, 0, 0, [], [])])
+        s = pooled([row("a", 0, 0, 0, 0, [], [])])
         self.assertTrue(math.isnan(s["seg_f1_strict"]))
         self.assertTrue(math.isnan(s["lat_inhale"]))
 
     def test_table_formats_without_error(self):
-        s = sweep.pool([row("a", 8, 2, 0, 1, [0.1], [0.0])])
+        s = pooled([row("a", 8, 2, 0, 1, [0.1], [0.0])])
         text = sweep.format_table("x", [("(defaults)", s), ("a=1", s)])
         self.assertIn("(defaults)", text)
         self.assertIn("segF1 str", text)
+
+    def test_pooling_one_recording_changes_no_score(self):
+        # truth and detection disagree a little, so every statistic has values
+        truth = np.array([0] * 100 + [1] * 100 + [3] * 100 + [2] * 100, dtype=np.int8)
+        seen = np.roll(truth, 7)
+        one = score_arrays(truth, np.zeros(400, dtype=bool), seen, seen)
+        one.update(detector="band", name="s", source="x", duration_s=4.0, starts=2, flips=1)
+        self.assertEqual(format_report(sweep.pool_results([one], "s", "x")), format_report(one))
 
 
 if __name__ == "__main__":

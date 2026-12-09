@@ -10,10 +10,18 @@ Each is scored per label (inhale, exhale, hold_in, hold_out) and combined
 (macro = mean of the four labels, micro = pooled counts), at frame level and
 segment level. Recognition latency is measured on the strict timeline.
 
+evaluate.py and sweep.py share this module: score_log scores one run,
+pool_results combines several recordings, summarize / format_table give the
+inhale + exhale headline numbers and format_report the full report.
+
 Usage (from the breath/ folder):
     python evaluation/score.py --log run.energy.jsonl --labels rec.labels.txt
     python evaluation/score.py --log a.jsonl --log b.jsonl --labels rec.labels.txt \
         --exclude-start 10 --json scores.json
+
+By default the start of the recording is left out for as long as the detector
+needs to warm up (see warmup_seconds); `ignore` regions in the labels are always
+left out as well. --exclude-start replaces the warm-up time.
 """
 
 from __future__ import annotations
@@ -23,6 +31,7 @@ import json
 import math
 import os
 import sys
+from datetime import datetime
 
 import numpy as np
 
@@ -36,6 +45,17 @@ from evaluation.timeline import (CODES, DT, NAMES, corrected_timeline,      # no
 NAN = float("nan")
 LABEL_CODES = {name: CODES[name] for name in LABELS}
 IOU_THRESHOLD = 0.5
+PHASES = ("inhale", "exhale")
+HOLDS = ("hold_in", "hold_out")
+# the parameter that holds each detector's warm-up time, if it is not "warmup_s"
+WARMUP_PARAM = {"energy": "startup_mute_s"}
+
+
+def warmup_seconds(meta: dict) -> float:
+    """The warm-up time of the detector that wrote a run log, from its header
+    (so a --param override of it counts). 0 for a detector with no warm-up."""
+    key = WARMUP_PARAM.get(meta.get("detector"), "warmup_s")
+    return float((meta.get("params") or {}).get(key, 0.0))
 
 
 # ── basic scores ──────────────────────────────────────────────────────────────
@@ -149,8 +169,11 @@ def segment_metrics(Tm, Pm, dt, label_codes=LABEL_CODES) -> dict:
         m["spurious"] = sum(
             1 for ps_, pe_ in ps
             if not any(min(te, pe_) > max(ts_, ps_) for ts_, te in ts))
-        m["onset_err_s"] = _stats([ps[j][0] - ts[i][0] for i, j in pairs])
-        m["offset_err_s"] = _stats([ps[j][1] - ts[i][1] for i, j in pairs])
+        # the raw values are kept so that recordings can be pooled
+        m["onset_errs"] = [ps[j][0] - ts[i][0] for i, j in pairs]
+        m["offset_errs"] = [ps[j][1] - ts[i][1] for i, j in pairs]
+        m["onset_err_s"] = _stats(m["onset_errs"])
+        m["offset_err_s"] = _stats(m["offset_errs"])
         per[name] = m
     macro, micro = combine(per)
     return {"per_label": per, "macro": macro, "micro": micro}
@@ -170,7 +193,8 @@ def latency_metrics(Tm, Sm, dt, label_codes=LABEL_CODES) -> dict:
                 lat.append(float(hit[0]) * dt)
             else:
                 missed += 1
-        out[name] = {"n_true": total, "n_missed": missed, "latency_s": _stats(lat)}
+        out[name] = {"n_true": total, "n_missed": missed, "latency_s": _stats(lat),
+                     "values": lat}
     return out
 
 
@@ -199,7 +223,7 @@ def score_timeline(T, P, valid, dt) -> dict:
     return res
 
 
-def score_arrays(truth, ignore, strict, corrected, exclude_start=10.0, dt=DT) -> dict:
+def score_arrays(truth, ignore, strict, corrected, exclude_start=0.0, dt=DT) -> dict:
     n = len(truth)
     tau = (np.arange(n) + 0.5) * dt
     valid = (tau >= exclude_start) & ~ignore
@@ -211,8 +235,11 @@ def score_arrays(truth, ignore, strict, corrected, exclude_start=10.0, dt=DT) ->
             "latency": latency_metrics(Tm, Sm, dt)}
 
 
-def score_log(log_path, labels_path, exclude_start=10.0, dt=DT) -> dict:
+def score_log(log_path, labels_path, exclude_start=None, dt=DT) -> dict:
+    """exclude_start None = the detector's warm-up time."""
     log = read_log(log_path)
+    if exclude_start is None:
+        exclude_start = warmup_seconds(log["meta"])
     n = n_frames(log["duration_s"], dt)
     segs = load_labels(labels_path, log["duration_s"])
     truth, ignore = truth_arrays(segs, n, dt)
@@ -226,7 +253,139 @@ def score_log(log_path, labels_path, exclude_start=10.0, dt=DT) -> dict:
     res["log"] = log_path
     res["labels"] = labels_path
     res["duration_s"] = log["duration_s"]
+    kinds = [a.get("kind") for a in log["assertions"]]
+    res["starts"], res["flips"] = kinds.count("start"), kinds.count("flip")
     return res
+
+
+# ── pooling several recordings ────────────────────────────────────────────────
+
+def _pool_frame(items: list) -> dict:
+    """One label's frame-level entry over several recordings (counts in seconds)."""
+    m = prf(*(sum(i[k] for i in items) for k in ("tp", "fp", "fn")))
+    m["support_s"] = sum(i["support_s"] for i in items)
+    return m
+
+
+def _pool_segment(items: list) -> dict:
+    m = prf(*(sum(i[k] for i in items) for k in ("tp", "fp", "fn")))
+    for k in ("n_true", "n_pred", "spurious"):
+        m[k] = sum(i[k] for i in items)
+    for raw, stat in (("onset_errs", "onset_err_s"), ("offset_errs", "offset_err_s")):
+        m[raw] = [x for i in items for x in i[raw]]
+        m[stat] = _stats(m[raw])
+    return m
+
+
+def _pool_timeline(items: list) -> dict:
+    out = {}
+    for level, pool_one in (("frame", _pool_frame), ("segment", _pool_segment)):
+        per = {l: pool_one([i[level]["per_label"][l] for i in items]) for l in LABELS}
+        macro, micro = combine(per)
+        out[level] = {"per_label": per, "macro": macro, "micro": micro}
+    out["confusion"] = np.sum([i["confusion"] for i in items], axis=0).tolist()
+    out["merged"] = {name: {"frame": _pool_frame([i["merged"][name]["frame"] for i in items])}
+                     for name in items[0]["merged"]}
+    return out
+
+
+def pool_results(results: list, name: str, source: str) -> dict:
+    """Combine score_log results of one detector setting into one result of the
+    same shape: counts and seconds are added and the statistics are taken over
+    all the raw values (nothing is an average of per-recording scores)."""
+    latency = {}
+    for l in LABELS:
+        values = [x for r in results for x in r["latency"][l]["values"]]
+        latency[l] = {"n_true": sum(r["latency"][l]["n_true"] for r in results),
+                      "n_missed": sum(r["latency"][l]["n_missed"] for r in results),
+                      "latency_s": _stats(values), "values": values}
+    out = {k: sum(r[k] for r in results) for k in ("scored_s", "duration_s", "starts", "flips")}
+    out.update(name=name, source=source, detector=results[0]["detector"],
+               exclude_start_s=results[0]["exclude_start_s"], latency=latency,
+               strict=_pool_timeline([r["strict"] for r in results]),
+               corrected=_pool_timeline([r["corrected"] for r in results]))
+    return out
+
+
+# ── summary (inhale + exhale), the table both scripts print ───────────────────
+
+def summarize(res: dict) -> dict:
+    """The headline numbers of one result (single recording or pooled)."""
+    def f1(tl, level, labels):
+        per = res[tl][level]["per_label"]
+        return prf(*(sum(per[l][k] for l in labels) for k in ("tp", "fp", "fn")))["f1"]
+
+    def count(labels, key):
+        return int(sum(res["strict"]["segment"]["per_label"][l][key] for l in labels))
+
+    def median(labels):
+        values = [x for l in labels for x in res["latency"][l]["values"]]
+        return float(np.median(values)) if values else NAN
+
+    def total(labels, key):
+        return int(sum(res["latency"][l][key] for l in labels))
+
+    scored, starts = res["scored_s"], res["starts"]
+    spurious = count(PHASES, "spurious")
+    s = {
+        "seg_f1_strict": f1("strict", "segment", PHASES),
+        "seg_f1_corr": f1("corrected", "segment", PHASES),
+        "frame_f1_corr": f1("corrected", "frame", PHASES),
+        "fp_strict": count(PHASES, "fp"),
+        "spur_strict": spurious,
+        "spur_per_min": spurious / (scored / 60.0) if scored > 0 else NAN,
+        "lat_inhale": median(("inhale",)), "lat_exhale": median(("exhale",)),
+        "missed": total(PHASES, "n_missed"),
+        "n_true_phases": total(PHASES, "n_true"),
+        "flips_per_100": 100.0 * res["flips"] / starts if starts else NAN,
+        "scored_s": scored,
+        "has_holds": total(HOLDS, "n_true") > 0,
+    }
+    if s["has_holds"]:
+        s["hold_f1"] = f1("strict", "segment", HOLDS)
+        s["hold_f1_corr"] = f1("corrected", "segment", HOLDS)
+        s["lat_hold"] = median(HOLDS)
+        s["hold_missed"] = total(HOLDS, "n_missed")
+    return s
+
+
+def _n(x, nd=3, w=7):
+    return "-".rjust(w) if x is None or (isinstance(x, float) and math.isnan(x)) else f"{x:{w}.{nd}f}"
+
+
+def format_table(title: str, items: list) -> str:
+    """items: [(row label, summarize() result)]"""
+    width = max([len(lbl) for lbl, _ in items] + [7])
+    has_holds = any(s["has_holds"] for _, s in items)
+    head = (f"{'setting':<{width}} | {'segF1 str':>9} {'segF1 cor':>9} {'frmF1':>7} | {'FP':>4} {'spur':>4} "
+            f"{'spur/min':>8} | {'lat in':>7} {'lat ex':>7} {'miss':>5} | {'flip/100':>8}")
+    if has_holds:
+        head += f" | {'holdF1 s':>8} {'holdF1 c':>8} {'lat hold':>8} {'miss':>5}"
+    first = items[0][1]
+    lines = [f"### {title}  ({first['n_true_phases']} true phases, {first['scored_s']:.0f} s scored)",
+             head, "-" * len(head)]
+    for lbl, s in items:
+        line = (f"{lbl:<{width}} | {_n(s['seg_f1_strict'], w=9)} {_n(s['seg_f1_corr'], w=9)} "
+                f"{_n(s['frame_f1_corr'])} | {s['fp_strict']:4d} {s['spur_strict']:4d} "
+                f"{_n(s['spur_per_min'], 2, 8)} | {_n(s['lat_inhale'], 3)} {_n(s['lat_exhale'], 3)} "
+                f"{s['missed']:5d} | {_n(s['flips_per_100'], 1, 8)}")
+        if has_holds:
+            if s["has_holds"]:
+                line += (f" | {_n(s['hold_f1'], w=8)} {_n(s['hold_f1_corr'], w=8)} "
+                         f"{_n(s['lat_hold'], 3, 8)} {s['hold_missed']:5d}")
+            else:
+                line += f" | {'-':>8} {'-':>8} {'-':>8} {'-':>5}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def write_report(path: str, header: list, body: str, tag: str) -> None:
+    """Save a report under `header`, a list of (name, value) saying what produced it."""
+    lines = [f"{k + ':':<15}{v}" for k, v in header]
+    lines.append(f"{'run at:':<15}{datetime.now():%Y-%m-%d %H:%M:%S}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n\n" + body + "\n")
+    print(f"[{tag}] wrote {path}", file=sys.stderr)
 
 
 # ── report ────────────────────────────────────────────────────────────────────
@@ -246,10 +405,14 @@ def _err(st):
 def format_report(res: dict, show_confusion: bool = True) -> str:
     W = 28          # first column of the frame and segment tables; fits every row label
     L = []
-    L.append(f"=== {res.get('name', res['detector'])}  |  log: {os.path.basename(res['log'])}  |  "
-             f"labels: {os.path.basename(res['labels'])}")
+    source = res.get("source") or (f"log: {os.path.basename(res['log'])}  |  "
+                                   f"labels: {os.path.basename(res['labels'])}")
+    L.append(f"=== {res.get('name', res['detector'])}  |  {source}")
     L.append(f"    scoring from t = {res['exclude_start_s']:g} s; "
              f"{res['scored_s']:.1f} s scored of {res['duration_s']:.1f} s")
+    L.append("")
+    L.append(format_table("SUMMARY, inhale + exhale (holds in their own columns)",
+                          [(res["detector"], summarize(res))]))
     for tl, title in (("strict", "STRICT REALTIME timeline (late recognition counts)"),
                       ("corrected", "CORRECTED timeline (final belief)")):
         r = res[tl]
@@ -306,6 +469,10 @@ def format_comparison(results: list) -> str:
         head += f"{l:>10}"
     head += f"{'seg macro':>10}"
     L.append(head)
+    if len({res["exclude_start_s"] for res in results}) > 1:
+        L.insert(1, "note: scored from different start times ("
+                 + ", ".join(f"{r['detector']} {r['exclude_start_s']:g} s" for r in results)
+                 + "); use --exclude-start for the same span")
     for res in results:
         for tl in ("strict", "corrected"):
             fm = res[tl]["frame"]
@@ -324,6 +491,9 @@ def format_comparison(results: list) -> str:
             st = m["latency_s"]
             row += f"{_f(st['median'] if st else None, 15, 2)}{m['n_missed']:>5}/{m['n_true']:<2}"
         L.append(row)
+    L.append("")
+    L.append(format_table("SUMMARY, inhale + exhale (holds in their own columns)",
+                          [(res["detector"], summarize(res)) for res in results]))
     L.append("")
     return "\n".join(L)
 
@@ -344,9 +514,9 @@ def main():
     ap.add_argument("--log", action="append", required=True,
                     help="detector run log (repeatable, to compare detectors)")
     ap.add_argument("--labels", required=True, help="ground-truth label file")
-    ap.add_argument("--exclude-start", type=float, default=10.0, metavar="SECONDS",
+    ap.add_argument("--exclude-start", type=float, metavar="SECONDS",
                     help="ignore the first SECONDS of the recording for every "
-                         "detector (default 10)")
+                         "detector (default: each detector's warm-up time)")
     ap.add_argument("--json", help="also write all scores to this JSON file")
     ap.add_argument("--no-confusion", action="store_true")
     args = ap.parse_args()

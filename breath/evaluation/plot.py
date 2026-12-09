@@ -31,6 +31,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from annotations import load_labels                                         # noqa: E402
+from evaluation.score import warmup_seconds                     # noqa: E402
 from evaluation.runlog import read_log                                      # noqa: E402
 from evaluation.timeline import (CODES, DT, corrected_timeline,             # noqa: E402
                                  n_frames, strict_timeline, truth_arrays)
@@ -96,7 +97,7 @@ def _draw_wave(ax, audio, sr, t0, t1, peak):
 
 
 def plot_run(log_path: str, labels_path: str, out_path: str,
-             exclude_start: float = 10.0, window: float | None = DEFAULT_WINDOW,
+             exclude_start: float | None = None, window: float | None = DEFAULT_WINDOW,
              audio=None, audio_path: str | None = None, gain: float = 1.0,
              dt: float = DT) -> list[str]:
     """Write the plot page(s) and return their paths.
@@ -112,6 +113,8 @@ def plot_run(log_path: str, labels_path: str, out_path: str,
     from matplotlib.patches import Patch
 
     log = read_log(log_path)
+    if exclude_start is None:
+        exclude_start = warmup_seconds(log["meta"])
     duration = log["duration_s"]
     n = n_frames(duration, dt)
     truth, ignore = truth_arrays(load_labels(labels_path, duration), n, dt)
@@ -200,7 +203,8 @@ def main():
     ap.add_argument("--log", action="append", required=True)
     ap.add_argument("--labels", required=True)
     ap.add_argument("--audio", help="recording to draw (default: the path stored in the log)")
-    ap.add_argument("--exclude-start", type=float, default=10.0, metavar="SECONDS")
+    ap.add_argument("--exclude-start", type=float, metavar="SECONDS",
+                    help="default: the detector's warm-up time")
     ap.add_argument("--window", type=float, default=DEFAULT_WINDOW, metavar="SECONDS",
                     help="seconds per page (0 = one page for the whole recording)")
     ap.add_argument("--gain", type=float, default=1.0,

@@ -8,6 +8,7 @@ Metric tests use tiny hand-made cases whose correct answers can be worked out
 on paper. The last class replays the real energy detector.
 """
 
+import dataclasses
 import math
 import os
 import sys
@@ -23,7 +24,8 @@ sys.path.insert(0, HERE)
 
 from annotations import (AnnotationError, Segment, parse_labels,               # noqa: E402
                          validate)
-from evaluation.score import score_arrays, score_log                           # noqa: E402
+from detectors import make_detector                                            # noqa: E402
+from evaluation.score import score_arrays, score_log, warmup_seconds           # noqa: E402
 from evaluation.timeline import (CODES, corrected_timeline, n_frames,          # noqa: E402
                                  strict_timeline, truth_arrays)
 
@@ -280,6 +282,18 @@ class TestEnergyReplay(unittest.TestCase):
             gone = plot_run(bare, labels, os.path.join(tmp, "d.png"), 0.0, window=0,
                             audio_path=os.path.join(tmp, "missing.wav"))
             self.assertTrue(os.path.exists(gone[0]))
+
+
+class TestWarmupExclusion(unittest.TestCase):
+    def test_each_detector_gets_its_own_warmup_time(self):
+        for name, expected in (("band", 0.2), ("energy", 2.5), ("threshold", 0.0)):
+            p = getattr(make_detector(name), "p")
+            meta = {"detector": name, "params": dataclasses.asdict(p)}
+            self.assertEqual(warmup_seconds(meta), expected, name)
+
+    def test_an_overridden_warmup_counts_and_a_bare_log_has_none(self):
+        self.assertEqual(warmup_seconds({"detector": "band", "params": {"warmup_s": 1.5}}), 1.5)
+        self.assertEqual(warmup_seconds({"detector": "band"}), 0.0)
 
 
 if __name__ == "__main__":

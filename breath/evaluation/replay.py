@@ -23,9 +23,24 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from detectors import make_detector, parse_overrides      # noqa: E402,F401
+from detectors import (load_param_file, make_detector,     # noqa: E402,F401
+                       parse_overrides)
 from evaluation.runlog import write_log                   # noqa: E402
 from sources import load_audio, to_rate                   # noqa: E402
+
+
+def load_overrides(param_file, params: dict, detectors, grid=()) -> list[dict]:
+    """The settings evaluate.py and sweep.py run: --param-file, then `params`
+    (from --param) over it, then each combination in `grid` over both. Raises
+    ValueError, before anything is replayed, if any detector lacks any of the
+    parameters or a value cannot be read."""
+    base = load_param_file(param_file) if param_file else {}
+    base.update(params)
+    settings = [{**base, **combo} for combo in (grid or [{}])]
+    for name in detectors:
+        for overrides in settings:
+            make_detector(name, dict(overrides))
+    return settings
 
 
 def replay(det, audio, commands=()):
