@@ -1,0 +1,195 @@
+recordings: set1_fn, set1_mn, set1_sn
+
+=== 100-500/1000-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -8.7     16.4     7.71      8.0      1.00     7.3
+set1_mn            80     -5.4     22.5    17.27     21.7      1.00     8.1
+set1_sn            32     -0.9     26.1    22.06     22.8      1.00    12.9
+POOLED            208     -6.2     20.2     6.43      8.0      1.00     7.3
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.2 dB)   set1_mn 1.00 (fit 7.3 dB)   set1_sn 1.00 (fit 7.3 dB)   mean 1.000
+
+=== 80-800/800-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -7.9     16.2     7.95      7.7      1.00     7.3
+set1_mn            80     -4.7     22.0    17.45     20.9      1.00     8.1
+set1_sn            32     -0.5     25.4    21.66     21.6      1.00    12.8
+POOLED            208     -5.6     19.9     6.52      7.7      1.00     7.3
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.3 dB)   set1_mn 1.00 (fit 7.3 dB)   set1_sn 1.00 (fit 7.3 dB)   mean 1.000
+
+=== 100-400/400-2000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96      0.2     17.6     7.19      3.7      1.00    11.8
+set1_mn            80      1.5     20.5    16.62     14.5      1.00    10.9
+set1_sn            32      1.9     21.3    22.76     16.1      1.00    11.1
+POOLED            208      1.0     19.3     8.33      3.7      1.00    11.8
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.9 dB)   set1_mn 1.00 (fit 11.8 dB)   set1_sn 1.00 (fit 11.8 dB)   mean 1.000
+
+=== 100-1000/1000-7000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96    -10.4     15.1     8.59      9.3      1.00     5.3
+set1_mn            80     -6.4     21.4    17.57     21.5      1.00     7.1
+set1_sn            32     -1.6     24.9    20.86     22.1      1.00    12.0
+POOLED            208     -7.5     19.0     6.35      9.0      1.00     5.5
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 9.4 dB)   set1_mn 1.00 (fit 5.5 dB)   set1_sn 1.00 (fit 5.3 dB)   mean 1.000
+
+=== 150-600/2000-6000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96    -11.2     11.4     7.07      5.0      1.00     3.2
+set1_mn            80     -6.9     17.5    15.84     17.9      1.00     5.1
+set1_sn            32     -1.6     20.8    15.67     17.7      1.00    10.0
+POOLED            208     -8.0     15.2     5.42      4.5      1.00     3.4
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 0.99 (fit 7.6 dB)   set1_mn 1.00 (fit 3.4 dB)   set1_sn 1.00 (fit 3.2 dB)   mean 0.997
+
+=== 100-300/1000-3000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -7.8     17.8     7.68      8.5      1.00     8.9
+set1_mn            80     -4.4     23.7    16.59     21.3      1.00     9.5
+set1_sn            32     -0.9     27.3    25.20     24.1      1.00    13.4
+POOLED            208     -5.5     21.5     6.71      8.5      1.00     8.9
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.8 dB)   set1_mn 1.00 (fit 8.9 dB)   set1_sn 1.00 (fit 8.9 dB)   mean 1.000
+
+=== 50-800/800-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -7.1     19.5     8.89     10.4      1.00     8.7
+set1_mn            80     -4.0     25.7    17.31     23.0      1.00    10.0
+set1_sn            32      0.1     30.0    23.99     25.6      1.00    15.3
+POOLED            208     -4.8     23.5     6.95     10.4      1.00     8.7
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 12.0 dB)   set1_mn 1.00 (fit 8.7 dB)   set1_sn 1.00 (fit 8.7 dB)   mean 1.000
+
+=== 100-800/800-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -7.9     16.2     7.95      7.7      1.00     7.3
+set1_mn            80     -4.7     22.0    17.45     20.9      1.00     8.1
+set1_sn            32     -0.5     25.4    21.66     21.6      1.00    12.8
+POOLED            208     -5.6     19.9     6.52      7.7      1.00     7.3
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.3 dB)   set1_mn 1.00 (fit 7.3 dB)   set1_sn 1.00 (fit 7.3 dB)   mean 1.000
+
+=== 150-800/800-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -8.1     11.9     6.55      3.0      1.00     4.9
+set1_mn            80     -5.1     17.2    16.57     16.7      1.00     5.7
+set1_sn            32     -0.7     19.9    17.03     16.3      1.00    10.0
+POOLED            208     -5.8     15.2     5.68      3.0      1.00     4.9
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 0.99 (fit 7.9 dB)   set1_mn 1.00 (fit 4.9 dB)   set1_sn 1.00 (fit 4.9 dB)   mean 0.997
+
+=== 200-800/800-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -8.4      8.0     5.29     -0.6      0.99     3.1
+set1_mn            80     -5.3     12.6    14.25     11.6      1.00     2.9
+set1_sn            32     -1.0     15.4    13.68     12.3      1.00     7.7
+POOLED            208     -6.0     10.9     4.77     -0.6      1.00     3.1
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 0.98 (fit 5.1 dB)   set1_mn 1.00 (fit 3.1 dB)   set1_sn 1.00 (fit 3.1 dB)   mean 0.993
+
+=== 80-400/400-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -9.8     14.3     7.41      7.6      1.00     5.9
+set1_mn            80     -6.6     18.7    19.13     19.9      1.00     6.0
+set1_sn            32     -2.9     20.4    21.17     19.4      1.00     8.7
+POOLED            208     -7.5     16.9     7.09      7.6      1.00     5.9
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 7.5 dB)   set1_mn 1.00 (fit 5.9 dB)   set1_sn 1.00 (fit 5.9 dB)   mean 1.000
+
+=== 80-500/500-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -8.9     15.2     7.61      7.5      1.00     6.5
+set1_mn            80     -5.6     20.3    17.82     20.2      1.00     7.0
+set1_sn            32     -1.5     22.6    21.49     20.1      1.00    10.5
+POOLED            208     -6.5     18.3     6.77      7.5      1.00     6.5
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 8.8 dB)   set1_mn 1.00 (fit 6.5 dB)   set1_sn 1.00 (fit 6.5 dB)   mean 1.000
+
+=== 80-650/650-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -8.2     15.9     7.82      7.6      1.00     7.0
+set1_mn            80     -5.0     21.4    17.51     20.6      1.00     7.7
+set1_sn            32     -0.8     24.4    21.42     21.1      1.00    12.1
+POOLED            208     -5.9     19.3     6.63      7.6      1.00     7.0
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 9.8 dB)   set1_mn 1.00 (fit 7.0 dB)   set1_sn 1.00 (fit 7.0 dB)   mean 1.000
+
+=== 80-1000/1000-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -7.6     16.4     8.07      7.8      1.00     7.5
+set1_mn            80     -4.5     22.5    17.25     21.1      1.00     8.4
+set1_sn            32     -0.2     26.1    21.53     22.0      1.00    13.3
+POOLED            208     -5.3     20.2     6.47      7.8      1.00     7.5
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.6 dB)   set1_mn 1.00 (fit 7.5 dB)   set1_sn 1.00 (fit 7.5 dB)   mean 1.000
+
+=== 80-1250/1250-4000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -7.2     16.6     8.18      7.8      1.00     7.7
+set1_mn            80     -4.3     22.7    17.17     21.1      1.00     8.6
+set1_sn            32      0.1     26.5    21.11     22.0      1.00    13.6
+POOLED            208     -4.9     20.4     6.44      7.8      1.00     7.7
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 10.9 dB)   set1_mn 1.00 (fit 7.7 dB)   set1_sn 1.00 (fit 7.7 dB)   mean 1.000
+
+=== 80-800/800-3000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96     -3.5     17.6     7.16      5.7      1.00     9.9
+set1_mn            80     -1.4     23.2    16.29     18.8      1.00    10.3
+set1_sn            32      2.0     26.5    24.15     20.7      1.00    14.4
+POOLED            208     -1.9     21.1     6.43      5.7      1.00     9.9
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 11.9 dB)   set1_mn 1.00 (fit 9.9 dB)   set1_sn 1.00 (fit 9.9 dB)   mean 1.000
+
+=== 80-800/800-5000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96    -10.5     15.2     8.48      9.4      1.00     5.5
+set1_mn            80     -6.3     21.3    17.50     21.4      1.00     7.0
+set1_sn            32     -1.6     24.7    21.18     22.0      1.00    11.9
+POOLED            208     -7.5     19.0     6.41      9.3      1.00     5.5
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 9.3 dB)   set1_mn 1.00 (fit 5.5 dB)   set1_sn 1.00 (fit 5.5 dB)   mean 1.000
+
+=== 80-800/800-6000
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96    -10.7     15.0     8.45      9.3      1.00     5.2
+set1_mn            80     -6.5     21.2    17.53     21.3      1.00     6.9
+set1_sn            32     -1.8     24.5    21.03     21.9      1.00    11.7
+POOLED            208     -7.7     18.8     6.33      9.0      1.00     5.3
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 9.2 dB)   set1_mn 1.00 (fit 5.3 dB)   set1_sn 1.00 (fit 5.2 dB)   mean 1.000
+
+=== 80-800/800-7500
+recording           n   inh dB   exh dB  d-prime   gap dB  best acc   bound
+set1_fn            96    -10.7     14.8     8.47      9.3      1.00     5.1
+set1_mn            80     -6.6     21.0    17.82     21.4      1.00     6.7
+set1_sn            32     -1.9     24.2    20.99     21.8      1.00    11.6
+POOLED            208     -7.8     18.6     6.40      9.0      1.00     5.2
+  leave-one-out (boundary fitted on the others, tested on the one left out):
+    set1_fn 1.00 (fit 9.1 dB)   set1_mn 1.00 (fit 5.2 dB)   set1_sn 1.00 (fit 5.1 dB)   mean 1.000
+
+
+=== SUMMARY (sorted by pooled gap, then leave-one-out accuracy)
+split (Hz)              note               pool d pool gap min rec gap LOO mean LOO min
+50-800/800-4000         bottom edge 50       6.95     10.4        10.4    1.000    1.00
+80-800/800-5000         top edge 5000        6.41      9.3         9.4    1.000    1.00
+80-800/800-7500         top edge 7500        6.40      9.0         9.3    1.000    1.00
+80-800/800-6000         top edge 6000        6.33      9.0         9.3    1.000    1.00
+100-1000/1000-7000                           6.35      9.0         9.3    1.000    1.00
+100-300/1000-3000                            6.71      8.5         8.5    1.000    1.00
+100-500/1000-4000                            6.43      8.0         8.0    1.000    1.00
+80-1000/1000-4000       split point 1000     6.47      7.8         7.8    1.000    1.00
+80-1250/1250-4000       split point 1250     6.44      7.8         7.8    1.000    1.00
+80-800/800-4000         top edge 4000        6.52      7.7         7.7    1.000    1.00
+100-800/800-4000        bottom edge 100      6.52      7.7         7.7    1.000    1.00
+80-400/400-4000         split point 400      7.09      7.6         7.6    1.000    1.00
+80-650/650-4000         split point 650      6.63      7.6         7.6    1.000    1.00
+80-500/500-4000         split point 500      6.77      7.5         7.5    1.000    1.00
+80-800/800-3000         top edge 3000        6.43      5.7         5.7    1.000    1.00
+150-600/2000-6000                            5.42      4.5         5.0    0.997    0.99
+100-400/400-2000                             8.33      3.7         3.7    1.000    1.00
+150-800/800-4000        bottom edge 150      5.68      3.0         3.0    0.997    0.99
+200-800/800-4000        bottom edge 200      4.77     -0.6        -0.6    0.993    0.98
