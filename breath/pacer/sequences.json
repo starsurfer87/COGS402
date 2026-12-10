@@ -5,20 +5,31 @@
       "name": "A52",
       "description": "5 s inhale, 5 s exhale, 2 s hold out",
       "steps": [
-        {"state": "inhale",   "s": 5},
-        {"state": "exhale",   "s": 5},
-        {"state": "hold_out", "s": 2}
+        { "state": "inhale", "s": 5 },
+        { "state": "exhale", "s": 5 },
+        { "state": "hold_out", "s": 2 }
       ]
     },
     {
       "id": "box",
-      "name": "Box breathing",
+      "name": "Box Breathing",
       "description": "4 s inhale, 4 s hold in, 4 s exhale, 4 s hold out",
       "steps": [
-        {"state": "inhale",   "s": 4},
-        {"state": "hold_in",  "s": 4},
-        {"state": "exhale",   "s": 4},
-        {"state": "hold_out", "s": 4}
+        { "state": "inhale", "s": 4 },
+        { "state": "hold_in", "s": 4 },
+        { "state": "exhale", "s": 4 },
+        { "state": "hold_out", "s": 4 }
+      ]
+    },
+    {
+      "id": "cycsigh",
+      "name": "Cyclic Sighing",
+      "description": "inhale slowly, then inhale again once more to maximally fill lungs, and then to slowly and fully exhale all breath",
+      "steps": [
+        { "state": "inhale", "s": 2 },
+        { "state": "hold_in", "s": 0.5},
+        { "state": "inhale", "s": 0.5},
+        { "state": "exhale", "s": 4 }
       ]
     }
   ]

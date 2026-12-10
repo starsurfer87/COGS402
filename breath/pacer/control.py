@@ -22,6 +22,25 @@ def _r(x, nd=3):
     return None if x is None else round(x, nd)
 
 
+def _run_remaining(steps, k: int) -> float:
+    """Seconds of breathing left in the run of same-direction steps that step `k`
+    starts or continues, counting step k itself: consecutive inhales (or exhales),
+    with holds allowed between them, cycling round the sequence. For a hold it is
+    the run it sits in (0 if no further step of that direction follows). Lets a
+    display spread one lean over the whole run, e.g. a double inhale."""
+    n = len(steps)
+    direction = next((steps[(k + i) % n][0] for i in range(n)
+                      if steps[(k + i) % n][0] in ("inhale", "exhale")), None)
+    total = 0.0
+    for i in range(n):
+        state, s = steps[(k + i) % n]
+        if state == direction:
+            total += s
+        elif state not in ("hold_in", "hold_out"):
+            break
+    return total
+
+
 class PacerController:
     def __init__(self, t0: float = 0.0, path: Optional[str] = None, prior: bool = False,
                  grace_s: float = 0.5, settle_s: float = 2.0, window_cycles: int = 10,
@@ -120,6 +139,7 @@ class PacerController:
         seq = self.pacer.seq
         msgs = [{"event": "pacer", "timestamp": self._ts(st.t), "state": st.state,
                  "duration_s": st.duration_s, "step": st.step, "cycle": st.cycle,
+                 "run_remaining_s": _run_remaining(seq.steps, st.step),
                  "sequence": seq.id}
                 for st in self.pacer.advance(now)]
         for res in self.match.update(now):

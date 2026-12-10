@@ -100,14 +100,14 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             sMin: -150,   // shoreline depth S at full exhale (tide 0)
             sMax: 150,    // shoreline depth S at full inhale (tide 1); reeds sit at ~58..116
             leanMax: 46,  // reed lean angle either side at the end of each inhale / exhale, degrees
-            nz: 0.3,      // reed sway noise: wobble around the pacer lean
+            nz: 0.2,      // reed sway noise: wobble around the pacer lean
             reedSpan: 0.85, // share of the screen width the reed band covers
             reedDens: 0.5,  // reed density: share of candidate blades (one per 2 design units) drawn
             reedVar: 0.6,   // density variation along the shore (0 = even, 1 = gaps to full)
             reedSharp: 4.1, // patch sharpness: contrast of the density pattern (1 = soft, higher = crisper edges)
             splay: 40,    // sway splay: lean axis turned outward from straight-forward, degrees (negative = inward)
             tufts: 0.35,  // share of blades with a brown tip
-            ws: 1.1,      // reed tip sideways wiggle speed omega (rad/s)
+            ws: 1.2,      // reed tip sideways wiggle speed omega (rad/s)
             persp: 0.5,   // horizontal perspective strength (1 = full, 0 = none); lower = less edge warping
             lineN: 9,    // number of detail lines
             lineD: 125,   // D: depth spacing between the detail lines in the water
@@ -224,8 +224,14 @@ function handlePacer(evt) {
   } else if (evt.event === 'pacer') {
     const t = performance.now() / 1000;
     leanFrom = pacerLean(t);
-    leanTo = evt.state === 'inhale' ? 1 : evt.state === 'exhale' ? -1 : leanFrom;
-    leanT0 = t; leanDur = Math.max(0.1, evt.duration_s || 1);
+    // Several inhales (or exhales) in a row, holds between allowed, share one lean: this step
+    // covers its share of the way to the extreme (its length / the run's length left), so full
+    // lean is reached only at the end of the last one. run_remaining_s counts this step.
+    const target = evt.state === 'inhale' ? 1 : evt.state === 'exhale' ? -1 : leanFrom;
+    const dur = evt.duration_s || 1, rem = evt.run_remaining_s;
+    const share = rem > 0 ? Math.min(1, dur / rem) : 1;
+    leanTo = leanFrom + (target - leanFrom) * share;
+    leanT0 = t; leanDur = Math.max(0.1, dur);
     pacerState = evt.state;
   } else if (evt.event === 'pacer_match') {
     pacerMatch = evt.agreement;
