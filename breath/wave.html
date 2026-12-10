@@ -130,7 +130,7 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             matchHi: 0.85,
             colFade: 1.5, // seconds for the reed colour to ease to a new match value
             matchTest: -0.05, // debug: fixed agreement for the colour (below 0 = use the live match)
-            // swirl spawned on a detail line during a hold after an inhale (see swirl_option_1.html).
+            // swirl spawned on a detail line during a hold, after an inhale or an exhale (see swirl_option_1.html).
             // Lengths are in ground units (the same units as the wave amplitude A).
             swR: 80,      // final swirl radius
             swL: 27,      // blend width: distance over which the swirl edge eases back into the wave
@@ -140,7 +140,7 @@ const T = { rb: 1.5,      // ripple speed during a breath phase (rad/s)
             swCore: 0.1,  // core size s0 of the logarithmic swirl profile
             swBack: 7,    // collapse speed after the hold ends, as a multiple of the growth speed
             swGap: 40,    // min distance between swirls at full size (ground units)
-            swTest: false, // fake a hold-in (tick = hold starts, untick = hold ends), for testing without breath.py
+            swTest: false, // fake a hold (tick = hold starts, untick = hold ends), for testing without breath.py
             // tapered segments: detail / swirl lines drawn as separate tapering strokes
             taper: true,  // off = one continuous line, as before
             tapLenW: 91, // segment length on wave detail lines (ground units along the line)
@@ -160,7 +160,7 @@ let lastBpm = 0, simT = 0;
 let lastInhaleDur = 3.0, lastExhaleDur = 3.0;   // seconds; pacing when no level stream
 let animDuration = 3.0, animElapsed = 0, animStart = 0.5;
 let animFrozen = false;       // hold → tide stops changing
-let holdIn = false;           // in a hold after an inhale (spawns swirls)
+let breathHold = false;       // in a hold, after an inhale or an exhale (spawns swirls)
 // Each phase eases toward its end without reaching it (k = x/(1+x)); see mandala.html.
 const FILL_AT_EXPECTED = 0.75;
 
@@ -252,7 +252,7 @@ function connect() {
     };
     ws.onmessage = (e) => { try { handleEvent(JSON.parse(e.data)); } catch (_) {} };
     ws.onclose = () => {
-      connected = false; liveMode = false; holdIn = false;
+      connected = false; liveMode = false; breathHold = false;
       pacerOn = false; pacerState = '—';    // no breath.py, no pacer: reeds fade out
       dot.className = firstEvent ? '' : 'sim';
       stext.textContent = firstEvent ? 'DISCONNECTED' : 'SIMULATING';
@@ -276,7 +276,7 @@ window.addEventListener('keydown', (e) => {
 
 function startPhase(dir, dur) {
   animDuration = dur; animElapsed = 0; animStart = tide;
-  animFrozen = false; holdIn = false; breathDir = dir;
+  animFrozen = false; breathHold = false; breathDir = dir;
 }
 
 function handleEvent(evt) {
@@ -307,7 +307,7 @@ function handleEvent(evt) {
     }
   } else if (evt.event === 'hold_in' || evt.event === 'hold_out') {
     animFrozen = true;            // tide holds still; ripple continues, slower
-    holdIn = evt.event === 'hold_in';
+    breathHold = true;
     curLabel = 'HOLD';
   }
 }
@@ -362,14 +362,14 @@ function lineDepth(u, k, S) {
   return wave(u, k * r - k * T.lineL, Math.max(2, N - k)) + lineBase(u, k, S);
 }
 
-// ── Swirl (hold-in) ────────────────────────────────────────────────────────────
+// ── Swirl (holds) ───────────────────────────────────────────────────────────────
 // Same shape as swirl_option_1.html with its defaults (linear growth, logarithmic profile,
 // C² blend): two arms wind out from the centre to radius Rc, where they leave horizontally
 // and ease back into the detail line over the blend width. The swirl is built around the
 // line's baseline point, in screen space, scaled by the perspective at its centre.
 // When the hold ends the swirl plays its growth backwards, T.swBack times faster:
 // the radius shrinks and the twist turns the other way until it is gone.
-// Each hold-in spawns 2-4 swirls (15% / 50% / 35% chance; at least one on line 1 or 2), placed so that at full size
+// Each hold (in or out) spawns 2-4 swirls (15% / 50% / 35% chance; at least one on line 1 or 2), placed so that at full size
 // none is closer than T.swGap to another: on the same line their stretches (circle + blend)
 // keep that gap; on different lines their circles do (centre distance in ground units).
 let swirls = [], prevHolding = false;   // each: { k, fu, age (twist clock), grow (radius clock), back }
@@ -381,7 +381,7 @@ function swirlG(s) {                      // twist profile g(ρ/Rc): 1 at the ce
   return (1 - wq((s - 0.6) / 0.4)) * (1 - Math.log(1 + s / s0) / Math.log(1 + 1 / s0));
 }
 function stepSwirl(dt) {
-  const holding = holdIn || T.swTest;
+  const holding = breathHold || T.swTest;
   if (holding && !prevHolding) placeSwirls();
   else if (!holding && prevHolding) swirls.forEach(sw => { sw.back = true; });
   prevHolding = holding;
@@ -727,7 +727,7 @@ function draw() {
     const dFar = S - growSum * T.lineD * (1 + T.lineVar) * (1 + 0.4 * T.lineWob) - 2.23 * T.amp;
     const zFar = Math.max(0.45, Z0 - dFar * KD);
     const half = (Wd / 2 + 20) * zFar, du = 4 * zFar;   // du keeps ~4 design units on screen
-    // each hold-in swirl on this line replaces its stretch u0..u1. The line is collected as
+    // each hold swirl on this line replaces its stretch u0..u1. The line is collected as
     // pieces (line, swirl, line, swirl, ...), each with a position p along it: u on the line,
     // distance from the swirl's centre on a swirl.
     const sws = swirls.filter(o => o.k === k).map(o => swirlPts(o, k, S)).sort((a, b) => a.u0 - b.u0);
@@ -893,7 +893,7 @@ function addTideDepth(parent) {
    ['tapW', 'Segment width', 0.5, 6, 0.1, 1]].forEach(s => addSlider(tapSec, s));
 
   const swSec = addSection('Swirl');
-  addCheck(swSec, 'swTest', 'Test swirls (fake hold-in)');
+  addCheck(swSec, 'swTest', 'Test swirls (fake hold)');
   [['swR', 'Final radius', 5, 150, 1, 0],
    ['swL', 'Blend width', 5, 100, 1, 0],
    ['swGrow', 'Growth time (s)', 1, 20, 0.5, 1],
