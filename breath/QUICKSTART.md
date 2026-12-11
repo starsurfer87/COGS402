@@ -18,7 +18,7 @@ python -m http.server 3000                    # terminal 2
   `--param KEY=VALUE` (repeatable) to override a detector setting (wins over the file),
   `--wav FILE` to use a recording instead of the mic, `--osc` to also send OSC.
 - Pacer (off by default): `--pacer <SEQUENCE>` to start one, **P** to toggle.
-  `band` follows a running pacer unless `--no-pacer-prior`. `<SEQUENCE>`: `a52`, `box`
+  `band` follows a running pacer unless `--no-pacer-prior`. `<SEQUENCE>`: `a52`, `box`, `cycsigh`
   (`--pacer-list` shows all; add more in `pacer/sequences.json`).
 
 ## 2. Synthesized breath → visualizer
